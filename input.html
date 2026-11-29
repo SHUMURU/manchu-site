@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>满语之家 · Manju Gisun</title>
+<meta name="description" content="满文·满语爱好者社区（原型）/ Manchu language community prototype / 満洲語コミュニティ（試作）">
+<link rel="icon" href="assets/img/dobi.jpg">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body data-page="input" data-title="input_title">
+<main>
+
+<h1 data-i18n="input_title"></h1>
+<p class="lead" data-i18n="input_sub"></p>
+<div class="speech" style="margin:12px 0 18px"><img src="assets/img/ilha.jpg" alt="ilha"><div class="bubble" data-i18n="input_guide"></div></div>
+<div class="ime">
+ <div class="panel">
+  <label for="src" class="sr" data-i18n="col_rom"></label>
+  <textarea id="src" data-i18n-ph="input_ph" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off">manju gisun be tacimbi</textarea>
+  <div class="toolbar">
+   <button class="btn" id="copy" data-i18n="input_copy"></button>
+   <button class="btn ghost" id="clear" data-i18n="input_clear"></button>
+   <label class="small"><span data-i18n="input_size"></span> <input type="range" id="size" min="24" max="72" value="44"></label>
+  </div>
+  <p class="small" data-i18n="input_keys_note"></p>
+ </div>
+ <div>
+  <h3 style="margin-top:0" data-i18n="input_out"></h3>
+  <div class="out" id="outbox"><span class="mnc" id="out" lang="mnc"></span></div>
+ </div>
+</div>
+<div class="grid g2" style="margin-top:18px">
+ <div class="panel"><h3 style="margin-top:0" data-i18n="input_examples"></h3><div class="chips"><button class="chip ex" data-v="manju gisun">manju gisun</button><button class="chip ex" data-v="bi manju gisun be tacimbi.">bi manju gisun be tacimbi.</button><button class="chip ex" data-v="ilha">ilha</button><button class="chip ex" data-v="dobi">dobi</button><button class="chip ex" data-v="morin">morin</button><button class="chip ex" data-v="abka, šun, biya, usiha">abka, šun, biya, usiha</button><button class="chip ex" data-v="sain">sain</button><button class="chip ex" data-v="minde emu bithe bi.">minde emu bithe bi.</button></div></div>
+ <div class="panel"><h3 style="margin-top:0" data-i18n="input_codes"></h3><div class="codes" id="codes"></div></div>
+</div>
+<h2 data-i18n="input_keys"></h2>
+<div class="keys"><div class="key"><span class="mnc" data-mnc="a"></span><b>a</b><i>a</i></div><div class="key"><span class="mnc" data-mnc="e"></span><b>e</b><i>e</i></div><div class="key"><span class="mnc" data-mnc="i"></span><b>i</b><i>i</i></div><div class="key"><span class="mnc" data-mnc="o"></span><b>o</b><i>o</i></div><div class="key"><span class="mnc" data-mnc="u"></span><b>u</b><i>u</i></div><div class="key"><span class="mnc" data-mnc="ū"></span><b>ū</b><i>v / uu</i></div><div class="key"><span class="mnc" data-mnc="n"></span><b>n</b><i>n</i></div><div class="key"><span class="mnc" data-mnc="ng"></span><b>ng</b><i>ng</i></div><div class="key"><span class="mnc" data-mnc="k"></span><b>k</b><i>k</i></div><div class="key"><span class="mnc" data-mnc="g"></span><b>g</b><i>g</i></div><div class="key"><span class="mnc" data-mnc="h"></span><b>h</b><i>h</i></div><div class="key"><span class="mnc" data-mnc="b"></span><b>b</b><i>b</i></div><div class="key"><span class="mnc" data-mnc="p"></span><b>p</b><i>p</i></div><div class="key"><span class="mnc" data-mnc="s"></span><b>s</b><i>s</i></div><div class="key"><span class="mnc" data-mnc="š"></span><b>š</b><i>x</i></div><div class="key"><span class="mnc" data-mnc="t"></span><b>t</b><i>t</i></div><div class="key"><span class="mnc" data-mnc="d"></span><b>d</b><i>d</i></div><div class="key"><span class="mnc" data-mnc="l"></span><b>l</b><i>l</i></div><div class="key"><span class="mnc" data-mnc="m"></span><b>m</b><i>m</i></div><div class="key"><span class="mnc" data-mnc="c"></span><b>c</b><i>c</i></div><div class="key"><span class="mnc" data-mnc="j"></span><b>j</b><i>j</i></div><div class="key"><span class="mnc" data-mnc="y"></span><b>y</b><i>y</i></div><div class="key"><span class="mnc" data-mnc="r"></span><b>r</b><i>r</i></div><div class="key"><span class="mnc" data-mnc="f"></span><b>f</b><i>f</i></div><div class="key"><span class="mnc" data-mnc="w"></span><b>w</b><i>w</i></div><div class="key"><span class="mnc" data-mnc="k'"></span><b>k'</b><i>k'</i></div><div class="key"><span class="mnc" data-mnc="g'"></span><b>g'</b><i>g'</i></div><div class="key"><span class="mnc" data-mnc="h'"></span><b>h'</b><i>h'</i></div><div class="key"><span class="mnc" data-mnc="ts"></span><b>ts</b><i>ts</i></div><div class="key"><span class="mnc" data-mnc="ts'"></span><b>ts'</b><i>ts'</i></div><div class="key"><span class="mnc" data-mnc="dz"></span><b>dz</b><i>dz</i></div><div class="key"><span class="mnc" data-mnc="ž"></span><b>ž</b><i>z</i></div><div class="key"><span class="mnc" data-mnc="sy"></span><b>sy</b><i>sy</i></div><div class="key"><span class="mnc" data-mnc="c'"></span><b>c'</b><i>c'</i></div><div class="key"><span class="mnc" data-mnc="j'"></span><b>j'</b><i>j'</i></div></div>
+
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="assets/js/i18n-core.js"></script>
+<script src="assets/i18n/zh.js"></script>
+<script src="assets/i18n/en.js"></script>
+<script src="assets/i18n/ja.js"></script>
+<script src="assets/i18n/ko.js"></script>
+<script src="assets/js/mnc.js"></script>
+<script src="assets/js/site.js"></script>
+<script>
+function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('on')},2600);}
+
+function upd(){
+  var v=document.getElementById('src').value, m=Manchu.toManchu(v);
+  document.getElementById('out').textContent=m;
+  document.getElementById('codes').textContent=Array.from(m).filter(function(c){return c.trim();}).slice(0,80).map(function(c){return 'U+'+c.codePointAt(0).toString(16).toUpperCase();}).join(' ');
+}
+document.addEventListener('DOMContentLoaded',function(){
+  var src=document.getElementById('src');
+  src.addEventListener('input',upd); upd();
+  document.querySelectorAll('.ex').forEach(function(b){b.addEventListener('click',function(){src.value=b.getAttribute('data-v');upd();});});
+  document.getElementById('clear').addEventListener('click',function(){src.value='';upd();src.focus();});
+  document.getElementById('size').addEventListener('input',function(e){document.getElementById('outbox').style.setProperty('--mfs',e.target.value+'px');});
+  document.getElementById('outbox').style.setProperty('--mfs','44px');
+  document.getElementById('copy').addEventListener('click',function(){
+    var m=Manchu.toManchu(src.value);
+    (navigator.clipboard?navigator.clipboard.writeText(m):Promise.reject()).then(function(){toast(Site.t('input_copied'));},function(){
+      var ta=document.createElement('textarea');ta.value=m;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast(Site.t('input_copied'));}catch(e){}ta.remove();});
+  });
+});
+
+</script>
+</body>
+</html>

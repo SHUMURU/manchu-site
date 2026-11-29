@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>满语之家 · Manju Gisun</title>
+<meta name="description" content="满文·满语爱好者社区（原型）/ Manchu language community prototype / 満洲語コミュニティ（試作）">
+<link rel="icon" href="assets/img/dobi.jpg">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body data-page="dictionary" data-title="dict_title">
+<main>
+<section class="page-hero"><img src="assets/img/op05.jpg" alt=""><div class="in"><h1 data-i18n="dict_title"></h1><p data-i18n="dict_sub"></p></div></section>
+<div class="toolbar">
+ <div class="search"><input id="q" type="search" data-i18n-ph="dict_search" autocomplete="off"></div>
+ <div class="chips" id="chips"></div>
+</div>
+<div class="legend"><b data-i18n="dict_legend"></b>:
+ <span class="badge ok" data-i18n="dict_src_ok"></span><span class="badge ai" data-i18n="dict_src_ai"></span><span class="badge check" data-i18n="dict_src_check"></span>
+ <span>· <span id="count"></span></span></div>
+<p></p>
+<div class="entries" id="list"></div>
+<p id="none" class="panel" hidden data-i18n="dict_none"></p>
+
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="assets/js/i18n-core.js"></script>
+<script src="assets/i18n/zh.js"></script>
+<script src="assets/i18n/en.js"></script>
+<script src="assets/i18n/ja.js"></script>
+<script src="assets/i18n/ko.js"></script>
+<script src="assets/js/mnc.js"></script>
+<script src="assets/js/dict-data.js"></script>
+<script src="assets/js/site.js"></script>
+<script>
+function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('on')},2600);}
+
+var POS=['all','n','v','adj','adv','pron','part'], pos='all';
+function fold(s){return (s||'').toLowerCase().replace(/ū/g,'u').replace(/š/g,'s').replace(/ž/g,'z').replace(/uu/g,'u').replace(/v/g,'u').replace(/x/g,'s');}
+function render(){
+  var L=Site.lang(), q=fold(document.getElementById('q').value.trim());
+  var order=[L].concat(['zh','ja','en'].filter(function(x){return x!==L;}));
+  var items=DICT.filter(function(e){
+    if(pos!=='all'&&e.pos!==pos) return false;
+    if(!q) return true;
+    return [e.rom,e.zh,e.ja,e.en].some(function(v){return fold(v).indexOf(q)>=0;});
+  });
+  var lab={zh:'中',ja:'日',en:'EN'};
+  document.getElementById('list').innerHTML=items.map(function(e){
+    var dl=order.map(function(l){
+      var b=e.src[l]==='ai'?' <span class="badge ai">'+Site.t('dict_src_ai')+'</span>':'';
+      var lg=l==='zh'?'zh-Hans':l;
+      return '<dt>'+lab[l]+'</dt><dd lang="'+lg+'"'+(l===L?' class="cur"':'')+'>'+e[l]+b+'</dd>';}).join('');
+    return '<article class="entry"><div class="mnc-col"><span data-mnc="'+e.rom+'"></span></div>'+
+      '<div class="info">'+(e.sp?'<div class="thumb" role="img" aria-label="'+e.rom+'" style="background-size:'+(DICT_SPRITE.cols*100)+'% auto;background-position:'+(e.sp[0]*100/(DICT_SPRITE.cols-1))+'% '+(e.sp[1]*100/(DICT_SPRITE.rows-1))+'%"></div>':'')+'<div><span class="rom">'+e.rom+'</span><span class="pos">'+Site.t('pos_'+e.pos)+'</span></div><dl>'+dl+'</dl>'+
+      '<div class="foot">'+(e.check?'<span class="badge check">'+Site.t('dict_src_check')+'</span>':'<span class="badge ok">'+Site.t('dict_src_ok')+'</span>')+
+      '<button class="linkbtn" onclick="toast(Site.t(\'dict_edit_note\'))">'+Site.t('dict_edit')+'</button></div></div>'+'</article>';
+  }).join('');
+  Site.renderMnc(document.getElementById('list'));
+  document.getElementById('count').textContent=Site.t('dict_count',{n:items.length});
+  document.getElementById('none').hidden=items.length>0;
+  document.getElementById('chips').innerHTML=POS.map(function(p){return '<button class="chip" data-p="'+p+'" aria-pressed="'+(p===pos)+'">'+(p==='all'?Site.t('filter_all'):Site.t('pos_'+p))+'</button>';}).join('');
+  document.querySelector('.page-hero p').textContent=Site.t('dict_sub',{n:DICT.length});
+}
+document.addEventListener('DOMContentLoaded',function(){
+  render();
+  document.getElementById('q').addEventListener('input',render);
+  document.getElementById('chips').addEventListener('click',function(e){var p=e.target.getAttribute('data-p');if(p){pos=p;render();}});
+});
+document.addEventListener('langchange',function(){if(document.getElementById('list').innerHTML)render();});
+
+</script>
+</body>
+</html>

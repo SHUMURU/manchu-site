@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>满语之家 · Manju Gisun</title>
+<meta name="description" content="满文·满语爱好者社区（原型）/ Manchu language community prototype / 満洲語コミュニティ（試作）">
+<link rel="icon" href="assets/img/dobi.jpg">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body data-page="index" data-title="nav_home">
+<main>
+
+<section class="hero"><img src="assets/img/op00.jpg" alt="">
+ <div class="in">
+  <div class="mnc-box"><span class="mnc-big" data-mnc="manju gisun i boo"></span></div>
+  <div>
+   <span class="badge" data-i18n="proto_badge"></span>
+   <h1 data-i18n="home_hero_title"></h1>
+   <p data-i18n="home_hero_sub"></p>
+   <div class="cta"><a class="btn" href="learn.html" data-i18n="home_cta_learn"></a><a class="btn ghost" href="input.html" data-i18n="home_cta_input"></a></div>
+   <div class="cap" data-i18n="home_mnc_caption"></div>
+  </div>
+ </div>
+</section>
+<div class="speech"><img src="assets/img/ilha.jpg" alt="ilha"><div class="bubble" data-i18n="home_guide"></div><img src="assets/img/dobi.jpg" alt="dobi"></div>
+<h2 data-i18n="home_mission_title"></h2>
+<div class="mission">
+ <div class="panel"><div class="ico">🌱</div><h3 data-i18n="home_mission_1t"></h3><p data-i18n="home_mission_1"></p></div>
+ <div class="panel"><div class="ico">📜</div><h3 data-i18n="home_mission_2t"></h3><p data-i18n="home_mission_2"></p></div>
+ <div class="panel"><div class="ico">🌏</div><h3 data-i18n="home_mission_3t"></h3><p data-i18n="home_mission_3"></p></div>
+</div>
+<h2 data-i18n="home_sections"></h2>
+<div class="grid g3"><a class="card" href="learn.html"><img class="cover" src="assets/img/op01.jpg" alt="" loading="lazy"><div class="body"><h3 data-i18n="nav_learn"></h3><p data-i18n="card_learn"></p></div></a><a class="card" href="dictionary.html"><img class="cover" src="assets/img/op05.jpg" alt="" loading="lazy"><div class="body"><h3 data-i18n="nav_dict"></h3><p data-i18n="card_dict"></p></div></a><a class="card" href="texts.html"><img class="cover" src="assets/img/op03.jpg" alt="" loading="lazy"><div class="body"><h3 data-i18n="nav_texts"></h3><p data-i18n="card_texts"></p></div></a><a class="card" href="input.html"><img class="cover" src="assets/img/op08.jpg" alt="" loading="lazy"><div class="body"><h3 data-i18n="nav_input"></h3><p data-i18n="card_input"></p></div></a><a class="card" href="community.html"><img class="cover" src="assets/img/op15.jpg" alt="" loading="lazy"><div class="body"><h3 data-i18n="nav_community"></h3><p data-i18n="card_community"></p></div></a><a class="card" href="about.html"><img class="cover" src="assets/img/op10.jpg" alt="" loading="lazy"><div class="body"><h3 data-i18n="nav_about"></h3><p data-i18n="card_about"></p></div></a></div>
+<h2 data-i18n="home_updates"></h2>
+<div class="panel"><ul class="updates"><li><time>2026-11-26</time><span data-i18n="upd_1"></span></li><li><time>2026-11-19</time><span data-i18n="upd_2"></span></li><li><time>2026-11-19</time><span data-i18n="upd_3"></span></li><li><time>2026-11-18</time><span data-i18n="upd_4"></span></li><li><time>2026-11-18</time><span data-i18n="upd_5"></span></li></ul></div>
+
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="assets/js/i18n-core.js"></script>
+<script src="assets/i18n/zh.js"></script>
+<script src="assets/i18n/en.js"></script>
+<script src="assets/i18n/ja.js"></script>
+<script src="assets/i18n/ko.js"></script>
+<script src="assets/js/mnc.js"></script>
+<script src="assets/js/site.js"></script>
+<script>
+function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('on')},2600);}
+
+</script>
+</body>
+</html>

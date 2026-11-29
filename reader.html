@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>满语之家 · Manju Gisun</title>
+<meta name="description" content="满文·满语爱好者社区（原型）/ Manchu language community prototype / 満洲語コミュニティ（試作）">
+<link rel="icon" href="assets/img/dobi.jpg">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body data-page="reader" data-title="reader_title">
+<main>
+
+<h1 data-i18n="reader_title"></h1>
+<div class="toolbar"><label><b data-i18n="reader_choose"></b>
+ <select id="pick" style="font:inherit;padding:8px 12px;border-radius:14px;border:2px solid var(--line);margin-left:6px;max-width:100%">
+  <option value="shiyu01">尸语故事 · 第01篇 富人之子</option><option value="manmeng01">满蒙消遣 · 第01条 勤学</option><option value="manmeng02">满蒙消遣 · 第02条 槟榔</option>
+ </select></label></div>
+<div class="panel">
+ <h2 id="rtitle" lang="zh-Hans" style="margin-top:0"></h2>
+ <p class="small" data-i18n="reader_note"></p>
+ <h3 data-i18n="reader_sample_line"></h3>
+ <div class="sample-line"><div class="mnc-box"><span id="sample" class="mnc"></span></div><p id="samplerom" style="font-family:'MGC Latin',sans-serif;flex:1;min-width:200px;color:#2f4e4a"></p></div>
+ <p><label><input type="checkbox" id="showm"> <span data-i18n="reader_show_mnc"></span></label> · <a id="pdfl" href="#" target="_blank" rel="noopener" data-i18n="reader_full_pdf"></a></p>
+</div>
+<div class="tbl-wrap" style="margin-top:18px"><table class="t" id="rt"></table></div>
+
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="assets/js/i18n-core.js"></script>
+<script src="assets/i18n/zh.js"></script>
+<script src="assets/i18n/en.js"></script>
+<script src="assets/i18n/ja.js"></script>
+<script src="assets/i18n/ko.js"></script>
+<script src="assets/js/mnc.js"></script>
+<script src="assets/js/reader-data.js"></script>
+<script src="assets/js/site.js"></script>
+<script>
+function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('on')},2600);}
+
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function md(s){return esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`(.+?)`/g,'<code>$1</code>');}
+function clean(r){return r.replace(/(^|\s)[ae]:\s*/g,' ').replace(/[「」“”]/g,'').trim();}
+var cur=new URLSearchParams(location.search).get('t'); if(!READER[cur]) cur='shiyu01';
+function draw(){
+  var d=READER[cur], showm=document.getElementById('showm').checked;
+  document.getElementById('pick').value=cur;
+  document.getElementById('rtitle').textContent=d.title;
+  document.getElementById('pdfl').href=d.pdf;
+  var first=d.rows.find(function(r){return /^\d/.test(r[0]);})||d.rows[0];
+  document.getElementById('sample').textContent=Manchu.toManchu(clean(first[1]));
+  document.getElementById('samplerom').textContent=first[0]+'  '+first[1];
+  var cols=d.cols.slice(); if(showm) cols.splice(1,0,'mnc');
+  var h='<thead><tr>'+cols.map(function(c){return '<th>'+Site.t('col_'+c)+'</th>';}).join('')+'</tr></thead><tbody>';
+  d.rows.forEach(function(r){
+    var m={}; d.cols.forEach(function(c,i){m[c]=r[i];});
+    h+='<tr>'+cols.map(function(c){
+      if(c==='mnc') return '<td class="mnccell"><span class="mnc" lang="mnc">'+esc(Manchu.toManchu(clean(m.rom)))+'</span></td>';
+      var cls=c==='rom'||c==='seg'?'rom':(c==='no'?'no':(c==='note'?'note':''));
+      var lg=(c==='rom'||c==='seg'||c==='no')?'':' lang="zh-Hans"';
+      return '<td class="'+cls+'"'+lg+'>'+md(m[c]||'')+'</td>';}).join('')+'</tr>';
+  });
+  document.getElementById('rt').innerHTML=h+'</tbody>';
+}
+document.addEventListener('DOMContentLoaded',function(){
+  draw();
+  document.getElementById('pick').addEventListener('change',function(e){cur=e.target.value;history.replaceState(null,'','?t='+cur);draw();});
+  document.getElementById('showm').addEventListener('change',draw);
+});
+document.addEventListener('langchange',function(){if(document.getElementById('rt').innerHTML)draw();});
+
+</script>
+</body>
+</html>

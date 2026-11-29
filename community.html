@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>满语之家 · Manju Gisun</title>
+<meta name="description" content="满文·满语爱好者社区（原型）/ Manchu language community prototype / 満洲語コミュニティ（試作）">
+<link rel="icon" href="assets/img/dobi.jpg">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body data-page="community" data-title="comm_title">
+<main>
+<section class="page-hero"><img src="assets/img/op15.jpg" alt=""><div class="in"><h1 data-i18n="comm_title"></h1><p data-i18n="comm_sub"></p></div></section>
+<p class="notice"><span class="badge demo" data-i18n="demo_data"></span> <span data-i18n="comm_demo"></span></p>
+<div class="two-col">
+ <div><div class="chips" id="cats" style="margin-bottom:12px"></div><div class="panel" style="padding:4px 0" id="threads"></div></div>
+ <aside class="side">
+ <div class="panel"><button class="btn" style="width:100%;justify-content:center" onclick="toast(Site.t('comm_new_note'))">✏️ <span data-i18n="comm_new"></span></button>
+  <p class="small" style="margin-bottom:0">🌐 <span data-i18n="comm_auto_tr"></span></p></div>
+ <div class="panel"><h3 style="margin-top:0" data-i18n="comm_rules"></h3><ul class="dots small"><li data-i18n="comm_rule_1"></li><li data-i18n="comm_rule_2"></li><li data-i18n="comm_rule_3"></li></ul></div>
+ <div class="panel" style="text-align:center"><img src="assets/img/op15.jpg" alt="" style="border-radius:16px"></div>
+</aside>
+</div>
+
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="assets/js/i18n-core.js"></script>
+<script src="assets/i18n/zh.js"></script>
+<script src="assets/i18n/en.js"></script>
+<script src="assets/i18n/ja.js"></script>
+<script src="assets/i18n/ko.js"></script>
+<script src="assets/js/mnc.js"></script>
+<script src="assets/js/community.js"></script>
+<script src="assets/js/site.js"></script>
+<script>
+function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('on')},2600);}
+
+var CATS=['all','q','text','chat','res'], cat='all';
+var LG={zh:'zh-Hans',en:'en',ja:'ja',ko:'ko'};
+function render(){
+  document.getElementById('cats').innerHTML=CATS.map(function(c){return '<button class="chip" data-c="'+c+'" aria-pressed="'+(c===cat)+'">'+Site.t('cat_'+c)+'</button>';}).join('');
+  document.getElementById('threads').innerHTML=THREADS.filter(function(t){return cat==='all'||t.cat===cat;}).map(function(t){
+    return '<a class="thread" href="thread.html?id='+t.id+'"><div class="av" style="background:'+t.color+'">'+Array.from(t.user)[0]+'</div><div style="flex:1;min-width:0">'+
+     '<h3 lang="'+LG[t.lang]+'">'+t.title+'</h3><p class="ex" lang="'+LG[t.lang]+'">'+t.body[0]+'</p>'+
+     '<div class="meta"><span class="langtag">'+t.lang.toUpperCase()+'</span><span>'+Site.t('cat_'+t.cat)+'</span><span lang="'+LG[t.lang]+'">'+t.user+'</span><span>'+t.date+'</span><span>💬 '+t.replies.length+' '+Site.t('replies')+'</span><span class="badge demo">'+Site.t('demo_data')+'</span></div></div></a>';
+  }).join('');
+}
+document.addEventListener('DOMContentLoaded',function(){render();document.getElementById('cats').addEventListener('click',function(e){var c=e.target.getAttribute('data-c');if(c){cat=c;render();}});});
+document.addEventListener('langchange',function(){if(document.getElementById('threads').innerHTML)render();});
+
+</script>
+</body>
+</html>

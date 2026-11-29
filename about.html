@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>满语之家 · Manju Gisun</title>
+<meta name="description" content="满文·满语爱好者社区（原型）/ Manchu language community prototype / 満洲語コミュニティ（試作）">
+<link rel="icon" href="assets/img/dobi.jpg">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body data-page="about" data-title="about_title">
+<main>
+<section class="page-hero"><img src="assets/img/op10.jpg" alt=""><div class="in"><h1 data-i18n="about_title"></h1><p data-i18n="about_lead"></p></div></section>
+<div class="grid g2" style="margin-top:18px">
+ <div class="panel"><h3 style="margin-top:0" data-i18n="about_what"></h3><ul class="dots"><li data-i18n="about_what_1"></li><li data-i18n="about_what_2"></li><li data-i18n="about_what_3"></li></ul></div>
+ <div class="panel" style="display:flex;gap:16px;align-items:center"><div class="mnc-box"><span class="mnc" style="font-size:30px;max-height:9em" data-mnc="ishunde tacimbi"></span></div><div><b>ishunde tacimbi</b><p class="small" style="margin:0">互相学习 · learn from each other · 互いに学ぶ</p></div></div>
+</div>
+<h2 id="join" data-i18n="about_roles"></h2>
+<div class="roles">
+ <div class="panel"><h3>📖 <span data-i18n="role_reader"></span></h3><p data-i18n="role_reader_d"></p></div>
+ <div class="panel"><h3>✍️ <span data-i18n="role_editor"></span></h3><p data-i18n="role_editor_d"></p></div>
+ <div class="panel"><h3>🔍 <span data-i18n="role_proof"></span></h3><p data-i18n="role_proof_d"></p></div>
+ <div class="panel"><h3>🛠️ <span data-i18n="role_admin"></span></h3><p data-i18n="role_admin_d"></p></div>
+</div>
+<p style="margin-top:16px"><a class="btn" href="register.html" data-i18n="register_title"></a> <a class="btn ghost" href="community.html" data-i18n="nav_community"></a></p>
+<h2 data-i18n="about_roadmap"></h2>
+<div class="panel"><ol class="path"><li data-i18n="rm_1"></li><li data-i18n="rm_2"></li><li data-i18n="rm_3"></li><li data-i18n="rm_4"></li></ol></div>
+<div class="grid g2" style="margin-top:20px">
+ <div class="panel"><h3 style="margin-top:0" data-i18n="about_contact"></h3><p class="small" data-i18n="about_contact_d"></p></div>
+ <div class="panel"><h3 style="margin-top:0" data-i18n="about_credits"></h3><p class="small" data-i18n="about_credits_d"></p></div>
+</div>
+
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="assets/js/i18n-core.js"></script>
+<script src="assets/i18n/zh.js"></script>
+<script src="assets/i18n/en.js"></script>
+<script src="assets/i18n/ja.js"></script>
+<script src="assets/i18n/ko.js"></script>
+<script src="assets/js/mnc.js"></script>
+<script src="assets/js/site.js"></script>
+<script>
+function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('on')},2600);}
+
+</script>
+</body>
+</html>
