@@ -254,3 +254,13 @@ ol.path li,ul.dots li{margin:.35em 0}
   .adv-card .actions .btn{width:100%;justify-content:center}
   .ed-actions .btn{width:100%;justify-content:center}
 }
+
+@media (max-width:600px){
+  .texts-table{font-size:1.05rem}
+  .texts-table thead{display:none}
+  .texts-table tr{display:block;padding:14px 16px;border-bottom:1px solid var(--line)}
+  .texts-table tr:nth-child(even) td{background:transparent}
+  .texts-table td{display:block;border:0;padding:2px 0;width:auto}
+  .texts-table td:first-child{font-size:1.15rem}
+  .texts-table td.status{margin-top:6px;font-size:1.02rem}
+}
