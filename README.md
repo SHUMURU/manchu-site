@@ -1,6 +1,6 @@
-# 满语交流社· Manju Gisun Commons — 网站原型
+# 满语交流社· Manju Gisun Commons — 网站
 
-满文·满语爱好者社区的**可点击原型**。纯静态 HTML/CSS/JS，无需构建、无需服务器代码，可以原样免费部署到 **GitHub Pages**。
+满文·满语爱好者社区网站。纯静态 HTML/CSS/JS，无需构建、无需服务器代码，免费部署在 **GitHub Pages**：<https://shumuru.github.io/manchu-site/>。社区发帖使用 GitHub Discussions（免费）。
 
 ## 本地打开
 
@@ -20,9 +20,10 @@ cd /workspace/manchu-site && python3 -m http.server 8000
 | dictionary.html | 演示词典：60 词，竖排满文＋转写＋中/日/英释义，可搜索、按词性筛选 |
 | texts.html | 文献库列表与校对进度 |
 | input.html | 满文输入：输入穆麟德夫转写 → 竖排 Unicode 满文，可复制 |
-| community.html / thread.html?id=1..6 | 社区（示例数据）|
+| community.html | 社区：说明如何用 GitHub 发帖、按分类发新讨论、最近讨论列表，以及 giscus 公共讨论区 |
+| thread.html | 旧帖子页，会跳转到 GitHub Discussions |
 | about.html | 关于·加入我们（#join 参与方式、路线图）|
-| login.html / register.html | 登录/注册（原型，不发送任何数据）|
+| login.html / register.html | 说明发帖使用 GitHub 账号，并链到 github.com/login 与 github.com/signup |
 | 404.html | GitHub Pages 的 404 页 |
 
 ## 多语言（i18n）
@@ -36,6 +37,17 @@ cd /workspace/manchu-site && python3 -m http.server 8000
 
 - 满文都是真正的 Unicode 满文（U+1800 区），`lang="mnc"`，字体 Noto Sans Mongolian（随站打包为 woff2），CSS `writing-mode: vertical-lr` 竖排。字头/字中/字尾形由浏览器（HarfBuzz）自动选择；已在 Chrome 无头截图里和教程用的 HarfBuzz SVG 渲染逐形对比过，一致。
 - 转写→满文的转换在 `assets/js/mnc.js`，映射与教程的 `mnc.py` 相同；另支持 v/uu=ū、x=š、z=ž，sy 里的 y→ᡟ，英文逗号句号→满文标点。
+
+## 社区讨论（免费、无需自建后台）
+
+社区发帖和回复都走仓库的 **[GitHub Discussions](https://github.com/SHUMURU/manchu-site/discussions)**，网站本身仍是静态页面，不花钱、也不需要数据库。
+
+- 社区页嵌入 [giscus](https://giscus.app/)：公共讨论区对应一条固定标题的 Discussion（「满语交流社 · 公共讨论区」）。读本页、词典页也有按页面路径划分的留言。
+- 发帖需要免费的 GitHub 账号。访客可先到 [注册页](https://github.com/signup) 注册，再用 GitHub 登录后发言。
+- 「最近的讨论」列表通过 GitHub 公开 API 读取（不需要令牌）。点分类按钮会打开发新讨论的页面。
+- 欢迎帖：[欢迎来到满语交流社 · Welcome · ようこそ](https://github.com/SHUMURU/manchu-site/discussions/1)（Announcements）。若要把它置顶，请在该帖页面用 GitHub 网页点 **Pin discussion**（公开 API 目前不能置顶）。
+
+切换界面语言时，giscus 会同步换成中文、英语或日语。
 
 ## 部署到 GitHub Pages（免费）
 
@@ -111,13 +123,13 @@ jobs:
 
 （这个工作流在电脑上也能用：仓库里没有 zip 时，它会直接发布仓库里的文件。）
 
-## 原型的限制
+## 目前的限制
 
-- 登录、注册、发帖、编辑词条都只是界面，没有后台；社区帖子全部是示例数据。
-- 词典的英文释义是机器草拟、未经审核（页面上已标注）；中文、日文释义来自两本教程。dzi（字）标【待核】。
+- 社区发帖已经可以使用（GitHub Discussions + giscus）。登录/注册页不再收集本站密码，而是引导到 GitHub。
+- 词典的编辑功能尚未开放。英文释义是机器草拟、未经审核（页面上已标注）；中文、日文释义来自两本教程。dzi（字）标【待核】。
 - 在线读本的译文和注释目前只有中文；表格里的满文是由转写自动生成的。
 - 韩语界面未上线（槽位已留好）。
 
 ## 重新生成（可选，开发用）
 
-生成脚本在站外的 `/workspace/manchu-site-tools/`：`strings.py`（三语文案）、`dictdata.py`（词条）、`build_data.py`（i18n、词典、读本数据、单词雪碧图）、`build_pages.py`（各页面）、`build_fonts.sh`（字体子集，改了文字后要重跑）。
+生成脚本在站外的 `/workspace/manchu-site-tools/`：`strings.py`（三语文案）、`dictdata.py`（词条）、`build_data.py`（i18n、词典、读本数据、单词雪碧图）、`build_pages.py`（各页面）、`build_fonts.sh`（字体子集，改了文字后要重跑）。 社区、登录、注册页和相关 i18n 键已在仓库里直接维护；重新生成页面时请不要覆盖这些改动。

@@ -24,6 +24,11 @@
  <p><label><input type="checkbox" id="showm"> <span data-i18n="reader_show_mnc"></span></label> · <a id="pdfl" href="#" target="_blank" rel="noopener" data-i18n="reader_full_pdf"></a></p>
 </div>
 <div class="tbl-wrap" style="margin-top:18px"><table class="t" id="rt"></table></div>
+<section class="panel giscus-panel" id="comments">
+ <h2 style="margin-top:0" data-i18n="comments_title"></h2>
+ <p class="small" data-i18n="comments_note"></p>
+ <div class="giscus-box" id="giscus"></div>
+</section>
 
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -35,6 +40,7 @@
 <script src="assets/js/mnc.js"></script>
 <script src="assets/js/reader-data.js"></script>
 <script src="assets/js/site.js"></script>
+<script src="assets/js/giscus.js"></script>
 <script>
 function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('on')},2600);}
 
@@ -68,6 +74,7 @@ document.addEventListener('DOMContentLoaded',function(){
   document.getElementById('showm').addEventListener('change',draw);
 });
 document.addEventListener('langchange',function(){if(document.getElementById('rt').innerHTML)draw();});
+GiscusBoard.bind(document.getElementById('giscus'), { mapping: 'pathname' });
 
 </script>
 </body>

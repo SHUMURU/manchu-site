@@ -21,6 +21,11 @@
 <p></p>
 <div class="entries" id="list"></div>
 <p id="none" class="panel" hidden data-i18n="dict_none"></p>
+<section class="panel giscus-panel" id="comments">
+ <h2 style="margin-top:0" data-i18n="comments_title"></h2>
+ <p class="small" data-i18n="comments_note"></p>
+ <div class="giscus-box" id="giscus"></div>
+</section>
 
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -32,6 +37,7 @@
 <script src="assets/js/mnc.js"></script>
 <script src="assets/js/dict-data.js"></script>
 <script src="assets/js/site.js"></script>
+<script src="assets/js/giscus.js"></script>
 <script>
 function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('on')},2600);}
 
@@ -68,6 +74,7 @@ document.addEventListener('DOMContentLoaded',function(){
   document.getElementById('chips').addEventListener('click',function(e){var p=e.target.getAttribute('data-p');if(p){pos=p;render();}});
 });
 document.addEventListener('langchange',function(){if(document.getElementById('list').innerHTML)render();});
+GiscusBoard.bind(document.getElementById('giscus'), { mapping: 'pathname' });
 
 </script>
 </body>

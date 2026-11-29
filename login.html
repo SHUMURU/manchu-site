@@ -4,26 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>满语交流社 · Manju Gisun Commons</title>
-<meta name="description" content="满文·满语爱好者社区（原型）/ Manchu language community prototype / 満洲語コミュニティ（試作）">
+<meta name="description" content="满文·满语爱好者社区 / Manchu language community / 満洲語コミュニティ">
 <link rel="icon" href="assets/img/dobi.jpg">
 <link rel="stylesheet" href="assets/css/site.css">
 </head>
 <body data-page="login" data-title="login_title">
 <main>
-
 <div class="auth panel">
  <div style="text-align:center"><img src="assets/img/dobi.jpg" alt="" style="width:90px;height:90px;border-radius:50%;object-fit:cover;border:4px solid var(--peach)"></div>
- <h1 style="text-align:center;font-size:1.6rem" data-i18n="login_title"></h1>
- <p class="notice"><span class="badge" data-i18n="proto_badge"></span> <span data-i18n="auth_proto"></span></p>
- <form novalidate>
-  <label for="em" data-i18n="f_email"></label><input id="em" type="email" autocomplete="off">
-  <label for="pw" data-i18n="f_password"></label><input id="pw" type="password" autocomplete="off">
-  <p><button class="btn" style="width:100%;justify-content:center" data-i18n="f_submit_login"></button></p>
- </form>
- <p class="small" style="text-align:center"><span data-i18n="auth_no_acc"></span> <a href="register.html" data-i18n="register_title"></a></p>
+ <h1 style="text-align:center;font-size:1.7rem" data-i18n="login_title"></h1>
+ <p class="lead" style="text-align:center" data-i18n="auth_proto"></p>
+ <p class="small" style="text-align:center" data-i18n="auth_login_note"></p>
+ <p><a class="btn lg" style="width:100%;justify-content:center" href="https://github.com/login" target="_blank" rel="noopener" data-i18n="auth_login_btn"></a></p>
+ <p class="small" style="text-align:center"><span data-i18n="auth_no_acc"></span> <a href="https://github.com/signup" target="_blank" rel="noopener" data-i18n="auth_signup_btn"></a></p>
+ <p class="small" style="text-align:center"><a href="community.html" data-i18n="nav_community"></a></p>
 </div>
 </main>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="assets/js/i18n-core.js"></script>
 <script src="assets/i18n/zh.js"></script>
 <script src="assets/i18n/en.js"></script>
@@ -31,9 +27,5 @@
 <script src="assets/i18n/ko.js"></script>
 <script src="assets/js/mnc.js"></script>
 <script src="assets/js/site.js"></script>
-<script>
-function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('on')},2600);}
-document.addEventListener('DOMContentLoaded',function(){document.querySelector('form').addEventListener('submit',function(e){e.preventDefault();toast(Site.t('auth_proto_alert'));});});
-</script>
 </body>
 </html>
