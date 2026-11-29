@@ -1,7 +1,7 @@
 /* en UI strings — generated from manchu-site-tools/strings.py; edit there or here */
 I18N.en = {
- "site_name": "Manju Gisun Commons (working title)",
- "site_short": "Manju Gisun",
+ "site_name": "Manju Gisun Commons",
+ "site_short": "Manju Gisun Commons",
  "site_tag": "A community for learning and caring for the Manchu language and script",
  "nav_home": "Home",
  "nav_learn": "Learn",
@@ -27,7 +27,7 @@ I18N.en = {
  "home_hero_sub": "Illustrated lessons from zero, line-by-line readers of classic texts, a community-built multilingual dictionary — and friends who speak Chinese, English, Japanese and Korean.",
  "home_cta_learn": "Start with the vowels",
  "home_cta_input": "Try typing Manchu",
- "home_mnc_caption": "Manchu: manju gisun i boo — “the home of the Manchu language”",
+ "home_mnc_caption": "Manchu: manju gisun — “the Manchu language”",
  "home_mission_title": "What we want to do",
  "home_mission_1t": "Make it easy to start from zero",
  "home_mission_1": "Pictures and explanations in your own language, from the 6 vowels to the initial, medial and final forms of every letter.",

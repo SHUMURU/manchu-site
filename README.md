@@ -1,4 +1,4 @@
-# 满语之家（暂名）· Manju Gisun Commons — 网站原型
+# 满语交流社· Manju Gisun Commons — 网站原型
 
 满文·满语爱好者社区的**可点击原型**。纯静态 HTML/CSS/JS，无需构建、无需服务器代码，可以原样免费部署到 **GitHub Pages**。
 
