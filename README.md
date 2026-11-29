@@ -14,7 +14,7 @@ cd /workspace/manchu-site && python3 -m http.server 8000
 
 | 文件 | 内容 |
 |---|---|
-| index.html | 首页：主视觉、竖排满文站名 manju gisun i boo、宗旨、导览卡片、最近更新 |
+| index.html | 首页：主视觉、竖排满文 manju gisun、宗旨、导览卡片、最近更新 |
 | learn.html | 学习区：中文版/日文版入门 PDF、《尸语故事》《满蒙消遣》PDF 与在线读本入口、英文版/韩文版“即将推出” |
 | reader.html?t=shiyu01 / manmeng01 / manmeng02 | 在线读本：由「逐句对照」md 生成的表格，竖排示例句，可切换表格内满文列 |
 | dictionary.html | 演示词典：60 词，竖排满文＋转写＋中/日/英释义，可搜索、按词性筛选 |
