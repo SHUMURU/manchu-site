@@ -238,3 +238,19 @@ ol.path li,ul.dots li{margin:.35em 0}
   .comm-intro{font-size:1.14rem}
   .comm-auth-links .btn,.cat-actions .btn{width:100%}
 }
+
+/* ---------- learn: advanced course + editions ---------- */
+.adv-card{padding:22px;border:2px solid var(--peach);background:linear-gradient(180deg,#fffdf8,#f8eee3)}
+.adv-card h3{margin:0 0 8px;font-size:1.35rem}
+.adv-card .lead{font-size:1.08rem;margin:0 0 14px}
+.adv-card .actions{display:flex;flex-wrap:wrap;gap:10px}
+.adv-card .actions .btn{padding:12px 18px;font-size:1.05rem;min-height:48px}
+.ed-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.license-box{font-size:1.02rem;line-height:1.8}
+.license-box p{margin:.4em 0}
+#pdf-missing{display:none}
+#pdf-missing.show{display:inline}
+@media (max-width:600px){
+  .adv-card .actions .btn{width:100%;justify-content:center}
+  .ed-actions .btn{width:100%;justify-content:center}
+}

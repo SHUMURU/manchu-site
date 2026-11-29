@@ -13,15 +13,13 @@
 
 <h1 data-i18n="reader_title"></h1>
 <div class="toolbar"><label><b data-i18n="reader_choose"></b>
- <select id="pick" style="font:inherit;padding:8px 12px;border-radius:14px;border:2px solid var(--line);margin-left:6px;max-width:100%">
-  <option value="shiyu01">尸语故事 · 第01篇 富人之子</option><option value="manmeng01">满蒙消遣 · 第01条 勤学</option><option value="manmeng02">满蒙消遣 · 第02条 槟榔</option>
- </select></label></div>
+ <select id="pick" style="font:inherit;padding:8px 12px;border-radius:14px;border:2px solid var(--line);margin-left:6px;max-width:100%"></select></label></div>
 <div class="panel">
  <h2 id="rtitle" lang="zh-Hans" style="margin-top:0"></h2>
  <p class="small" data-i18n="reader_note"></p>
  <h3 data-i18n="reader_sample_line"></h3>
  <div class="sample-line"><div class="mnc-box"><span id="sample" class="mnc"></span></div><p id="samplerom" style="font-family:'MGC Latin',sans-serif;flex:1;min-width:200px;color:#2f4e4a"></p></div>
- <p><label><input type="checkbox" id="showm"> <span data-i18n="reader_show_mnc"></span></label> · <a id="pdfl" href="#" target="_blank" rel="noopener" data-i18n="reader_full_pdf"></a></p>
+ <p><label><input type="checkbox" id="showm"> <span data-i18n="reader_show_mnc"></span></label> · <a id="pdfl" href="#" target="_blank" rel="noopener" data-i18n="reader_full_pdf"></a><span id="pdf-missing" class="small"> · <span data-i18n="pdf_withheld"></span></span></p>
 </div>
 <div class="tbl-wrap" style="margin-top:18px"><table class="t" id="rt"></table></div>
 <section class="panel giscus-panel" id="comments">
@@ -44,18 +42,48 @@
 <script>
 function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('on')},2600);}
 
-function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function md(s){return esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`(.+?)`/g,'<code>$1</code>');}
-function clean(r){return r.replace(/(^|\s)[ae]:\s*/g,' ').replace(/[「」“”]/g,'').trim();}
+function clean(r){return (r||'').replace(/(^|\s)[ae]:\s*/g,' ').replace(/[「」“”]/g,'').trim();}
+var GROUPS=[
+  {label:'grp_shiyu',keys:['shiyu01','manmeng01','manmeng02']},
+  {label:'grp_zifa',keys:['zifa00','zifa01']},
+  {label:'grp_leishu',keys:['leishu00','leishu01']},
+  {label:'grp_yongyan',keys:['yongyan00','yongyan01']},
+  {label:'grp_suanfa',keys:['suanfa01']}
+];
+var LABELS={
+  shiyu01:'尸语故事 · 第01篇 富人之子',
+  manmeng01:'满蒙消遣 · 第01条 勤学',
+  manmeng02:'满蒙消遣 · 第02条 槟榔',
+  zifa00:'字法举一歌 · 寿荣原序',
+  zifa01:'字法举一歌 · 总诀与 de',
+  leishu00:'满汉类书 · 桑额原序',
+  leishu01:'满汉类书 · 卷一 天类',
+  yongyan00:'庸言知旨 · 宜兴原序',
+  yongyan01:'庸言知旨 · 第1篇 根本',
+  suanfa01:'算法纂要总纲 · 第1章 定位法'
+};
+function fillPick(){
+  var sel=document.getElementById('pick');
+  sel.innerHTML=GROUPS.map(function(g){
+    return '<optgroup label="'+esc(Site.t(g.label))+'">'+g.keys.map(function(k){
+      return '<option value="'+k+'">'+esc(LABELS[k]||(READER[k]&&READER[k].title)||k)+'</option>';
+    }).join('')+'</optgroup>';
+  }).join('');
+}
 var cur=new URLSearchParams(location.search).get('t'); if(!READER[cur]) cur='shiyu01';
 function draw(){
   var d=READER[cur], showm=document.getElementById('showm').checked;
   document.getElementById('pick').value=cur;
   document.getElementById('rtitle').textContent=d.title;
-  document.getElementById('pdfl').href=d.pdf;
+  var pdfl=document.getElementById('pdfl'), miss=document.getElementById('pdf-missing');
+  if(d.pdf){pdfl.href=d.pdf; pdfl.style.display=''; if(miss) miss.classList.remove('show');}
+  else {pdfl.removeAttribute('href'); pdfl.style.display='none'; if(miss) miss.classList.add('show');}
+  var ri=d.cols.indexOf('rom'); if(ri<0) ri=1;
   var first=d.rows.find(function(r){return /^\d/.test(r[0]);})||d.rows[0];
-  document.getElementById('sample').textContent=Manchu.toManchu(clean(first[1]));
-  document.getElementById('samplerom').textContent=first[0]+'  '+first[1];
+  document.getElementById('sample').textContent=Manchu.toManchu(clean(first[ri]));
+  document.getElementById('samplerom').textContent=first[0]+'  '+first[ri];
   var cols=d.cols.slice(); if(showm) cols.splice(1,0,'mnc');
   var h='<thead><tr>'+cols.map(function(c){return '<th>'+Site.t('col_'+c)+'</th>';}).join('')+'</tr></thead><tbody>';
   d.rows.forEach(function(r){
@@ -63,17 +91,18 @@ function draw(){
     h+='<tr>'+cols.map(function(c){
       if(c==='mnc') return '<td class="mnccell"><span class="mnc" lang="mnc">'+esc(Manchu.toManchu(clean(m.rom)))+'</span></td>';
       var cls=c==='rom'||c==='seg'?'rom':(c==='no'?'no':(c==='note'?'note':''));
-      var lg=(c==='rom'||c==='seg'||c==='no')?'':' lang="zh-Hans"';
+      var lg=(c==='rom'||c==='seg'||c==='no')?'':(c==='ja'?' lang="ja"':' lang="zh-Hans"');
       return '<td class="'+cls+'"'+lg+'>'+md(m[c]||'')+'</td>';}).join('')+'</tr>';
   });
   document.getElementById('rt').innerHTML=h+'</tbody>';
 }
 document.addEventListener('DOMContentLoaded',function(){
+  fillPick();
   draw();
   document.getElementById('pick').addEventListener('change',function(e){cur=e.target.value;history.replaceState(null,'','?t='+cur);draw();});
   document.getElementById('showm').addEventListener('change',draw);
 });
-document.addEventListener('langchange',function(){if(document.getElementById('rt').innerHTML)draw();});
+document.addEventListener('langchange',function(){fillPick(); if(document.getElementById('rt').innerHTML)draw();});
 GiscusBoard.bind(document.getElementById('giscus'), { mapping: 'pathname' });
 
 </script>

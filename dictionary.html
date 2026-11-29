@@ -16,9 +16,9 @@
  <div class="chips" id="chips"></div>
 </div>
 <div class="legend"><b data-i18n="dict_legend"></b>:
- <span class="badge ok" data-i18n="dict_src_ok"></span><span class="badge ai" data-i18n="dict_src_ai"></span><span class="badge check" data-i18n="dict_src_check"></span>
+ <span class="badge ok" data-i18n="dict_src_ok"></span><span class="badge ai" data-i18n="dict_src_ai"></span><span class="badge check" data-i18n="dict_src_check"></span><span class="badge soon" data-i18n="dict_src_adv"></span>
  <span>· <span id="count"></span></span></div>
-<p></p>
+<p class="small" data-i18n="dict_adv_hint"></p>
 <div class="entries" id="list"></div>
 <p id="none" class="panel" hidden data-i18n="dict_none"></p>
 <section class="panel giscus-panel" id="comments">
@@ -36,15 +36,20 @@
 <script src="assets/i18n/ko.js"></script>
 <script src="assets/js/mnc.js"></script>
 <script src="assets/js/dict-data.js"></script>
+<script src="assets/js/vocab-advanced.js"></script>
 <script src="assets/js/site.js"></script>
 <script src="assets/js/giscus.js"></script>
 <script>
 function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('on')},2600);}
 
 var POS=['all','n','v','adj','adv','pron','part'], pos='all';
+var ADV_MAX=80;
+var ADV_THEME={};
+if(window.VOCAB&&VOCAB.themes){VOCAB.themes.forEach(function(th){ADV_THEME[th.k]=th.t;});}
 function fold(s){return (s||'').toLowerCase().replace(/ū/g,'u').replace(/š/g,'s').replace(/ž/g,'z').replace(/uu/g,'u').replace(/v/g,'u').replace(/x/g,'s');}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function render(){
-  var L=Site.lang(), q=fold(document.getElementById('q').value.trim());
+  var L=Site.lang(), qraw=document.getElementById('q').value.trim(), q=fold(qraw);
   var order=[L].concat(['zh','ja','en'].filter(function(x){return x!==L;}));
   var items=DICT.filter(function(e){
     if(pos!=='all'&&e.pos!==pos) return false;
@@ -52,19 +57,45 @@ function render(){
     return [e.rom,e.zh,e.ja,e.en].some(function(v){return fold(v).indexOf(q)>=0;});
   });
   var lab={zh:'中',ja:'日',en:'EN'};
-  document.getElementById('list').innerHTML=items.map(function(e){
+  var html=items.map(function(e){
     var dl=order.map(function(l){
       var b=e.src[l]==='ai'?' <span class="badge ai">'+Site.t('dict_src_ai')+'</span>':'';
       var lg=l==='zh'?'zh-Hans':l;
       return '<dt>'+lab[l]+'</dt><dd lang="'+lg+'"'+(l===L?' class="cur"':'')+'>'+e[l]+b+'</dd>';}).join('');
-    return '<article class="entry"><div class="mnc-col"><span data-mnc="'+e.rom+'"></span></div>'+
-      '<div class="info">'+(e.sp?'<div class="thumb" role="img" aria-label="'+e.rom+'" style="background-size:'+(DICT_SPRITE.cols*100)+'% auto;background-position:'+(e.sp[0]*100/(DICT_SPRITE.cols-1))+'% '+(e.sp[1]*100/(DICT_SPRITE.rows-1))+'%"></div>':'')+'<div><span class="rom">'+e.rom+'</span><span class="pos">'+Site.t('pos_'+e.pos)+'</span></div><dl>'+dl+'</dl>'+
+    return '<article class="entry"><div class="mnc-col"><span data-mnc="'+esc(e.rom)+'"></span></div>'+
+      '<div class="info">'+(e.sp?'<div class="thumb" role="img" aria-label="'+esc(e.rom)+'" style="background-size:'+(DICT_SPRITE.cols*100)+'% auto;background-position:'+(e.sp[0]*100/(DICT_SPRITE.cols-1))+'% '+(e.sp[1]*100/(DICT_SPRITE.rows-1))+'%"></div>':'')+'<div><span class="rom">'+esc(e.rom)+'</span><span class="pos">'+Site.t('pos_'+e.pos)+'</span></div><dl>'+dl+'</dl>'+
       '<div class="foot">'+(e.check?'<span class="badge check">'+Site.t('dict_src_check')+'</span>':'<span class="badge ok">'+Site.t('dict_src_ok')+'</span>')+
       '<button class="linkbtn" onclick="toast(Site.t(\'dict_edit_note\'))">'+Site.t('dict_edit')+'</button></div></div>'+'</article>';
   }).join('');
+  var advN=0, advShown=0;
+  if(q && window.VOCAB && VOCAB.data && pos==='all'){
+    var adv=[];
+    for(var i=0;i<VOCAB.data.length;i++){
+      var row=VOCAB.data[i], rom=row[0]||'', zh=row[1]||'';
+      if(fold(rom).indexOf(q)>=0 || fold(zh).indexOf(q)>=0){
+        advN++;
+        if(adv.length<ADV_MAX) adv.push(row);
+      }
+    }
+    advShown=adv.length;
+    html+=adv.map(function(row){
+      var rom=row[0]||'', zh=row[1]||'', theme=ADV_THEME[row[2]]||row[2]||'', src=row[4]||'', flag=row[5]||'';
+      return '<article class="entry"><div class="mnc-col"><span data-mnc="'+esc(rom)+'"></span></div>'+
+        '<div class="info"><div><span class="rom">'+esc(rom)+'</span><span class="pos">'+esc(theme)+'</span></div>'+
+        '<dl><dt>中</dt><dd lang="zh-Hans" class="cur">'+esc(zh)+'</dd></dl>'+
+        '<div class="foot"><span class="badge soon">'+Site.t('dict_src_adv')+'</span>'+
+        (flag?'<span class="badge check">'+Site.t('dict_src_check')+'</span>':'')+
+        (src?'<span class="small">'+esc(src)+'</span>':'')+
+        '<a class="linkbtn" href="https://shumuru.github.io/Manchu-advanced/vocab/index.html" target="_blank" rel="noopener">'+Site.t('dict_adv_more')+'</a></div></div></article>';
+    }).join('');
+  }
+  document.getElementById('list').innerHTML=html;
   Site.renderMnc(document.getElementById('list'));
-  document.getElementById('count').textContent=Site.t('dict_count',{n:items.length});
-  document.getElementById('none').hidden=items.length>0;
+  var total=items.length+advShown;
+  var msg=Site.t('dict_count',{n:total});
+  if(q && advN>advShown) msg+=' · '+Site.t('dict_adv_capped',{n:advN, m:ADV_MAX});
+  document.getElementById('count').textContent=msg;
+  document.getElementById('none').hidden=total>0;
   document.getElementById('chips').innerHTML=POS.map(function(p){return '<button class="chip" data-p="'+p+'" aria-pressed="'+(p===pos)+'">'+(p==='all'?Site.t('filter_all'):Site.t('pos_'+p))+'</button>';}).join('');
   document.querySelector('.page-hero p').textContent=Site.t('dict_sub',{n:DICT.length});
 }
