@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var VERSION = "2026.12.03-2";
+  var VERSION = "2026.12.03-3";
   var $ = function (id) { return document.getElementById(id); };
   var LS = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
              set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -54,6 +54,7 @@
     cands.scrollLeft = 0;
     if (!list.hidden) renderList();
     updateOut();
+    updateExBar();
   }
   function renderList() {
     list.innerHTML = current.length ? current.map(function (it, i) {
@@ -126,7 +127,25 @@
     if (b.classList.contains("exbtn")) { openDetail(current[+b.dataset.i]); return; }
     pick(+b.dataset.i); list.hidden = true; $("moreBtn").innerHTML = "更多<br>▾";
   }, function (b) { openDetail(current[+b.dataset.i]); });
-  $("infoBtn").addEventListener("click", function () { if (current[0]) openDetail(current[0]); else toast("先打几个字，再看例句"); });
+  function exampleTarget() {
+    var c = context(), w = null;
+    if (c.cur) {
+      var lw = c.cur.toLowerCase();
+      if (E.byWord[lw]) w = lw;
+      else if (current[0]) w = current[0].w;
+    } else if (c.prev) w = c.prev;
+    if (!w) return null;
+    return E.byWord[w] || { w: w, zh: "", ja: "", en: "", src: "c", freq: 0 };
+  }
+  function updateExBar() {
+    var it = exampleTarget(), b = $("exBarBtn");
+    if (!it) { b.disabled = true; b.textContent = "查看例句（先打一个词）"; b.dataset.w = ""; }
+    else { b.disabled = false; b.innerHTML = "查看「<span class=\"w\">" + esc(it.w) + "</span>」的例句"; b.dataset.w = it.w; }
+  }
+  $("exBarBtn").addEventListener("click", function () {
+    var it = exampleTarget();
+    if (it) openDetail(it); else toast("先打一个词，再看例句");
+  });
   onTap($("special"), ".key", function (b) {
     if (b.dataset.act === "bs") {
       var s = ta.selectionStart, e2 = ta.selectionEnd;
@@ -249,13 +268,14 @@
     "<p>英文版与中文版 Wiktionary 的满语词条，经 <a href='https://kaikki.org/'>kaikki.org</a>（wiktextract）提取，中文释义已繁转简。许可：<a href='https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hans'>CC BY-SA 4.0</a>（并适用 GFDL），作者为维基词典各位编者。候选里显示蓝色「维基」，可在设置里关闭。数据文件 data/dict-wiktionary.js 同样以 CC BY-SA 4.0 发布。</p>" +
     "<h3>语料与联想</h3>" +
     "<p>词频和「下一个词」联想统计自你自己的逐句对照转写（尸语故事、满蒙消遣、字法举一歌、满汉类书、庸言知旨、算法纂要、翻译效坤诗钞等）。另有 " + nC.toLocaleString() + " 个词典未收、但在这些文本里出现 2 次以上的词形，显示灰色「语料」、没有释义。</p>" +
-    "<h3>例句（点候选词旁的「例句」查看）</h3>" +
+    "<h3>例句（点输入框下方的「查看……的例句」按钮）</h3>" +
     "<p><b>书中例句（真实语料）：</b>只取你自己的逐句对照转写和进阶教程里的清代原句（《清文虚字指南编》《庸言知旨》《算法纂要》《尸语故事》《满蒙消遣》《清文字法举一歌》《清文启蒙》《满洲实录》《翻译效坤诗钞》等），汉译是你自己的稿子，注明书名和位置。拼写照原书；带「待核」的译文保留标记。词典里的词和它的变化形，找得到才显示，找不到就留空，不凑数。进阶教程里引用的维基文库满文录文按 CC BY-SA 4.0 署名「维基文库」。自拟课文不在其中。</p>" +
     "<p><b>日常例句（自拟·待核）：</b>这些是把<b>日语日常会话里最常见的句型</b>（问候、购物、家人、天气、学校、问路等一般性句子）<b>改写成穆麟德转写的满语</b>，旁边附日文原句型和汉译。<b>不是满语文献里的原句，也没有母语者审校</b>，请当作造句参考，别当成标准说法。每句只用词典和语料里出现过的词和变化形，并经程序检查。目前覆盖 <span id='exCount'>…</span>。</p>" +
     "<h3>满文字体与转换</h3>" +
     "<p>字体 Noto Sans Mongolian（SIL Open Font License 1.1，<a href='fonts/OFL.txt'>许可全文</a>）。转写→满文映射与本站「满文输入」页、教程 mnc.py 相同，已用维基词典 2,237 个满文字头核对，99.4% 一致（剩下的是外来音 jy 等写法差异）。</p>" +
     "<h3>隐私</h3><p>不联网上传任何内容；打的字和学习记录只存在这台设备的浏览器里。</p>";
   $("ver").textContent = VERSION;
+  $("verTop").textContent = VERSION;
   window.addEventListener("load", function () { MExamples.ready().then(function () { var c = MExamples.counts(), n = 0, k; for (k in self.EX_M) n += self.EX_M[k].length; $("exCount").textContent = "书中例句 " + c.book.toLocaleString() + " 个词，日常句 " + c.modern.toLocaleString() + " 个词（共 " + n + " 句）"; }, function () {}); });
 
   /* 启动 */
@@ -264,10 +284,41 @@
   if (LS.get("mime-seen-help")) $("help").open = false; else LS.set("mime-seen-help", "1");
   refresh();
 
-  if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js").catch(function () {});
+  function showUpdated() {
+    var n = $("upnote");
+    n.hidden = false;
+    n.textContent = "有新版本，已更新（" + VERSION + "）";
+    setTimeout(function () { n.hidden = true; }, 8000);
   }
+  var prevVer = LS.get("mime-ver");
+  if (LS.get("mime-need-notice") === "1" || (prevVer && prevVer !== VERSION)) showUpdated();
+  LS.set("mime-ver", VERSION);
+  LS.set("mime-need-notice", "");
+
+  function setupSW() {
+    if (!("serviceWorker" in navigator) || location.protocol === "file:") return;
+    navigator.serviceWorker.register("sw.js").then(function (reg) {
+      try { reg.update(); } catch (e) {}
+      document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") try { reg.update(); } catch (e) {} });
+      var refreshing = false;
+      navigator.serviceWorker.addEventListener("controllerchange", function () {
+        if (refreshing) return;
+        refreshing = true;
+        LS.set("mime-need-notice", "1");
+        location.reload();
+      });
+    }).catch(function () {});
+  }
+  setupSW();
+  $("checkUpdate").addEventListener("click", function () {
+    if (!("serviceWorker" in navigator) || location.protocol === "file:") { toast("当前无法检查更新"); return; }
+    toast("正在检查更新…");
+    navigator.serviceWorker.getRegistration().then(function (reg) {
+      if (!reg) { toast("还没有安装离线版本"); return; }
+      return reg.update().then(function () { toast("已检查。若有新版本会自动刷新。"); });
+    }).catch(function () { toast("检查失败，请用 Safari 重新打开本页"); });
+  });
   var sd = navigator.connection && navigator.connection.saveData;
   if (!sd && "serviceWorker" in navigator) setTimeout(function () { MExamples.prefetch(); }, 3500);
-  window.__mime = { E: E, refresh: refresh, pick: pick };
+  window.__mime = { E: E, refresh: refresh, pick: pick, exampleTarget: exampleTarget, VERSION: VERSION };
 })();

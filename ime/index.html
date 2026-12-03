@@ -16,8 +16,9 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
+<div class="upnote" id="upnote" hidden role="status">有新版本，已更新</div>
 <header class="top">
-  <h1>满文输入 <span class="sub">manju hergen</span></h1>
+  <h1>满文输入 <span class="sub">manju hergen</span><span class="ver" id="verTop"></span></h1>
   <div class="topbtns">
     <button class="ibtn" id="fontDown" aria-label="缩小字号">A−</button>
     <button class="ibtn" id="fontUp" aria-label="放大字号">A＋</button>
@@ -31,9 +32,9 @@
 
   <div class="candbar" id="candbar" aria-label="候选词">
     <div class="cands" id="cands" role="listbox"></div>
-    <button class="more info" id="infoBtn" aria-label="查看第一个候选词的例句">例句</button>
     <button class="more" id="moreBtn" aria-label="展开全部候选">更多<br>▾</button>
   </div>
+  <button class="exbar" id="exBarBtn" type="button">查看例句</button>
   <div class="candlist" id="candlist" hidden></div>
 
   <div class="special" id="special">
@@ -75,7 +76,7 @@
     <li><b>为什么 sh 不变成 š？</b> 满语里 s＋h 本身很常见，如 ishunde（彼此）、tasha（虎）、ashan（侧），自动替换会打错字。</li>
     <li><b>不打特殊字母也能出候选：</b>打 <b>sun</b> 也会提示 <b>šun</b>，打 <b>gusa</b> 会提示 <b>gūsa</b>。</li>
     <li>点候选词就插入并加空格，接着会显示「下一个词」的联想。</li>
-    <li><b>看例句：</b>点候选栏右边的「例句」（看第一个词），或在「更多」列表里点每个词右边的「例句」，或长按候选词。例句分两种：<b>书中原句</b>（真实语料，注明出处）和<b>日常句（自拟·待核）</b>。</li>
+    <li><b>看例句：</b>点输入框下方的「查看……的例句」按钮（打完一个词并空格后，会直接查刚打的那个词），或在「更多」列表里点每个词右边的「例句」，或长按候选词。例句分两种：<b>书中原句</b>（真实语料，注明出处）和<b>日常句（自拟·待核）</b>。</li>
     <li>你选过的词会排到前面（只保存在这台手机的浏览器里）。</li>
     <li>英文逗号、句号转满文时变成满文标点 ᠈ ᠉。</li>
     <li>iPhone 自带英文键盘长按 s、u、z 也能直接选 š ū ž。</li>
@@ -90,6 +91,7 @@
   <label class="row"><input type="checkbox" id="optCorpus" checked> 候选里包含语料词（无释义）</label>
   <label class="row"><input type="checkbox" id="optJa" checked> 显示日文释义（有的话）</label>
   <button class="btn ghost" id="resetLearn">清除学习记录</button>
+  <button class="btn ghost" id="checkUpdate">检查更新</button>
   <p class="hint" id="learnInfo"></p>
 </details>
 
