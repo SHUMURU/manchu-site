@@ -139,6 +139,7 @@ I18N.zh = {
  "k_letter": "字母",
  "k_type": "输入",
  "input_guide": "打 ilha 就是我的名字，打 dobi 就是多比哦！",
+ "input_ime_link": "新：带联想的满文输入法（可装到手机桌面、离线可用）→",
  "comm_title": "社区",
  "comm_sub": "想提问、打招呼、分享资料，都可以在这里发帖。发帖和回复需要先用免费的 GitHub 账号登录。",
  "comm_demo": "社区已经接入 GitHub Discussions，可以真实发帖。",

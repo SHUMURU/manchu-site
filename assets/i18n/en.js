@@ -139,6 +139,7 @@ I18N.en = {
  "k_letter": "Letter",
  "k_type": "Type",
  "input_guide": "Type ilha for my name, and dobi for Dobi!",
+ "input_ime_link": "New: Manchu input with word suggestions (installable, works offline) →",
  "comm_title": "Community",
  "comm_sub": "Ask questions, say hello, or share materials. Posting and replies use a free GitHub account.",
  "comm_demo": "The community now uses GitHub Discussions; you can post for real.",

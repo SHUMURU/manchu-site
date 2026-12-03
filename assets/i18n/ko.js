@@ -138,6 +138,7 @@ I18N.ko = {
  "input_copy": "",
  "input_examples": "",
  "input_guide": "",
+ "input_ime_link": "",
  "input_keys": "",
  "input_keys_note": "",
  "input_out": "",

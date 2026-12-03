@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>满文输入法 · Manju Hergen</title>
+<meta name="description" content="穆麟德夫拉丁满文输入，带词典联想和竖排满文转换，可离线使用">
+<meta name="theme-color" content="#7a2e1f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="满文输入">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <h1>满文输入 <span class="sub">manju hergen</span></h1>
+  <div class="topbtns">
+    <button class="ibtn" id="fontDown" aria-label="缩小字号">A−</button>
+    <button class="ibtn" id="fontUp" aria-label="放大字号">A＋</button>
+  </div>
+</header>
+
+<main>
+<section class="editor">
+  <label for="ta" class="sr">拉丁满文（穆麟德夫转写）</label>
+  <textarea id="ta" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="在这里打穆麟德夫转写，例如 bi manju gisun be tacimbi"></textarea>
+
+  <div class="candbar" id="candbar" aria-label="候选词">
+    <div class="cands" id="cands" role="listbox"></div>
+    <button class="more" id="moreBtn" aria-label="展开全部候选">更多<br>▾</button>
+  </div>
+  <div class="candlist" id="candlist" hidden></div>
+
+  <div class="special" id="special">
+    <button class="key" data-ins="š">š</button>
+    <button class="key" data-ins="ū">ū</button>
+    <button class="key" data-ins="ž">ž</button>
+    <button class="key" data-ins="'">'</button>
+    <button class="key wide" data-ins=" ">空格</button>
+    <button class="key" data-act="bs" aria-label="退格">⌫</button>
+  </div>
+</section>
+
+<section class="actions">
+  <button class="btn primary" id="convBtn">转成满文 ▼</button>
+  <button class="btn" id="copyLat">复制拉丁</button>
+  <button class="btn" id="copyMnc">复制满文</button>
+  <button class="btn ghost" id="clearBtn">清空</button>
+</section>
+
+<section class="outwrap" id="outwrap">
+  <div class="outhead">
+    <h2>满文（竖排）</h2>
+    <label class="size">字号 <input type="range" id="mncSize" min="28" max="80" value="44"></label>
+  </div>
+  <div class="out" id="outbox"><span class="mnc" id="out" lang="mnc"></span></div>
+  <p class="hint">满文为 Unicode（U+1800 区），复制后可粘贴到微信、备忘录、Obsidian 等。对方设备要有满文字体才能正确显示。</p>
+</section>
+
+<details class="panel" id="help" open>
+  <summary>输入说明 · 快捷键</summary>
+  <table class="keys">
+    <tr><th>想打</th><th>可以这样打</th></tr>
+    <tr><td class="big">š</td><td><b>x</b>，或点下方 š 键</td></tr>
+    <tr><td class="big">ū</td><td><b>v</b> 或 <b>uu</b>，或点 ū 键</td></tr>
+    <tr><td class="big">ž</td><td><b>z</b> 或 <b>zh</b>（dz 里的 z 不变），或点 ž 键</td></tr>
+  </table>
+  <ul class="tips">
+    <li>打字时自动替换，例如 <b>xun</b> → <b>šun</b>（太阳），<b>vren</b> → <b>ūren</b>。可在下方「设置」里关闭。</li>
+    <li><b>为什么 sh 不变成 š？</b> 满语里 s＋h 本身很常见，如 ishunde（彼此）、tasha（虎）、ashan（侧），自动替换会打错字。</li>
+    <li><b>不打特殊字母也能出候选：</b>打 <b>sun</b> 也会提示 <b>šun</b>，打 <b>gusa</b> 会提示 <b>gūsa</b>。</li>
+    <li>点候选词就插入并加空格，接着会显示「下一个词」的联想。</li>
+    <li>你选过的词会排到前面（只保存在这台手机的浏览器里）。</li>
+    <li>英文逗号、句号转满文时变成满文标点 ᠈ ᠉。</li>
+    <li>iPhone 自带英文键盘长按 s、u、z 也能直接选 š ū ž。</li>
+    <li><b>装到主屏幕：</b>用 Safari 打开本页 → 底部「分享」按钮 → 「添加到主屏幕」。装好后没网也能用。</li>
+  </ul>
+</details>
+
+<details class="panel" id="settings">
+  <summary>设置</summary>
+  <label class="row"><input type="checkbox" id="optAuto" checked> 自动替换 x v uu z zh</label>
+  <label class="row"><input type="checkbox" id="optWikt" checked> 候选里包含副词典（维基词典）</label>
+  <label class="row"><input type="checkbox" id="optCorpus" checked> 候选里包含语料词（无释义）</label>
+  <label class="row"><input type="checkbox" id="optJa" checked> 显示日文释义（有的话）</label>
+  <button class="btn ghost" id="resetLearn">清除学习记录</button>
+  <p class="hint" id="learnInfo"></p>
+</details>
+
+<details class="panel" id="about">
+  <summary>关于 · 词典来源与许可</summary>
+  <div id="aboutBody"></div>
+</details>
+<p class="foot">版本 <span id="ver"></span> · <a href="../">返回满语交流社</a></p>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="mnc.js"></script>
+<script src="data/dict-primary.js"></script>
+<script src="data/dict-wiktionary.js"></script>
+<script src="data/ngram.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -19,7 +19,8 @@ cd /workspace/manchu-site && python3 -m http.server 8000
 | reader.html?t=… | 在线读本（样张）：尸语、满蒙消遣、字法举一歌、满汉类书、庸言知旨、算法纂要 |
 | dictionary.html | 入门 60 词；搜索时可同时查找进阶教程词表 7,465 条 |
 | texts.html | 文献库列表、校对进度，以及内容来源与许可 |
-| input.html | 满文输入：输入穆麟德夫转写 → 竖排 Unicode 满文，可复制 |
+| input.html | 满文输入：输入穆麟德夫转写 → 竖排 Unicode 满文，可复制；页顶链接到 ime/ |
+| ime/ | 满文输入法（PWA）：带词典联想、下一词联想、学习选词、一键转竖排满文、离线可用、可添加到主屏幕。源码与数据脚本在 /workspace/manchu-ime，用 tools/publish.sh 同步到这里 |
 | community.html | 社区：说明如何用 GitHub 发帖、按分类发新讨论、最近讨论列表，以及 giscus 公共讨论区 |
 | thread.html | 旧帖子页，会跳转到 GitHub Discussions |
 | about.html | 关于·加入我们（#join 参与方式、路线图）|

@@ -139,6 +139,7 @@ I18N.ja = {
  "k_letter": "字母",
  "k_type": "入力",
  "input_guide": "ilha って打つとわたしの名前、dobi って打つとドビだよ！",
+ "input_ime_link": "新着：予測入力つき満洲語入力（ホームに追加・オフライン可）→",
  "comm_title": "コミュニティ",
  "comm_sub": "質問、あいさつ、資料の共有ができます。投稿と返信には、無料の GitHub アカウントでログインしてください。",
  "comm_demo": "コミュニティは GitHub Discussions に接続済みで、実際に投稿できます。",
