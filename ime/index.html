@@ -31,6 +31,7 @@
 
   <div class="candbar" id="candbar" aria-label="候选词">
     <div class="cands" id="cands" role="listbox"></div>
+    <button class="more info" id="infoBtn" aria-label="查看第一个候选词的例句">例句</button>
     <button class="more" id="moreBtn" aria-label="展开全部候选">更多<br>▾</button>
   </div>
   <div class="candlist" id="candlist" hidden></div>
@@ -74,6 +75,7 @@
     <li><b>为什么 sh 不变成 š？</b> 满语里 s＋h 本身很常见，如 ishunde（彼此）、tasha（虎）、ashan（侧），自动替换会打错字。</li>
     <li><b>不打特殊字母也能出候选：</b>打 <b>sun</b> 也会提示 <b>šun</b>，打 <b>gusa</b> 会提示 <b>gūsa</b>。</li>
     <li>点候选词就插入并加空格，接着会显示「下一个词」的联想。</li>
+    <li><b>看例句：</b>点候选栏右边的「例句」（看第一个词），或在「更多」列表里点每个词右边的「例句」，或长按候选词。例句分两种：<b>书中原句</b>（真实语料，注明出处）和<b>日常句（自拟·待核）</b>。</li>
     <li>你选过的词会排到前面（只保存在这台手机的浏览器里）。</li>
     <li>英文逗号、句号转满文时变成满文标点 ᠈ ᠉。</li>
     <li>iPhone 自带英文键盘长按 s、u、z 也能直接选 š ū ž。</li>
@@ -98,6 +100,12 @@
 <p class="foot">版本 <span id="ver"></span> · <a href="../">返回满语交流社</a></p>
 </main>
 
+<div class="sheetbg" id="sheetbg" hidden></div>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shWord" hidden>
+  <div class="shhead"><div><div class="shword" id="shWord"></div><div class="shgloss" id="shGloss"></div></div><button class="ibtn dark" id="shClose" aria-label="关闭">✕</button></div>
+  <div class="shbody" id="shBody"></div>
+  <div class="shfoot"><button class="btn primary" id="shInsert">插入这个词</button></div>
+</section>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="mnc.js"></script>
@@ -105,6 +113,7 @@
 <script src="data/dict-wiktionary.js"></script>
 <script src="data/ngram.js"></script>
 <script src="engine.js"></script>
+<script src="examples.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

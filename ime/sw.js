@@ -1,7 +1,7 @@
 /* 离线缓存：首次打开后全部文件存进缓存，之后没网也能用。改文件后把 VERSION 加一。 */
-var VERSION = "mime-2026.12.03-1";
-var FILES = ["./", "index.html", "app.css", "app.js", "engine.js", "mnc.js",
-  "data/dict-primary.js", "data/dict-wiktionary.js", "data/ngram.js",
+var VERSION = "mime-2026.12.03-2";
+var FILES = ["./", "index.html", "app.css", "app.js", "engine.js", "examples.js", "mnc.js",
+  "data/dict-primary.js", "data/dict-wiktionary.js", "data/ngram.js", "data/ex-modern.js", "data/ex-book.js",
   "fonts/NotoSansMongolian-Regular.woff2", "fonts/OFL.txt",
   "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 self.addEventListener("install", function (e) {

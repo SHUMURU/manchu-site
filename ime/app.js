@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var VERSION = "2026.12.03-1";
+  var VERSION = "2026.12.03-2";
   var $ = function (id) { return document.getElementById(id); };
   var LS = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
              set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -63,8 +63,8 @@
       if (it.en) g.push("英：" + esc(it.en) + (it.eu ? '<span class="tag eu">英文未核对</span>' : "") + (it.enSrc === "w" ? '<span class="tag wk">维基</span>' : ""));
       var src = it.src === "p" ? "主词典 " + esc(it.ref || "") : it.src === "w" ? "维基词典（CC BY-SA 4.0）" : "语料词：在你的转写文本里出现 " + it.freq + " 次，词典未收";
       if (it.flag) src += " · " + esc(it.flag);
-      return '<button class="ci" data-i="' + i + '"><span class="w">' + esc(it.w) + "</span>" + tags(it, isNext) +
-        '<span class="g">' + (g.join("　") || "（无释义）") + '</span><span class="s">' + src + "</span></button>";
+      return '<div class="cirow"><button class="ci" data-i="' + i + '"><span class="w">' + esc(it.w) + "</span>" + tags(it, isNext) +
+        '<span class="g">' + (g.join("　") || "（无释义）") + '</span><span class="s">' + src + '</span></button><button class="exbtn" data-i="' + i + '" aria-label="查看' + esc(it.w) + '的例句">例句</button></div>';
     }).join("") : '<p class="hint" style="padding:10px">没有候选</p>';
   }
 
@@ -75,8 +75,9 @@
     var np = start + text.length;
     ta.setSelectionRange(np, np);
   }
-  function pick(i) {
-    var it = current[i]; if (!it) return;
+  function pick(i) { pickItem(current[i]); }
+  function pickItem(it) {
+    if (!it) return;
     var c = context();
     var after = ta.value.slice(ta.selectionEnd);
     insertAt(it.w + (/^[ \u00a0]/.test(after) ? "" : " "), c.cur.length);
@@ -90,13 +91,19 @@
   function keepFocus() { try { ta.focus({ preventScroll: true }); } catch (e) { ta.focus(); } }
 
   /* 点按而不让 textarea 失去焦点（iPhone 键盘不会收起）；横向滑动候选栏时不触发 */
-  function onTap(el, sel, fn) {
-    var sx = 0, sy = 0, moved = false, tgt = null;
-    el.addEventListener("touchstart", function (e) { var t = e.touches[0]; sx = t.clientX; sy = t.clientY; moved = false; tgt = e.target.closest(sel); }, { passive: true });
-    el.addEventListener("touchmove", function (e) { var t = e.touches[0]; if (Math.abs(t.clientX - sx) > 8 || Math.abs(t.clientY - sy) > 8) moved = true; }, { passive: true });
-    el.addEventListener("touchend", function (e) { if (tgt && !moved) { e.preventDefault(); fn(tgt); } tgt = null; });
+  function onTap(el, sel, fn, onLong) {
+    var sx = 0, sy = 0, moved = false, tgt = null, timer = null, fired = false;
+    function clr() { if (timer) { clearTimeout(timer); timer = null; } }
+    el.addEventListener("touchstart", function (e) {
+      var t = e.touches[0]; sx = t.clientX; sy = t.clientY; moved = false; fired = false; tgt = e.target.closest(sel); clr();
+      if (onLong && tgt) { var tg = tgt; timer = setTimeout(function () { if (!moved) { fired = true; onLong(tg); } }, 520); }
+    }, { passive: true });
+    el.addEventListener("touchmove", function (e) { var t = e.touches[0]; if (Math.abs(t.clientX - sx) > 8 || Math.abs(t.clientY - sy) > 8) { moved = true; clr(); } }, { passive: true });
+    el.addEventListener("touchend", function (e) { clr(); if (tgt && !moved && !fired) { e.preventDefault(); fn(tgt); } else if (fired) e.preventDefault(); tgt = null; });
+    el.addEventListener("touchcancel", function () { clr(); tgt = null; });
     el.addEventListener("mousedown", function (e) { if (e.target.closest(sel)) e.preventDefault(); });
     el.addEventListener("click", function (e) { var b = e.target.closest(sel); if (b) fn(b); });
+    if (onLong) el.addEventListener("contextmenu", function (e) { var b = e.target.closest(sel); if (b) { e.preventDefault(); onLong(b); } });
   }
 
   var composing = false;
@@ -114,8 +121,12 @@
   ta.addEventListener("input", onInput);
   ["keyup", "click", "select"].forEach(function (ev) { ta.addEventListener(ev, function (e) { if (ev === "keyup" && !/Arrow|Home|End/.test(e.key)) return; refresh(); }); });
 
-  onTap(cands, ".cand", function (b) { pick(+b.dataset.i); });
-  onTap(list, ".ci", function (b) { pick(+b.dataset.i); list.hidden = true; $("moreBtn").innerHTML = "更多<br>▾"; });
+  onTap(cands, ".cand", function (b) { pick(+b.dataset.i); }, function (b) { openDetail(current[+b.dataset.i]); });
+  onTap(list, ".ci, .exbtn", function (b) {
+    if (b.classList.contains("exbtn")) { openDetail(current[+b.dataset.i]); return; }
+    pick(+b.dataset.i); list.hidden = true; $("moreBtn").innerHTML = "更多<br>▾";
+  }, function (b) { openDetail(current[+b.dataset.i]); });
+  $("infoBtn").addEventListener("click", function () { if (current[0]) openDetail(current[0]); else toast("先打几个字，再看例句"); });
   onTap($("special"), ".key", function (b) {
     if (b.dataset.act === "bs") {
       var s = ta.selectionStart, e2 = ta.selectionEnd;
@@ -125,6 +136,75 @@
   });
   $("moreBtn").addEventListener("click", function () {
     list.hidden = !list.hidden; this.innerHTML = list.hidden ? "更多<br>▾" : "收起<br>▴"; if (!list.hidden) renderList();
+  });
+
+  /* ---- 例句面板 ---- */
+  var sheetItem = null;
+  function mark(rom, pos, len) {
+    var k = -1;
+    return esc(rom).replace(/[a-zšūž']+/gi, function (m) {
+      if (!m.replace(/'/g, "")) return m;
+      k++; return (pos >= 0 && k >= pos && k < pos + len) ? "<mark>" + m + "</mark>" : m;
+    });
+  }
+  function markWord(rom, w) {
+    var ws = w.split(" "), stem = w.slice(-3) === "mbi" ? w.slice(0, -3) : w;
+    var toks = rom.toLowerCase().match(/[a-zšūž']+/g) || [], pos = -1;
+    for (var i = 0; i < toks.length; i++) {
+      if (ws.length === 1 ? (toks[i] === w || toks[i] === w + "i" || toks[i] === w + "de" || toks[i] === w + "ci" || (w.slice(-3) === "mbi" && toks[i].indexOf(stem) === 0)) : toks.slice(i, i + ws.length).join(" ") === w) { pos = i; break; }
+    }
+    return mark(rom, pos, ws.length);
+  }
+  function exHTML(kind, e, w, idx) {
+    var h = '<div class="ex' + (kind === "m" ? " model" : "") + '" data-kind="' + kind + '" data-idx="' + idx + '">';
+    h += '<div class="lat">' + (kind === "b" ? mark(e.rom, e.pos, e.len) : markWord(e.rom, w)) + "</div>";
+    h += '<div class="zh">' + esc(e.zh) + (e.flag ? ' <span class="tag dh">待核</span>' : "") + "</div>";
+    if (kind === "b") { if (e.ja && opts.ja) h += '<div class="ja"><b>日</b>' + esc(e.ja) + "</div>"; h += '<div class="src">出处：' + esc(e.src) + "</div>"; }
+    else h += '<div class="ja"><b>日文原句型</b>' + esc(e.ja) + '</div><div class="src">场景：' + esc(e.cat) + " · 自拟，不是满语原文</div>";
+    h += '<div class="btns"><button data-a="lat">复制拉丁</button><button data-a="mnc">复制满文</button><button data-a="conv">转满文</button><button data-a="use">加到输入框</button></div></div>';
+    return h;
+  }
+  function renderDetail(it) {
+    var w = it.w, b = MExamples.book(w), ms = MExamples.modern(w), h = "";
+    h += '<div class="exsec">书中例句 <span class="tag bk">真实语料</span></div>';
+    h += '<p class="exnote">原句取自你的逐句对照转写和进阶教程（清代原典），汉译是你自己的稿子；拼写照原书，不改。</p>';
+    h += b ? exHTML("b", b, w, 0) : '<p class="exempty">语料里没有找到包含「' + esc(w) + '」或它的变化形的句子。</p>';
+    h += '<div class="exsec">日常例句 <span class="tag zn">自拟·待核</span></div>';
+    h += '<p class="exnote">用日语日常会话里最常见的句型，改写成穆麟德转写的满语。是我们自己写的，没有母语者审校，不是文献里的原句，用词和变化形只取词典、教程里出现过的。</p>';
+    h += ms.length ? ms.map(function (e, i) { return exHTML("m", e, w, i); }).join("") : '<p class="exempty">这个词还没有写日常例句。</p>';
+    return h;
+  }
+  function openDetail(it) {
+    if (!it) return;
+    sheetItem = it;
+    $("shWord").innerHTML = esc(it.w) + tags(it, false);
+    $("shGloss").textContent = [it.zh, opts.ja && it.ja, it.en && (it.en + (it.eu ? "（英文未核对）" : ""))].filter(Boolean).join(" · ") || "（无释义）";
+    $("shBody").innerHTML = '<p class="exempty">正在加载例句…</p>';
+    $("sheetbg").hidden = false; $("sheet").hidden = false; document.body.style.overflow = "hidden";
+    var cur = it;
+    MExamples.ready().then(function () { if (sheetItem === cur) $("shBody").innerHTML = renderDetail(cur); },
+      function () { if (sheetItem === cur) $("shBody").innerHTML = '<p class="exempty">例句还没下载。联网打开一次后，以后离线也能看。</p>'; });
+  }
+  function closeDetail() { sheetItem = null; $("sheet").hidden = true; $("sheetbg").hidden = true; document.body.style.overflow = ""; }
+  $("shClose").addEventListener("click", closeDetail); $("sheetbg").addEventListener("click", closeDetail);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && sheetItem) closeDetail(); });
+  $("shInsert").addEventListener("click", function () { var it = sheetItem; closeDetail(); pickItem(it); });
+  $("shBody").addEventListener("click", function (e) {
+    var bt = e.target.closest("button[data-a]"); if (!bt) return;
+    var box = bt.closest(".ex"), kind = box.dataset.kind, idx = +box.dataset.idx, w = sheetItem.w;
+    var e0 = kind === "b" ? MExamples.book(w) : MExamples.modern(w)[idx]; if (!e0) return;
+    var a = bt.dataset.a;
+    if (a === "lat") copy(e0.rom, "拉丁句子");
+    else if (a === "mnc") copy(Manchu.toManchu(e0.rom), "满文句子");
+    else if (a === "conv") {
+      var m = box.querySelector(".mout");
+      if (m) { m.remove(); bt.textContent = "转满文"; }
+      else { m = document.createElement("div"); m.className = "mout"; m.innerHTML = '<span class="mnc" lang="mnc"></span>'; m.firstChild.textContent = Manchu.toManchu(e0.rom); box.appendChild(m); bt.textContent = "收起满文"; setTimeout(function () { m.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, 50); }
+    } else if (a === "use") {
+      var pos = ta.selectionStart, v = ta.value, pre = v.slice(0, pos), need = pre && !/[ \n]$/.test(pre) ? " " : "";
+      ta.value = pre + need + e0.rom + " " + v.slice(ta.selectionEnd); var np = (pre + need + e0.rom + " ").length; ta.setSelectionRange(np, np);
+      persist(); refresh(); toast("已加到输入框");
+    }
   });
 
   /* 满文输出 */
@@ -169,10 +249,14 @@
     "<p>英文版与中文版 Wiktionary 的满语词条，经 <a href='https://kaikki.org/'>kaikki.org</a>（wiktextract）提取，中文释义已繁转简。许可：<a href='https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hans'>CC BY-SA 4.0</a>（并适用 GFDL），作者为维基词典各位编者。候选里显示蓝色「维基」，可在设置里关闭。数据文件 data/dict-wiktionary.js 同样以 CC BY-SA 4.0 发布。</p>" +
     "<h3>语料与联想</h3>" +
     "<p>词频和「下一个词」联想统计自你自己的逐句对照转写（尸语故事、满蒙消遣、字法举一歌、满汉类书、庸言知旨、算法纂要、翻译效坤诗钞等）。另有 " + nC.toLocaleString() + " 个词典未收、但在这些文本里出现 2 次以上的词形，显示灰色「语料」、没有释义。</p>" +
+    "<h3>例句（点候选词旁的「例句」查看）</h3>" +
+    "<p><b>书中例句（真实语料）：</b>只取你自己的逐句对照转写和进阶教程里的清代原句（《清文虚字指南编》《庸言知旨》《算法纂要》《尸语故事》《满蒙消遣》《清文字法举一歌》《清文启蒙》《满洲实录》《翻译效坤诗钞》等），汉译是你自己的稿子，注明书名和位置。拼写照原书；带「待核」的译文保留标记。词典里的词和它的变化形，找得到才显示，找不到就留空，不凑数。进阶教程里引用的维基文库满文录文按 CC BY-SA 4.0 署名「维基文库」。自拟课文不在其中。</p>" +
+    "<p><b>日常例句（自拟·待核）：</b>这些是把<b>日语日常会话里最常见的句型</b>（问候、购物、家人、天气、学校、问路等一般性句子）<b>改写成穆麟德转写的满语</b>，旁边附日文原句型和汉译。<b>不是满语文献里的原句，也没有母语者审校</b>，请当作造句参考，别当成标准说法。每句只用词典和语料里出现过的词和变化形，并经程序检查。目前覆盖 <span id='exCount'>…</span>。</p>" +
     "<h3>满文字体与转换</h3>" +
     "<p>字体 Noto Sans Mongolian（SIL Open Font License 1.1，<a href='fonts/OFL.txt'>许可全文</a>）。转写→满文映射与本站「满文输入」页、教程 mnc.py 相同，已用维基词典 2,237 个满文字头核对，99.4% 一致（剩下的是外来音 jy 等写法差异）。</p>" +
     "<h3>隐私</h3><p>不联网上传任何内容；打的字和学习记录只存在这台设备的浏览器里。</p>";
   $("ver").textContent = VERSION;
+  window.addEventListener("load", function () { MExamples.ready().then(function () { var c = MExamples.counts(), n = 0, k; for (k in self.EX_M) n += self.EX_M[k].length; $("exCount").textContent = "书中例句 " + c.book.toLocaleString() + " 个词，日常句 " + c.modern.toLocaleString() + " 个词（共 " + n + " 句）"; }, function () {}); });
 
   /* 启动 */
   ta.value = LS.get("mime-text") || "";
@@ -183,5 +267,7 @@
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
     navigator.serviceWorker.register("sw.js").catch(function () {});
   }
+  var sd = navigator.connection && navigator.connection.saveData;
+  if (!sd && "serviceWorker" in navigator) setTimeout(function () { MExamples.prefetch(); }, 3500);
   window.__mime = { E: E, refresh: refresh, pick: pick };
 })();
