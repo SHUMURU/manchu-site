@@ -1,10 +1,10 @@
 (function () {
   "use strict";
-  var VERSION = "2026.12.03-5";
+  var VERSION = "2026.12.04-1";
   var $ = function (id) { return document.getElementById(id); };
   var LS = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
              set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
-  var opts = { auto: true, wikt: true, corpus: true, ja: true, fs: 20, mfs: 44 };
+  var opts = { auto: true, wikt: true, corpus: true, ja: true, forms: true, fs: 20, mfs: 44 };
   try { Object.assign(opts, JSON.parse(LS.get("mime-opts") || "{}")); } catch (e) {}
   function saveOpts() { LS.set("mime-opts", JSON.stringify(opts)); }
 
@@ -25,15 +25,21 @@
   }
 
   function gloss(it) {
+    if (it.form) return it.form.all ? "全部 " + it.form.lemma + " 的变形" : it.form.label.split("（")[0];
     var parts = [];
     if (it.zh) parts.push(it.zh);
     if (opts.ja && it.ja) parts.push(it.ja);
     if (it.en && (!it.zh || it.src === "w" || it.zhSrc)) parts.push(it.en);
-    if (!parts.length && it.src === "c") parts.push("语料词·无释义");
+    if (!parts.length && it.src === "c") {
+      var vi0 = verbInfo(it.w);
+      if (vi0 && !vi0.self) { var g0 = shortGloss(vi0.deriv ? vi0.base : vi0.lemma); parts.push("＝ " + vi0.lemma + (g0 ? "（" + g0 + "）" : "") + " 的" + vi0.label.split("（")[0]); }
+      else parts.push("语料词·无释义");
+    }
     return parts.join(" · ");
   }
   function tags(it, isNext) {
     var t = "";
+    if (it.form) return it.form.all ? "" : '<span class="tag fm">变形</span>';
     if (isNext) t += '<span class="tag next">联想</span>';
     if (it.flag) t += '<span class="tag dh">待核</span>';
     if (it.src === "w") t += '<span class="tag wk">维基</span>';
@@ -48,24 +54,35 @@
     if (c.cur) { current = E.suggest(c.cur, c.prev, 60, f); isNext = false; }
     else if (c.prev && c.endsSpace) { current = E.following(c.prev, 20).filter(function (it) { return (opts.wikt || it.src !== "w") && (opts.corpus || it.src !== "c"); }); isNext = true; }
     else { current = []; isNext = false; }
-    cands.innerHTML = current.length ? current.slice(0, 30).map(function (it, i) {
-      return '<button class="cand" data-i="' + i + '" role="option"><span class="w">' + esc(it.w) + tags(it, isNext) + '</span><span class="g">' + esc(gloss(it) || " ") + "</span></button>";
+    if (opts.forms && !composing) {
+      var fch = [];
+      if (c.cur) fch = typingFormChips(c.cur.toLowerCase());
+      else if (c.prev && c.endsSpace) { var pvi = verbInfo(c.prev); if (pvi && pvi.self) fch = topFormChips(pvi.lemma); }
+      if (fch.length) current = fch.concat(current);
+    }
+    cands.innerHTML = current.length ? current.slice(0, 40).map(function (it, i) {
+      return '<button class="cand' + (it.form ? " fm" + (it.form.all ? " all" : "") : "") + '" data-i="' + i + '" role="option"><span class="w">' + esc(it.w) + tags(it, isNext) + '</span><span class="g">' + esc(gloss(it) || " ") + "</span></button>";
     }).join("") : '<span class="empty">' + (ta.value ? "没有匹配的词" : "开始打字就会出现候选词") + "</span>";
     cands.scrollLeft = 0;
     if (!list.hidden) renderList();
     updateOut();
     updateExBar();
+    updateVBar();
   }
   function renderList() {
     list.innerHTML = current.length ? current.map(function (it, i) {
-      var g = [];
-      if (it.zh) g.push("汉：" + esc(it.zh) + (it.zhSrc === "w" ? '<span class="tag wk">维基</span>' : ""));
-      if (it.ja) g.push("日：" + esc(it.ja));
-      if (it.en) g.push("英：" + esc(it.en) + (it.eu ? '<span class="tag eu">英文未核对</span>' : "") + (it.enSrc === "w" ? '<span class="tag wk">维基</span>' : ""));
-      var src = it.src === "p" ? "主词典 " + esc(it.ref || "") : it.src === "w" ? "维基词典（CC BY-SA 4.0）" : "语料词：在你的转写文本里出现 " + it.freq + " 次，词典未收";
+      var g = [], vi = it.form ? null : verbInfo(it.w), canV = it.form ? !it.form.all : (MVerbs.isLemma(it.w) || (vi && !vi.weak));
+      if (it.form) g.push(it.form.all ? "全部 " + esc(it.form.lemma) + " 的变形（完整列表、说明、例句）" : "变形：" + esc(it.form.lemma) + " 的" + esc(it.form.label));
+      else {
+        if (it.zh) g.push("汉：" + esc(it.zh) + (it.zhSrc === "w" ? '<span class="tag wk">维基</span>' : ""));
+        if (it.ja) g.push("日：" + esc(it.ja));
+        if (it.en) g.push("英：" + esc(it.en) + (it.eu ? '<span class="tag eu">英文未核对</span>' : "") + (it.enSrc === "w" ? '<span class="tag wk">维基</span>' : ""));
+        if (!g.length && it.src === "c" && vi && !vi.self) g.push(esc(gloss(it)));
+      }
+      var src = it.form ? "点一下：把刚打的词换成这个形式" : it.src === "p" ? "主词典 " + esc(it.ref || "") : it.src === "w" ? "维基词典（CC BY-SA 4.0）" : "语料词：在你的转写文本里出现 " + it.freq + " 次，词典未收";
       if (it.flag) src += " · " + esc(it.flag);
-      return '<div class="cirow"><button class="ci" data-i="' + i + '"><span class="w">' + esc(it.w) + "</span>" + tags(it, isNext) +
-        '<span class="g">' + (g.join("　") || "（无释义）") + '</span><span class="s">' + src + '</span></button><button class="exbtn" data-i="' + i + '" aria-label="查看' + esc(it.w) + '的例句">例句</button></div>';
+      return '<div class="cirow' + (canV ? " hasv" : "") + '"><button class="ci" data-i="' + i + '"><span class="w">' + esc(it.w) + "</span>" + tags(it, isNext) +
+        '<span class="g">' + (g.join("　") || "（无释义）") + '</span><span class="s">' + src + '</span></button>' + (it.form && it.form.all ? "" : '<button class="exbtn" data-i="' + i + '" aria-label="查看' + esc(it.w) + '的例句">例句</button>') + (canV ? '<button class="vbbtn" data-i="' + i + '" aria-label="查看' + esc(it.w) + '的变形">变形</button>' : "") + "</div>";
     }).join("") : '<p class="hint" style="padding:10px">没有候选</p>';
   }
 
@@ -79,7 +96,9 @@
   function pick(i) { pickItem(current[i]); }
   function pickItem(it) {
     if (!it) return;
+    if (it.form && it.form.all) { openVerb(it.form.lemma); return; }
     var c = context();
+    if (it.form && !c.cur && c.prev && c.endsSpace) { replacePrev(it.w); persist(); refresh(); keepFocus(); return; }
     var after = ta.value.slice(ta.selectionEnd);
     insertAt(it.w + (/^[ \u00a0]/.test(after) ? "" : " "), c.cur.length);
     if (/^[ \u00a0]/.test(after)) ta.setSelectionRange(ta.selectionStart + 1, ta.selectionStart + 1);
@@ -123,8 +142,9 @@
   ["keyup", "click", "select"].forEach(function (ev) { ta.addEventListener(ev, function (e) { if (ev === "keyup" && !/Arrow|Home|End/.test(e.key)) return; refresh(); }); });
 
   onTap(cands, ".cand", function (b) { pick(+b.dataset.i); }, function (b) { openDetail(current[+b.dataset.i]); });
-  onTap(list, ".ci, .exbtn", function (b) {
+  onTap(list, ".ci, .exbtn, .vbbtn", function (b) {
     if (b.classList.contains("exbtn")) { openDetail(current[+b.dataset.i]); return; }
+    if (b.classList.contains("vbbtn")) { var ci = current[+b.dataset.i], cv = ci.form ? { lemma: ci.form.lemma, id: ci.form.id, self: false } : verbInfo(ci.w); if (cv) openVerb(cv.lemma, cv.self ? "" : cv.id, ci.form ? ci.w : ci.w); return; }
     pick(+b.dataset.i); list.hidden = true; $("moreBtn").innerHTML = "更多<br>▾";
   }, function (b) { openDetail(current[+b.dataset.i]); });
   function exampleTarget() {
@@ -185,6 +205,8 @@
   }
   function renderDetail(it) {
     var w = it.w, b = MExamples.book(w), ms = MExamples.modern(w), h = "";
+    var vi = verbInfo(w);
+    if (vi) h += '<button class="vlink" data-vl="' + esc(vi.lemma) + '" data-vw="' + esc(w) + '" data-vf="' + (vi.self ? "" : vi.id) + '">' + (vi.self ? "查看全部变形（juraka、jurafi、jurara 这类）›" : "「" + esc(w) + "」是 " + esc(vi.lemma) + " 的" + esc(vi.label) + " · 查看全部变形 ›") + "</button>";
     h += '<div class="exsec">书中例句 <span class="tag bk">真实语料</span></div>';
     h += '<p class="exnote">原句取自你的逐句对照转写和进阶教程（清代原典），汉译是你自己的稿子；拼写照原书，不改。</p>';
     h += b ? exHTML("b", b, w, 0) : '<p class="exempty">语料里没有找到包含「' + esc(w) + '」或它的变化形的句子。</p>';
@@ -209,6 +231,7 @@
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && sheetItem) closeDetail(); });
   $("shInsert").addEventListener("click", function () { var it = sheetItem; closeDetail(); pickItem(it); });
   $("shBody").addEventListener("click", function (e) {
+    var vl = e.target.closest("button[data-vl]"); if (vl) { openVerb(vl.dataset.vl, vl.dataset.vf, vl.dataset.vw); return; }
     var bt = e.target.closest("button[data-a]"); if (!bt) return;
     var box = bt.closest(".ex"), kind = box.dataset.kind, idx = +box.dataset.idx, w = sheetItem.w;
     var e0 = kind === "b" ? MExamples.book(w) : MExamples.modern(w)[idx]; if (!e0) return;
@@ -222,6 +245,213 @@
     } else if (a === "use") {
       var pos = ta.selectionStart, v = ta.value, pre = v.slice(0, pos), need = pre && !/[ \n]$/.test(pre) ? " " : "";
       ta.value = pre + need + e0.rom + " " + v.slice(ta.selectionEnd); var np = (pre + need + e0.rom + " ").length; ta.setSelectionRange(np, np);
+      persist(); refresh(); toast("已加到输入框");
+    }
+  });
+
+  /* ---- 动词变形 ---- */
+  var VLEM = [];
+  E.items.forEach(function (it) { if (!it.multi && /mbi$/.test(it.w) && it.w.length >= 4) VLEM.push(it.w); });
+  MVerbs.init(VLEM, self.VPROF || {});
+  function shortGloss(w) {
+    var it = E.byWord[w]; if (!it) return "";
+    var z = (it.zh || it.en || "").split(/[；;,]/)[0];
+    return z.length > 14 ? z.slice(0, 14) + "…" : z;
+  }
+  function verbInfo(w) {
+    w = (w || "").toLowerCase();
+    if (w.length < 4) return null;
+    var it = E.byWord[w], as = MVerbs.analyze(w);
+    if (!as.length) return null;
+    var me = as.filter(function (a) { return a.id === "pres" && a.exact; })[0];
+    if (me) return { lemma: me.lemma, id: "pres", self: true, deriv: me.deriv, base: me.base };
+    as = as.filter(function (a) { return !(a.id === "imp" && it); });
+    if (!as.length) return null;
+    var a = as[0], isNonVerb = !!it && it.src !== "c" && !/mbi$/.test(w);
+    return { lemma: a.lemma, id: a.id, label: a.label, exact: a.exact, deriv: a.deriv, base: a.base, weak: isNonVerb || !a.exact };
+  }
+  function vTarget() { var c = context(); return c.cur ? c.cur.toLowerCase() : (c.prev || ""); }
+  function updateVBar() {
+    var b = $("vana"), w = vTarget(), vi = w ? verbInfo(w) : null;
+    if (vi && vi.id === "imp" && !vi.self && context().cur) vi = null;   // 正在打的词刚好等于词干时不打扰
+    if (!vi) { b.hidden = true; b.dataset.l = ""; return; }
+    var g = shortGloss(vi.deriv ? vi.base : vi.lemma), gl = g ? "（" + esc(g) + "）" : "", t;
+    if (vi.self) t = "<b>" + esc(vi.lemma) + "</b>" + gl + " 是动词，点这里看它的全部变形";
+    else t = "<b>" + esc(w) + "</b> ＝ " + esc(vi.lemma) + gl + " 的<b>" + esc(vi.label) + "</b>" + (vi.weak ? "（也可能是别的词）" : "");
+    $("vanaTxt").innerHTML = t; b.hidden = false; b.dataset.l = vi.lemma; b.dataset.f = vi.self ? "" : vi.id; b.dataset.w = w;
+  }
+  $("vana").addEventListener("click", function () { var b = this; if (b.dataset.l) openVerb(b.dataset.l, b.dataset.f || "", b.dataset.w); });
+  var CHIP_IDS = ["perf", "fi", "impf", "me", "ci", "rakū", "ki", "habi"];
+  function formItem(lemma, r, show) {
+    return { w: r.main, zh: "", ja: "", en: "", src: "f", freq: 0, form: { lemma: lemma, id: r.id, label: r.label, show: show } };
+  }
+  function topFormChips(lemma) {
+    var rows = MVerbs.conjugate(lemma), by = {}, out = [];
+    rows.forEach(function (r) { by[r.id] = r; });
+    CHIP_IDS.forEach(function (id) { if (by[id]) out.push(formItem(lemma, by[id])); });
+    out.push({ w: "全部变形 ›", zh: "", ja: "", en: "", src: "f", freq: 0, form: { all: true, lemma: lemma } });
+    return out;
+  }
+  function typingFormChips(cur) {
+    var out = [], seen = {};
+    for (var i = cur.length - 1; i >= 3 && out.length < 8; i--) {
+      var lemma = cur.slice(0, i) + "mbi";
+      if (!MVerbs.isLemma(lemma) || lemma === cur) continue;
+      MVerbs.conjugate(lemma).forEach(function (r) {
+        [r.main].concat(r.alts).forEach(function (s, k) {
+          if (out.length >= 8 || seen[s] || s.indexOf(" ") > 0 || s.lastIndexOf(cur, 0) !== 0 || s.length <= i) return;
+          seen[s] = 1; out.push(formItem(lemma, r));
+          if (k > 0) out[out.length - 1].w = s;
+        });
+      });
+    }
+    return out;
+  }
+  function replacePrev(text) {
+    var pos = ta.selectionStart, before = ta.value.slice(0, pos), m = before.match(/([a-zšūž']+)([ \u00a0]+)$/i);
+    if (!m) { insertAt(text + " ", 0); return; }
+    var start = before.length - m[0].length;
+    ta.value = before.slice(0, start) + text + m[2] + ta.value.slice(ta.selectionEnd);
+    var np = start + text.length + m[2].length; ta.setSelectionRange(np, np);
+  }
+  /* 面板里点形式：替换正在打的词 / 刚打完的动词，或直接插入 */
+  function vInsert(text) {
+    closeVerb();
+    var c = context();
+    if (c.cur) { var after = ta.value.slice(ta.selectionEnd); insertAt(text + (/^[ \u00a0]/.test(after) ? "" : " "), c.cur.length); if (/^[ \u00a0]/.test(after)) ta.setSelectionRange(ta.selectionStart + 1, ta.selectionStart + 1); }
+    else if (c.prev && c.endsSpace && verbInfo(c.prev)) replacePrev(text);
+    else insertAt(text + " ", 0);
+    persist(); refresh(); keepFocus(); toast("已插入 " + text);
+  }
+  var vstack = [], vlemma = "", vfocusW = "", vexs = [];
+  function vsrcTxt(p, k) {
+    var s = p.src[k], c = k === "P" ? p.cP : p.cR;
+    if (s === "corpus") return "语料里出现 " + (c || "")+ " 次";
+    if (s === "wikt") return "维基词典类别";
+    return "规则推定·语料和维基里都没见到";
+  }
+  function vExHTML(e, kind, surfs) {
+    vexs.push(e);
+    var h = '<div class="ex' + (kind === "m" ? " model" : "") + '" data-x="' + (vexs.length - 1) + '"><div class="lat">' + (e.pos >= 0 && e.pos != null ? mark(e.rom, e.pos, e.len) : markSurf(e.rom, surfs)) + "</div>";
+    h += '<div class="zh">' + esc(e.zh) + (e.flag ? ' <span class="tag dh">待核</span>' : "") + "</div>";
+    if (e.ja && opts.ja) h += '<div class="ja"><b>日</b>' + esc(e.ja) + "</div>";
+    if (kind === "b") h += '<div class="src">出处：' + esc(e.src) + (e.lemma ? "　（动词 " + esc(e.lemma) + "）" : "") + "</div>";
+    else h += '<div class="src">' + (e.v ? "示范动词 " + esc(e.v) + " · " : "") + "自拟·待核，不是满语原文，没有母语者审校</div>";
+    return h + '<div class="btns"><button data-a="xlat">复制拉丁</button><button data-a="xmnc">复制满文</button><button data-a="xconv">转满文</button><button data-a="xuse">加到输入框</button></div></div>';
+  }
+  function markSurf(rom, surfs) {
+    var toks = rom.toLowerCase().match(/[a-zšūž']+/g) || [], pos = -1, len = 1;
+    for (var i = 0; i < toks.length && pos < 0; i++) for (var j = 0; j < surfs.length; j++) {
+      var ws = surfs[j].split(" ");
+      if (toks.slice(i, i + ws.length).join(" ") === surfs[j]) { pos = i; len = ws.length; break; }
+    }
+    return mark(rom, pos, len);
+  }
+  function vDetail(lemma, row) {
+    var f = MVerbs.BYID[row.id], p = MVerbs.profile(lemma), surfs = [row.main].concat(row.alts);
+    var ex = MExamples.verbLoaded() ? MExamples.verb(lemma, row.id, lemma) : null;
+    var h = '<div class="fd">';
+    h += '<div class="fsx"><b>构成</b> ' + esc(f.sx) + "</div>";
+    h += '<div class="fja"><b>日语对应</b> ' + esc(f.ja) + "</div>";
+    h += '<div class="fdesc">' + esc(f.d) + "</div>";
+    if (row.alts.length) h += '<div class="falts">' + (row.unsure ? "<b>可能的另一写法</b>（未证实，请对照词典）：" : "<b>另一写法</b>（语料或书中拼法）：") + row.alts.map(function (a) { return '<button class="chip" data-a="ins" data-t="' + esc(a) + '">' + esc(a) + "</button>"; }).join("") + "</div>";
+    if (row.unsure) h += '<div class="fwarn">「' + esc(row.main) + "」是按元音和谐规则生成的；这个动词的完成形在语料和维基词典里都没找到，-ha/-he、-ka/-ke 到底用哪个要查词典。</div>";
+    if (!ex) { h += '<p class="exempty">' + (MExamples.verbLoaded() ? "" : "正在加载例句…") + "</p>"; return h + "</div>"; }
+    if (ex.real.length) {
+      h += '<div class="exsec">本词·书中原句 <span class="tag bk">真实语料</span> <span class="exn">' + lemma + " 的这个形式在语料里出现 " + ex.count + " 次</span></div>";
+      h += ex.real.map(function (e) { return vExHTML(e, "b", surfs); }).join("");
+    } else h += '<p class="exempty">书中没有找到「' + esc(lemma) + "」的这个形式（" + esc(row.main) + "）。下面是同一形式在别的动词上的真实用例，和自拟示范句。</p>";
+    if (ex.other.length) {
+      h += '<div class="exsec">同形·其他动词的书中原句 <span class="tag bk">真实语料</span></div>';
+      h += ex.other.map(function (e) { return vExHTML(e, "b", []); }).join("");
+    }
+    var cs = ex.custom.length ? ex.custom : ex.model.slice(0, 1);
+    if (cs.length) {
+      h += '<div class="exsec">自拟示范句 <span class="tag zn">自拟·待核</span></div>';
+      h += cs.map(function (e) { var ss = ex.custom.length ? surfs : MVerbs.surfaces(e.v, row.id); return vExHTML(e, "m", ss); }).join("");
+    }
+    return h + "</div>";
+  }
+  function openVerb(lemma, focusId, foundW, noPush) {
+    if (!lemma) return;
+    closeDetail();
+    if (!noPush) { if (vstack[vstack.length - 1] !== lemma) vstack.push(lemma); }
+    vlemma = lemma; vfocusW = foundW || "";
+    var p = MVerbs.profile(lemma), rows = MVerbs.conjugate(lemma), der = MVerbs.derived(lemma), vi = verbInfo(lemma);
+    var it = E.byWord[lemma], baseW = vi && vi.deriv ? vi.base : lemma;
+    var bg = E.byWord[baseW];
+    $("vWord").innerHTML = esc(lemma) + (it ? "" : ' <span class="tag cp">派生·规则</span>');
+    var gl = [];
+    if (it) { if (it.zh) gl.push(it.zh); if (opts.ja && it.ja) gl.push(it.ja); if (it.en && !it.zh) gl.push(it.en); }
+    else if (bg && vi) gl.push((bg.zh || bg.en || "") + " → " + (MVerbs.DERIV.filter(function (d) { return d.id === vi.deriv; })[0] || {}).label);
+    $("vGloss").textContent = gl.join(" · ") || "（词典无释义）";
+    $("vBack").hidden = vstack.length < 2;
+    vexs = [];
+    var h = '<div class="vmeta"><div>词干 <b>' + esc(p.stem) + "-</b> ＋ -mbi（去掉 -mbi 就是词干）。" + (p.note ? " <b>不规则：</b>" + esc(p.note) : "") + "</div>";
+    h += "<div>完成形词尾 <b>-" + esc(p.P) + "</b>（" + vsrcTxt(p, "P") + "）；未完成形词尾 <b>-" + esc(p.R) + "</b>（" + vsrcTxt(p, "R") + "）。</div>";
+    h += '<div class="vtip">点<b>形式本身</b>＝插入输入框；点右边<b>「说明」</b>看中文说明、日语对应和例句。<span class="tag bk">语料×N</span> 是书里真实出现过；<span class="tag rl">规则</span> 是按规则生成、书里的句子里没找到。</div></div>';
+    if (foundW) {
+      var fv = verbInfo(foundW);
+      if (fv && !fv.self) h += '<div class="vfound">你打的 <b>' + esc(foundW) + "</b> ＝ " + esc(lemma) + " 的<b>" + esc(fv.label) + "</b>" + (fv.exact ? "" : "（拼写与规则默认形不同，按语料/书中写法也可成立）") + "</div>";
+    }
+    var gi = -1;
+    rows.forEach(function (r) {
+      if (r.g !== gi) { gi = r.g; h += '<div class="vgrp">' + MVerbs.GROUPS[gi] + "</div>"; }
+      h += '<div class="frow" data-id="' + r.id + '"><div class="fline"><button class="fins" data-a="ins" data-t="' + esc(r.main) + '"><span class="fw">' + esc(r.main) + '</span><span class="ftag"></span><span class="fl">' + esc(r.label) + '</span></button><button class="fexp" data-a="exp" aria-expanded="false">说明 ▾</button></div><div class="fdet" hidden></div></div>';
+    });
+    h += '<div class="vgrp">' + MVerbs.GROUPS[6] + '（点开看它自己的变形）</div>';
+    der.forEach(function (d) {
+      var known = MVerbs.isLemma(d.lemma) || !!E.byWord[d.lemma];
+      h += '<button class="fder" data-a="der" data-l="' + esc(d.lemma) + '"><span class="fw">' + esc(d.lemma) + '</span><span class="fl">' + esc(d.label) + "　" + esc(d.ja) + '</span><span class="tag ' + (known ? "bk" : "rl") + '">' + (known ? "词典/语料有" : "规则派生") + "</span></button>";
+    });
+    h += '<p class="exnote">派生动词是按词干＋派生后缀规则拼出来的；「规则派生」表示词典和语料里没见到，只当作了解构词法。</p>';
+    $("vBody").innerHTML = h; $("vBody").scrollTop = 0;
+    $("vbg").hidden = false; $("vsheet").hidden = false; document.body.style.overflow = "hidden";
+    var cur = lemma;
+    MExamples.verbReady().then(function () { if (vlemma === cur) decorateRows(cur, rows); }, function () {});
+    if (focusId) { var fr = $("vBody").querySelector('.frow[data-id="' + focusId + '"]'); if (fr) { fr.classList.add("focus"); toggleRow(fr, true); setTimeout(function () { fr.scrollIntoView({ block: "center" }); }, 60); } }
+  }
+  function decorateRows(lemma, rows) {
+    var n = 0;
+    rows.forEach(function (r) {
+      var fr = $("vBody").querySelector('.frow[data-id="' + r.id + '"] .ftag'); if (!fr) return;
+      var m = self.VX_M && self.VX_M[lemma] && self.VX_M[lemma][r.id];
+      if (m) { fr.innerHTML = '<span class="tag bk">语料×' + m[0] + "</span>"; n++; } else fr.innerHTML = '<span class="tag rl">规则</span>';
+    });
+    var open = $("vBody").querySelectorAll(".frow.open"); for (var i = 0; i < open.length; i++) fillRow(open[i], true);
+  }
+  function fillRow(fr, force) {
+    var det = fr.querySelector(".fdet"); if (det.dataset.done && !force) return;
+    var row = MVerbs.conjugate(vlemma).filter(function (r) { return r.id === fr.dataset.id; })[0];
+    det.innerHTML = vDetail(vlemma, row); det.dataset.done = MExamples.verbLoaded() ? "1" : "";
+    if (!MExamples.verbLoaded()) MExamples.verbReady().then(function () { if (fr.classList.contains("open")) fillRow(fr, true); }, function () { det.querySelector(".exempty") && (det.querySelector(".exempty").textContent = "例句还没下载。联网打开一次后，以后离线也能看。"); });
+  }
+  function toggleRow(fr, open) {
+    var on = open === undefined ? !fr.classList.contains("open") : open;
+    fr.classList.toggle("open", on); fr.querySelector(".fdet").hidden = !on;
+    var b = fr.querySelector(".fexp"); b.setAttribute("aria-expanded", on ? "true" : "false"); b.innerHTML = on ? "收起 ▴" : "说明 ▾";
+    if (on) fillRow(fr);
+  }
+  function closeVerb() { vlemma = ""; vstack = []; $("vsheet").hidden = true; $("vbg").hidden = true; document.body.style.overflow = ""; }
+  $("vClose").addEventListener("click", closeVerb); $("vbg").addEventListener("click", closeVerb);
+  $("vBack").addEventListener("click", function () { vstack.pop(); var l = vstack[vstack.length - 1]; if (l) openVerb(l, "", "", true); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && vlemma) closeVerb(); });
+  $("vBody").addEventListener("click", function (e) {
+    var bt = e.target.closest("button[data-a]"); if (!bt) return;
+    var a = bt.dataset.a;
+    if (a === "ins") { vInsert(bt.dataset.t); return; }
+    if (a === "exp") { toggleRow(bt.closest(".frow")); return; }
+    if (a === "der") { openVerb(bt.dataset.l); return; }
+    var box = bt.closest(".ex"), x = box && vexs[+box.dataset.x]; if (!x) return;
+    if (a === "xlat") copy(x.rom, "拉丁句子");
+    else if (a === "xmnc") copy(Manchu.toManchu(x.rom), "满文句子");
+    else if (a === "xconv") {
+      var m = box.querySelector(".mout");
+      if (m) { m.remove(); bt.textContent = "转满文"; }
+      else { m = document.createElement("div"); m.className = "mout"; m.innerHTML = '<span class="mnc" lang="mnc"></span>'; m.firstChild.textContent = Manchu.toManchu(x.rom); box.appendChild(m); bt.textContent = "收起满文"; setTimeout(function () { m.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, 50); }
+    } else if (a === "xuse") {
+      var pos = ta.selectionStart, v = ta.value, pre = v.slice(0, pos), need = pre && !/[ \n]$/.test(pre) ? " " : "";
+      ta.value = pre + need + x.rom + " " + v.slice(ta.selectionEnd); var np = (pre + need + x.rom + " ").length; ta.setSelectionRange(np, np);
       persist(); refresh(); toast("已加到输入框");
     }
   });
@@ -247,7 +477,7 @@
   $("fontDown").addEventListener("click", function () { setFs(opts.fs - 2); });
 
   /* 设置 */
-  [["optAuto", "auto"], ["optWikt", "wikt"], ["optCorpus", "corpus"], ["optJa", "ja"]].forEach(function (p) {
+  [["optAuto", "auto"], ["optWikt", "wikt"], ["optCorpus", "corpus"], ["optJa", "ja"], ["optForms", "forms"]].forEach(function (p) {
     var el = $(p[0]); el.checked = !!opts[p[1]];
     el.addEventListener("change", function () { opts[p[1]] = el.checked; saveOpts(); refresh(); });
   });
@@ -271,9 +501,14 @@
     "<h3>例句（点输入框下方的「查看……的例句」按钮）</h3>" +
     "<p><b>书中例句（真实语料）：</b>只取你自己的逐句对照转写和进阶教程里的清代原句（《清文虚字指南编》《庸言知旨》《算法纂要》《尸语故事》《满蒙消遣》《清文字法举一歌》《清文启蒙》《满洲实录》《翻译效坤诗钞》等），汉译是你自己的稿子，注明书名和位置。拼写照原书；带「待核」的译文保留标记。词典里的词和它的变化形，找得到才显示，找不到就留空，不凑数。进阶教程里引用的维基文库满文录文按 CC BY-SA 4.0 署名「维基文库」。自拟课文不在其中。</p>" +
     "<p><b>日常例句（自拟·待核）：</b>这些是把<b>日语日常会话里最常见的句型</b>（问候、购物、家人、天气、学校、问路等一般性句子）<b>改写成穆麟德转写的满语</b>，旁边附日文原句型和汉译。<b>不是满语文献里的原句，也没有母语者审校</b>，请当作造句参考，别当成标准说法。每句只用词典和语料里出现过的词和变化形，并经程序检查。目前覆盖 <span id='exCount'>…</span>。</p>" +
+    "<h3>动词变形（点「变形 ›」或打完动词按空格）</h3>" +
+    "<p><b>怎么生成的：</b>把词典形去掉 -mbi 得到词干，再按满语的元音和谐规则接后缀：完成形 -ha/-he/-ho（少数动词是 -ka/-ke/-ko），未完成形 -ra/-re/-ro，顺接 -fi，并列 -me，条件 -ci，让步 -cibe，否定 -rakū/-hakū，疑问 -o，愿望 -ki，祈愿 -kini，委婉 -cina，使动 -bu- 等共 38 种。ji→jidere、o→ojoro、bi→bisire、je→jetere 这几个不规则词单独处理。</p>" +
+    "<p><b>怎样核对：</b>完成形、未完成形的词尾以<b>语料里出现的写法</b>为准（<span id='vfCount'>…</span>），其次是维基词典的变位类别；两边都没有的才用规则推定，面板里会标「规则推定」并给出可能的另一写法，请对照词典。每个变形的例句分三层：<b>本词书中原句</b>（真实语料）→ <b>同形·其他动词的书中原句</b>（真实语料）→ <b>自拟示范句（待核）</b>。</p>" +
+    "<p><b>打字时：</b>打完动词（如 jurambi）按空格，候选栏先列出它的变形，点一下就把刚才那个词换成这个形式；打了变形（如 juraka）时，输入框下面会提示它是哪个动词的什么形式。疑问助词书里有 -o 和 -u 两种写法（jurakao／jurakau），两种都能识别。设置里可关闭「动词后先显示变形」。</p>" +
     "<h3>满文字体与转换</h3>" +
     "<p>字体 Noto Sans Mongolian（SIL Open Font License 1.1，<a href='fonts/OFL.txt'>许可全文</a>）。转写→满文映射与本站「满文输入」页、教程 mnc.py 相同，已用维基词典 2,237 个满文字头核对，99.4% 一致（剩下的是外来音 jy 等写法差异）。</p>" +
     "<h3>隐私</h3><p>不联网上传任何内容；打的字和学习记录只存在这台设备的浏览器里。</p>";
+  (function () { var nv = VLEM.length, np = Object.keys(self.VPROF || {}).filter(function (k) { return (self.VPROF[k].sP === "corpus"); }).length; $("vfCount").textContent = "共 " + nv.toLocaleString() + " 个动词，其中 " + np + " 个的词尾由语料证实"; })();
   $("ver").textContent = VERSION;
   $("verTop").textContent = VERSION;
   window.addEventListener("load", function () { MExamples.ready().then(function () { var c = MExamples.counts(), n = 0, k; for (k in self.EX_M) n += self.EX_M[k].length; $("exCount").textContent = "书中例句 " + c.book.toLocaleString() + " 个词，日常句 " + c.modern.toLocaleString() + " 个词（共 " + n + " 句）"; }, function () {}); });
@@ -320,5 +555,5 @@
   });
   var sd = navigator.connection && navigator.connection.saveData;
   if (!sd && "serviceWorker" in navigator) setTimeout(function () { MExamples.prefetch(); }, 3500);
-  window.__mime = { E: E, refresh: refresh, pick: pick, exampleTarget: exampleTarget, VERSION: VERSION };
+  window.__mime = { E: E, refresh: refresh, pick: pick, exampleTarget: exampleTarget, VERSION: VERSION, openVerb: openVerb, verbInfo: verbInfo };
 })();

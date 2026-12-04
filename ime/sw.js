@@ -1,11 +1,11 @@
 /* 离线缓存。改文件后把 VERSION 加一。核心文件预缓存；例句数据首次打开例句时再缓存（太大，放进 addAll 会导致更新安装失败，旧版会一直卡住）。
  * HTML/JS/CSS 走网络优先，这样打开页面就能拿到新版本；字体和词典走缓存优先。 */
-var VERSION = "mime-2026.12.03-5";
-var CORE = ["./index.html", "./", "app.css", "app.js", "engine.js", "examples.js", "mnc.js",
-  "data/dict-primary.js", "data/dict-wiktionary.js", "data/ngram.js",
+var VERSION = "mime-2026.12.04-1";
+var CORE = ["./index.html", "./", "app.css", "app.js", "engine.js", "examples.js", "mnc.js", "verbs.js",
+  "data/dict-primary.js", "data/dict-wiktionary.js", "data/ngram.js", "data/verb-prof.js",
   "fonts/NotoSansMongolian-Regular.woff2", "fonts/OFL.txt",
   "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-512-maskable.png", "icons/apple-touch-icon.png", "icons/favicon-32.png", "icons/favicon.ico"];
-var NETFIRST = /(?:\/ime\/?$|\/index\.html$|\/app\.js$|\/app\.css$|\/engine\.js$|\/examples\.js$|\/mnc\.js$|\/sw\.js$|\/manifest\.webmanifest$)/;
+var NETFIRST = /(?:\/ime\/?$|\/index\.html$|\/app\.js$|\/app\.css$|\/engine\.js$|\/examples\.js$|\/mnc\.js$|\/verbs\.js$|\/sw\.js$|\/manifest\.webmanifest$)/;
 
 self.addEventListener("install", function (e) {
   e.waitUntil(
