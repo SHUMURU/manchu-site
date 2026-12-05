@@ -10,10 +10,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="满文输入">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="manifest" href="manifest.webmanifest?v=2026.12.04-1">
-<link rel="icon" href="icons/favicon.ico?v=2026.12.04-1" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2026.12.04-1">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2026.12.04-1">
+<link rel="manifest" href="manifest.webmanifest?v=2026.12.06-1">
+<link rel="icon" href="icons/favicon.ico?v=2026.12.06-1" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2026.12.06-1">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2026.12.06-1">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
@@ -80,11 +80,17 @@
     <li>点候选词就插入并加空格，接着会显示「下一个词」的联想。</li>
     <li><b>看例句：</b>点输入框下方的「查看……的例句」按钮（打完一个词并空格后，会直接查刚打的那个词），或在「更多」列表里点每个词右边的「例句」，或长按候选词。例句分两种：<b>书中原句</b>（真实语料，注明出处）和<b>日常句（自拟·待核）</b>。</li>
     <li><b>动词变形：</b>打完一个动词（如 <b>jurambi</b>）按空格，候选栏会先列出它的变形（<b>juraka</b>、<b>jurafi</b>、<b>jurara</b>……），点一下就把刚才那个词换成这个形式；点「变形 ›」或候选栏里的「全部变形」打开完整列表：每种形式都有中文类别、日语对应、说明和例句。打了变形（如 <b>juraka</b>）时，输入框下面会提示它是哪个动词的什么形式。</li>
+    <li><b>听发音：</b>词的卡片（点「例句」打开）里，如果有 <b>▶ 锡伯语口语·同源词</b> 按钮，点一下就能听。注意这是<b>锡伯语</b>发音人读的同源词，不是满语读音。卡片底部有相关的<b>锡伯语有声例句</b>，下面的「锡伯语有声例句」栏里也能看全部 157 句。书中例句目前<b>没有真人录音</b>，本工具里没有合成语音。</li>
     <li>你选过的词会排到前面（只保存在这台手机的浏览器里）。</li>
     <li>英文逗号、句号转满文时变成满文标点 ᠈ ᠉。</li>
     <li>iPhone 自带英文键盘长按 s、u、z 也能直接选 š ū ž。</li>
     <li><b>装到主屏幕：</b>用 Safari 打开本页 → 底部「分享」按钮 → 「添加到主屏幕」。装好后没网也能用。</li>
   </ul>
+</details>
+
+<details class="panel" id="sibe">
+  <summary>锡伯语有声例句（157 句，Mini Buleku）</summary>
+  <div id="sibeBody"></div>
 </details>
 
 <details class="panel" id="settings">
@@ -127,6 +133,7 @@
 <script src="verbs.js"></script>
 <script src="engine.js"></script>
 <script src="examples.js"></script>
+<script src="audio.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

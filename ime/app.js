@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var VERSION = "2026.12.04-1";
+  var VERSION = "2026.12.06-1";
   var $ = function (id) { return document.getElementById(id); };
   var LS = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
              set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -198,21 +198,48 @@
     var h = '<div class="ex' + (kind === "m" ? " model" : "") + '" data-kind="' + kind + '" data-idx="' + idx + '">';
     h += '<div class="lat">' + (kind === "b" ? mark(e.rom, e.pos, e.len) : markWord(e.rom, w)) + "</div>";
     h += '<div class="zh">' + esc(e.zh) + (e.flag ? ' <span class="tag dh">待核</span>' : "") + "</div>";
-    if (kind === "b") { if (e.ja && opts.ja) h += '<div class="ja"><b>日</b>' + esc(e.ja) + "</div>"; h += '<div class="src">出处：' + esc(e.src) + "</div>"; }
+    if (kind === "b") { if (e.ja && opts.ja) h += '<div class="ja"><b>日</b>' + esc(e.ja) + "</div>"; h += '<div class="src">出处：' + esc(e.src) + ' <span class="noaud">暂无真人录音</span></div>'; }
     else h += '<div class="ja"><b>日文原句型</b>' + esc(e.ja) + '</div><div class="src">场景：' + esc(e.cat) + " · 自拟，不是满语原文</div>";
     h += '<div class="btns"><button data-a="lat">复制拉丁</button><button data-a="mnc">复制满文</button><button data-a="conv">转满文</button><button data-a="use">加到输入框</button></div></div>';
     return h;
+  }
+  /* ---- 锡伯语录音（Mini Buleku）：单词发音 + 锡伯语有声例句 ---- */
+  var AUD_LICENSE = '<a href="https://minibuleku.github.io/" target="_blank" rel="noopener">Mini Buleku</a>（minibuleku.github.io）· 发音人 孟荣路 · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.zh-hans" target="_blank" rel="noopener">CC BY-NC-ND 4.0</a>';
+  function audBtn(path, label, alt, aria) { return '<button class="abtn' + (alt ? " alt" : "") + '" data-aud="' + esc(path) + '" data-lbl="' + esc(label) + '" aria-label="' + esc(aria || label) + '" aria-pressed="false">▶ ' + esc(label) + "</button>"; }
+  function audioWordHTML(w) {
+    if (!MAudio.loaded()) return "";
+    var p = MAudio.word(w); if (!p) return "";
+    var h = '<div class="audw"><div class="audrow">' + audBtn(p, "锡伯语口语·同源词", false, "播放 " + w + " 的锡伯语口语录音（同源词，不是满语读音）");
+    var pw = MAudio.wordWritten(w); if (pw) h += audBtn(pw, "书面读法·锡伯语", true, "播放 " + w + " 的锡伯语书面读法录音");
+    return h + '</div><p class="audnote">这是<b>锡伯语</b>发音人读的<b>同源词</b>，<b>不是满语读音</b>，也不是这个词的标准满语读法。录音：' + AUD_LICENSE + '；原样播放，未剪辑。</p></div>';
+  }
+  function sibeItem(i, w) {
+    var s = MAudio.sentence(i);
+    var h = '<div class="sbex"><div class="sp"><b>口语转写</b> ' + esc(s.spoken) + '</div><div class="lat"><b class="lb">书面罗马字</b> ' + (w ? markWord(s.written, w) : esc(s.written)) + '</div><div class="zh">' + esc(s.zh) + "</div>";
+    if (s.en) h += '<div class="en">' + esc(s.en) + "</div>";
+    h += '<div class="audrow">' + audBtn(s.spokenPath, "锡伯语口语", false, "播放这句的锡伯语口语录音");
+    if (s.writtenPath) h += audBtn(s.writtenPath, "书面读法", true, "播放这句的锡伯语书面读法录音");
+    return h + "</div></div>";
+  }
+  function sibeSection(w) {
+    if (!MAudio.loaded()) return "";
+    var ix = MAudio.linked(w); if (!ix.length) return "";
+    return '<div class="exsec sb">锡伯语有声例句 <span class="tag sb">锡伯语 · 非满语</span></div>' +
+      '<p class="exnote">下面是<b>锡伯语</b>口语录音和转写，与上面的满语例句分开：口语转写是锡伯语的实际读音，书面罗马字（原表记，x＝š、v＝ū）是对应的书面写法，不是满语文献里的原句。</p>' +
+      ix.map(function (i) { return sibeItem(i, w); }).join("") + '<p class="audnote">录音：' + AUD_LICENSE + '；原样播放，未剪辑。</p>';
   }
   function renderDetail(it) {
     var w = it.w, b = MExamples.book(w), ms = MExamples.modern(w), h = "";
     var vi = verbInfo(w);
     if (vi) h += '<button class="vlink" data-vl="' + esc(vi.lemma) + '" data-vw="' + esc(w) + '" data-vf="' + (vi.self ? "" : vi.id) + '">' + (vi.self ? "查看全部变形（juraka、jurafi、jurara 这类）›" : "「" + esc(w) + "」是 " + esc(vi.lemma) + " 的" + esc(vi.label) + " · 查看全部变形 ›") + "</button>";
+    h += audioWordHTML(w);
     h += '<div class="exsec">书中例句 <span class="tag bk">真实语料</span></div>';
     h += '<p class="exnote">原句取自你的逐句对照转写和进阶教程（清代原典），汉译是你自己的稿子；拼写照原书，不改。</p>';
     h += b ? exHTML("b", b, w, 0) : '<p class="exempty">语料里没有找到包含「' + esc(w) + '」或它的变化形的句子。</p>';
     h += '<div class="exsec">日常例句 <span class="tag zn">自拟·待核</span></div>';
     h += '<p class="exnote">用日语日常会话里最常见的句型，改写成穆麟德转写的满语。是我们自己写的，没有母语者审校，不是文献里的原句，用词和变化形只取词典、教程里出现过的。</p>';
     h += ms.length ? ms.map(function (e, i) { return exHTML("m", e, w, i); }).join("") : '<p class="exempty">这个词还没有写日常例句。</p>';
+    h += sibeSection(w);
     return h;
   }
   function openDetail(it) {
@@ -223,10 +250,11 @@
     $("shBody").innerHTML = '<p class="exempty">正在加载例句…</p>';
     $("sheetbg").hidden = false; $("sheet").hidden = false; document.body.style.overflow = "hidden";
     var cur = it;
-    MExamples.ready().then(function () { if (sheetItem === cur) $("shBody").innerHTML = renderDetail(cur); },
+    var pa = MAudio.ready().catch(function () {});
+    MExamples.ready().then(function () { return pa; }).then(function () { if (sheetItem === cur) $("shBody").innerHTML = renderDetail(cur); },
       function () { if (sheetItem === cur) $("shBody").innerHTML = '<p class="exempty">例句还没下载。联网打开一次后，以后离线也能看。</p>'; });
   }
-  function closeDetail() { sheetItem = null; $("sheet").hidden = true; $("sheetbg").hidden = true; document.body.style.overflow = ""; }
+  function closeDetail() { MAudio.stop(); sheetItem = null; $("sheet").hidden = true; $("sheetbg").hidden = true; document.body.style.overflow = ""; }
   $("shClose").addEventListener("click", closeDetail); $("sheetbg").addEventListener("click", closeDetail);
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && sheetItem) closeDetail(); });
   $("shInsert").addEventListener("click", function () { var it = sheetItem; closeDetail(); pickItem(it); });
@@ -335,7 +363,7 @@
     var h = '<div class="ex' + (kind === "m" ? " model" : "") + '" data-x="' + (vexs.length - 1) + '"><div class="lat">' + (e.pos >= 0 && e.pos != null ? mark(e.rom, e.pos, e.len) : markSurf(e.rom, surfs)) + "</div>";
     h += '<div class="zh">' + esc(e.zh) + (e.flag ? ' <span class="tag dh">待核</span>' : "") + "</div>";
     if (e.ja && opts.ja) h += '<div class="ja"><b>日</b>' + esc(e.ja) + "</div>";
-    if (kind === "b") h += '<div class="src">出处：' + esc(e.src) + (e.lemma ? "　（动词 " + esc(e.lemma) + "）" : "") + "</div>";
+    if (kind === "b") h += '<div class="src">出处：' + esc(e.src) + (e.lemma ? "　（动词 " + esc(e.lemma) + "）" : "") + ' <span class="noaud">暂无真人录音</span></div>';
     else h += '<div class="src">' + (e.v ? "示范动词 " + esc(e.v) + " · " : "") + "自拟·待核，不是满语原文，没有母语者审校</div>";
     return h + '<div class="btns"><button data-a="xlat">复制拉丁</button><button data-a="xmnc">复制满文</button><button data-a="xconv">转满文</button><button data-a="xuse">加到输入框</button></div></div>';
   }
@@ -394,6 +422,7 @@
       var fv = verbInfo(foundW);
       if (fv && !fv.self) h += '<div class="vfound">你打的 <b>' + esc(foundW) + "</b> ＝ " + esc(lemma) + " 的<b>" + esc(fv.label) + "</b>" + (fv.exact ? "" : "（拼写与规则默认形不同，按语料/书中写法也可成立）") + "</div>";
     }
+    h += '<div id="vaud"></div>';
     var gi = -1;
     rows.forEach(function (r) {
       if (r.g !== gi) { gi = r.g; h += '<div class="vgrp">' + MVerbs.GROUPS[gi] + "</div>"; }
@@ -409,6 +438,7 @@
     $("vbg").hidden = false; $("vsheet").hidden = false; document.body.style.overflow = "hidden";
     var cur = lemma;
     MExamples.verbReady().then(function () { if (vlemma === cur) decorateRows(cur, rows); }, function () {});
+    MAudio.ready().then(function () { var box = $("vaud"); if (vlemma === cur && box) box.innerHTML = audioWordHTML(cur); }, function () {});
     if (focusId) { var fr = $("vBody").querySelector('.frow[data-id="' + focusId + '"]'); if (fr) { fr.classList.add("focus"); toggleRow(fr, true); setTimeout(function () { fr.scrollIntoView({ block: "center" }); }, 60); } }
   }
   function decorateRows(lemma, rows) {
@@ -432,7 +462,7 @@
     var b = fr.querySelector(".fexp"); b.setAttribute("aria-expanded", on ? "true" : "false"); b.innerHTML = on ? "收起 ▴" : "说明 ▾";
     if (on) fillRow(fr);
   }
-  function closeVerb() { vlemma = ""; vstack = []; $("vsheet").hidden = true; $("vbg").hidden = true; document.body.style.overflow = ""; }
+  function closeVerb() { MAudio.stop(); vlemma = ""; vstack = []; $("vsheet").hidden = true; $("vbg").hidden = true; document.body.style.overflow = ""; }
   $("vClose").addEventListener("click", closeVerb); $("vbg").addEventListener("click", closeVerb);
   $("vBack").addEventListener("click", function () { vstack.pop(); var l = vstack[vstack.length - 1]; if (l) openVerb(l, "", "", true); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && vlemma) closeVerb(); });
@@ -505,13 +535,42 @@
     "<p><b>怎么生成的：</b>把词典形去掉 -mbi 得到词干，再按满语的元音和谐规则接后缀：完成形 -ha/-he/-ho（少数动词是 -ka/-ke/-ko），未完成形 -ra/-re/-ro，顺接 -fi，并列 -me，条件 -ci，让步 -cibe，否定 -rakū/-hakū，疑问 -o，愿望 -ki，祈愿 -kini，委婉 -cina，使动 -bu- 等共 38 种。ji→jidere、o→ojoro、bi→bisire、je→jetere 这几个不规则词单独处理。</p>" +
     "<p><b>怎样核对：</b>完成形、未完成形的词尾以<b>语料里出现的写法</b>为准（<span id='vfCount'>…</span>），其次是维基词典的变位类别；两边都没有的才用规则推定，面板里会标「规则推定」并给出可能的另一写法，请对照词典。每个变形的例句分三层：<b>本词书中原句</b>（真实语料）→ <b>同形·其他动词的书中原句</b>（真实语料）→ <b>自拟示范句（待核）</b>。</p>" +
     "<p><b>打字时：</b>打完动词（如 jurambi）按空格，候选栏先列出它的变形，点一下就把刚才那个词换成这个形式；打了变形（如 juraka）时，输入框下面会提示它是哪个动词的什么形式。疑问助词书里有 -o 和 -u 两种写法（jurakao／jurakau），两种都能识别。设置里可关闭「动词后先显示变形」。</p>" +
+    "<h3>锡伯语录音（Mini Buleku）</h3>" +
+    "<p><b>录音来自</b> <a href='https://minibuleku.github.io/' target='_blank' rel='noopener'>Mini Buleku（minibuleku.github.io）</a>，项目源码与音频 <a href='https://github.com/MiniBuleku/minibuleku.github.io' target='_blank' rel='noopener'>github.com/MiniBuleku/minibuleku.github.io</a>。<b>发音人</b>：孟荣路（沈阳满锡文化中心）；开发：柯雅各（Jacob Aaron Kodner，加州大学尔湾分校）；编辑：苏伟伦（So Wai Lun, Tony）。<b>许可：</b><a href='https://creativecommons.org/licenses/by-nc-nd/4.0/deed.zh-hans' target='_blank' rel='noopener'>CC BY-NC-ND 4.0</a>（署名、非商业、禁止改作）。</p>" +
+    "<p><b>怎么用的：</b>录音文件<b>不存放在本站</b>，点播放时才从 minibuleku.github.io 下载原文件，存在你这台设备的浏览器缓存里，之后离线也能听。<b>不剪辑、不拼接、不降噪、不改速</b>，原样播放；本站只做了「词→录音」的对应表和原样转写。没有任何合成语音。本站非商业、免费。</p>" +
+    "<p><b>要分清：</b>这是<b>锡伯语口语</b>，不是满语读音。「锡伯语口语·同源词」按钮表示：锡伯语里有同一个（同源）词，这是它的锡伯语读法，只能当参考。例如书面写 hojo nio?，锡伯语口语读成 hoX na?。<span id='audCount'>…</span></p>" +
+    "<p><b>怎么匹配的：</b>用词典里的转写和 Mini Buleku 的书面罗马字逐词对照，再比较汉语/英语释义；释义一致的直接采用，释义对不上的由人工复核一遍，<b>意思冲突或拿不准的一律不放按钮</b>（清单在 data-src/audio-doubtful.tsv）。复核是我做的，没有母语者审校，可能有漏网的同形异义词，发现请告诉我。</p>" +
     "<h3>满文字体与转换</h3>" +
     "<p>字体 Noto Sans Mongolian（SIL Open Font License 1.1，<a href='fonts/OFL.txt'>许可全文</a>）。转写→满文映射与本站「满文输入」页、教程 mnc.py 相同，已用维基词典 2,237 个满文字头核对，99.4% 一致（剩下的是外来音 jy 等写法差异）。</p>" +
-    "<h3>隐私</h3><p>不联网上传任何内容；打的字和学习记录只存在这台设备的浏览器里。</p>";
+    "<h3>隐私</h3><p>不上传你打的任何内容；打的字和学习记录只存在这台设备的浏览器里。只有点「播放」时，才会向 minibuleku.github.io 请求那一条录音（请求里没有你打的字）。</p>";
   (function () { var nv = VLEM.length, np = Object.keys(self.VPROF || {}).filter(function (k) { return (self.VPROF[k].sP === "corpus"); }).length; $("vfCount").textContent = "共 " + nv.toLocaleString() + " 个动词，其中 " + np + " 个的词尾由语料证实"; })();
+  window.addEventListener("load", function () { MAudio.ready().then(function () { var c = MAudio.count(); $("audCount").textContent = "目前 " + c.words.toLocaleString() + " 个词头配有「同源词」录音，另有 " + c.sentences + " 句锡伯语有声例句。"; }, function () { $("audCount").textContent = ""; }); });
   $("ver").textContent = VERSION;
   $("verTop").textContent = VERSION;
   window.addEventListener("load", function () { MExamples.ready().then(function () { var c = MExamples.counts(), n = 0, k; for (k in self.EX_M) n += self.EX_M[k].length; $("exCount").textContent = "书中例句 " + c.book.toLocaleString() + " 个词，日常句 " + c.modern.toLocaleString() + " 个词（共 " + n + " 句）"; }, function () {}); });
+
+  /* 锡伯语有声例句面板（主页，157 句，点开才加载） */
+  var sibeBuilt = false, sibeDet = $("sibe");
+  function buildSibe() {
+    if (sibeBuilt) return; sibeBuilt = true;
+    var box = $("sibeBody"); box.innerHTML = '<p class="exempty">正在加载…</p>';
+    MAudio.ready().then(function () {
+      var n = self.AUD_S.length, groups = {}, order = [];
+      for (var i = 0; i < n; i++) { var c = self.AUD_S[i][6]; if (!groups[c]) { groups[c] = []; order.push(c); } groups[c].push(i); }
+      var h = '<p class="exnote"><b>锡伯语</b>口语录音，共 ' + n + ' 句（会话 ' + self.AUD_S.filter(function (s) { return s[0] === "p"; }).length + ' 句＋词典例句 ' + self.AUD_S.filter(function (s) { return s[0] === "d"; }).length + ' 句）。与满语例句分开，不是满语读音。点按钮时才下载录音，之后离线也能听。</p>';
+      h += '<input type="search" id="sibeQ" class="sbq" placeholder="搜索：转写、中文或英文" aria-label="搜索锡伯语例句">';
+      order.forEach(function (c) { h += '<div class="sbgrp" data-g="1"><div class="exsec">' + esc(c) + ' <span class="tag sb">' + groups[c].length + ' 句</span></div>' + groups[c].map(function (i) { return '<div class="sbwrap" data-t="' + esc((self.AUD_S[i][2] + " " + self.AUD_S[i][3] + " " + self.AUD_S[i][4] + " " + self.AUD_S[i][5]).toLowerCase()) + '">' + sibeItem(i, "") + "</div>"; }).join("") + "</div>"; });
+      h += '<p class="audnote">录音：' + AUD_LICENSE + '；原样播放，未剪辑。</p>';
+      box.innerHTML = h;
+      $("sibeQ").addEventListener("input", function () {
+        var q = this.value.trim().toLowerCase();
+        [].forEach.call(box.querySelectorAll(".sbwrap"), function (el) { el.hidden = !!q && el.dataset.t.indexOf(q) < 0; });
+        [].forEach.call(box.querySelectorAll(".sbgrp"), function (g) { g.hidden = !g.querySelector(".sbwrap:not([hidden])"); });
+      });
+    }, function () { sibeBuilt = false; box.innerHTML = '<p class="exempty">录音索引还没下载。联网打开一次后，以后离线也能看。</p>'; });
+  }
+  sibeDet.addEventListener("toggle", function () { if (sibeDet.open) buildSibe(); else MAudio.stop(); });
+  MAudio.onError = toast;
 
   /* 启动 */
   ta.value = LS.get("mime-text") || "";
@@ -554,6 +613,6 @@
     }).catch(function () { toast("检查失败，请用 Safari 重新打开本页"); });
   });
   var sd = navigator.connection && navigator.connection.saveData;
-  if (!sd && "serviceWorker" in navigator) setTimeout(function () { MExamples.prefetch(); }, 3500);
+  if (!sd && "serviceWorker" in navigator) setTimeout(function () { MExamples.prefetch(); MAudio.ready().catch(function () {}); }, 3500);
   window.__mime = { E: E, refresh: refresh, pick: pick, exampleTarget: exampleTarget, VERSION: VERSION, openVerb: openVerb, verbInfo: verbInfo };
 })();
