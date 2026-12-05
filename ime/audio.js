@@ -4,7 +4,7 @@
  * 不拼接、不剪辑、不改动任何录音。索引数据 data/audio.js 懒加载。 */
 (function (g) {
   "use strict";
-  var CACHE = "mbaudio-v1", loadP = null, a = null, unlocked = false, cur = null, objUrl = null, token = 0;
+  var CACHE_MB = "mbaudio-v1", loadP = null, a = null, unlocked = false, cur = null, objUrl = null, token = 0;
   var SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
   var Au = { onError: null };
 
@@ -51,7 +51,8 @@
     btn.dataset.st = st || "";
     btn.classList.toggle("on", st === "play"); btn.classList.toggle("busy", st === "load");
     var l = btn.dataset.lbl || "";
-    btn.textContent = st === "load" ? "… 加载中" : st === "play" ? "■ 停止　" + l : "▶ " + l;
+    if (btn.dataset.compact) btn.textContent = st === "load" ? "…" : st === "play" ? "■" : "🔈";
+    else btn.textContent = st === "load" ? "… 加载中" : st === "play" ? "■ 停止　" + l : (btn.dataset.ico || "▶") + " " + l;
     btn.setAttribute("aria-pressed", st === "play" ? "true" : "false");
   }
   function reset() {
@@ -65,7 +66,8 @@
   Au.state = function () { return a ? { src: a.src, paused: a.paused, t: a.currentTime, dur: a.duration, ended: a.ended } : null; };
 
   /* 取 blob：先看本机缓存，再联网；联网成功就缓存一份（点播时缓存） */
-  function getBlob(url) {
+  function getBlob(url, cacheName) {
+    var CACHE = cacheName || CACHE_MB;
     function net() {
       return fetch(url, { mode: "cors" }).then(function (r) {
         if (!r.ok) throw new Error("http " + r.status);
@@ -77,14 +79,14 @@
     var p = g.caches ? caches.open(CACHE).then(function (ca) { return ca.match(url); }).then(function (hit) { return hit ? hit.arrayBuffer() : net(); }).catch(net) : net();
     return p.then(function (ab) { return new Blob([ab], { type: "audio/mpeg" }); });
   }
-  Au.cached = function (path) { return g.caches ? caches.open(CACHE).then(function (ca) { return ca.match(Au.url(path)); }).then(function (h) { return !!h; }, function () { return false; }) : Promise.resolve(false); };
+  Au.cached = function (path) { return g.caches ? caches.open(CACHE_MB).then(function (ca) { return ca.match(Au.url(path)); }).then(function (h) { return !!h; }, function () { return false; }) : Promise.resolve(false); };
 
-  Au.play = function (path, btn) {
+  /* 通用：播放一个地址（cacheName＝存放缓存的名字）。Mini Buleku 与本站机器合成共用同一个 <audio>。 */
+  Au.playUrl = function (url, btn, cacheName) {
     var x = el(); unlock();                                   // 同步：在用户点击里
     if (cur === btn && btn) { reset(); return; }               // 再点一次＝停止
     reset(); cur = btn; var my = ++token; mark(btn, "load");
-    var url = Au.url(path);
-    getBlob(url).then(function (blob) {
+    getBlob(url, cacheName).then(function (blob) {
       if (my !== token) return;
       objUrl = URL.createObjectURL(blob); x.src = objUrl; x.currentTime = 0;
       var p = x.play();
@@ -96,6 +98,8 @@
       catch (e) { reset(); fail(btn); }
     });
   };
+  Au.play = function (path, btn) { Au.playUrl(Au.url(path), btn, CACHE_MB); };
+  Au.getBlob = getBlob;
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("button[data-aud]");
     if (b) { e.preventDefault(); Au.play(b.dataset.aud, b); }

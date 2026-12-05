@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var VERSION = "2026.12.06-1";
+  var VERSION = "2026.12.06-2";
   var $ = function (id) { return document.getElementById(id); };
   var LS = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
              set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -198,13 +198,21 @@
     var h = '<div class="ex' + (kind === "m" ? " model" : "") + '" data-kind="' + kind + '" data-idx="' + idx + '">';
     h += '<div class="lat">' + (kind === "b" ? mark(e.rom, e.pos, e.len) : markWord(e.rom, w)) + "</div>";
     h += '<div class="zh">' + esc(e.zh) + (e.flag ? ' <span class="tag dh">待核</span>' : "") + "</div>";
-    if (kind === "b") { if (e.ja && opts.ja) h += '<div class="ja"><b>日</b>' + esc(e.ja) + "</div>"; h += '<div class="src">出处：' + esc(e.src) + ' <span class="noaud">暂无真人录音</span></div>'; }
-    else h += '<div class="ja"><b>日文原句型</b>' + esc(e.ja) + '</div><div class="src">场景：' + esc(e.cat) + " · 自拟，不是满语原文</div>";
+    if (kind === "b") { if (e.ja && opts.ja) h += '<div class="ja"><b>日</b>' + esc(e.ja) + "</div>"; h += '<div class="src">出处：' + esc(e.src) + ' <span class="noaud">朗读为机器合成</span></div>'; }
+    else h += '<div class="ja"><b>日文原句型</b>' + esc(e.ja) + '</div><div class="src">场景：' + esc(e.cat) + " · 自拟，不是满语原文 <span class=\"noaud\">朗读为机器合成</span></div>";
+    h += ttsRow(e.rom, "s");
     h += '<div class="btns"><button data-a="lat">复制拉丁</button><button data-a="mnc">复制满文</button><button data-a="conv">转满文</button><button data-a="use">加到输入框</button></div></div>';
     return h;
   }
   /* ---- 锡伯语录音（Mini Buleku）：单词发音 + 锡伯语有声例句 ---- */
   var AUD_LICENSE = '<a href="https://minibuleku.github.io/" target="_blank" rel="noopener">Mini Buleku</a>（minibuleku.github.io）· 发音人 孟荣路 · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.zh-hans" target="_blank" rel="noopener">CC BY-NC-ND 4.0</a>';
+  /* ---- 机器合成朗读（Piper 土耳其语声音；非母语、仅供参考）：每个词、每个例句各一个紫色按钮，和锡伯语真人录音按钮分开 ---- */
+  var TTS_LBL = "机器合成·非母语";
+  function ttsBtn(text, kind, compact, aria) {
+    if (!MTts.ok(text, kind)) return "";
+    return '<button class="abtn tbtn' + (compact ? " tc" : "") + '" data-tts="' + esc(text) + '" data-k="' + kind + '"' + (compact ? ' data-compact="1"' : "") + ' data-ico="🔈" data-lbl="' + TTS_LBL + '" aria-label="' + esc(aria || (kind === "s" ? "机器合成朗读这个句子（非母语）" : "机器合成朗读 " + text + "（非母语）")) + '" aria-pressed="false">' + (compact ? "🔈" : "🔈 " + TTS_LBL) + "</button>";
+  }
+  function ttsRow(text, kind) { var b = ttsBtn(text, kind); return b ? '<div class="audrow trow">' + b + "</div>" : ""; }
   function audBtn(path, label, alt, aria) { return '<button class="abtn' + (alt ? " alt" : "") + '" data-aud="' + esc(path) + '" data-lbl="' + esc(label) + '" aria-label="' + esc(aria || label) + '" aria-pressed="false">▶ ' + esc(label) + "</button>"; }
   function audioWordHTML(w) {
     if (!MAudio.loaded()) return "";
@@ -232,6 +240,7 @@
     var w = it.w, b = MExamples.book(w), ms = MExamples.modern(w), h = "";
     var vi = verbInfo(w);
     if (vi) h += '<button class="vlink" data-vl="' + esc(vi.lemma) + '" data-vw="' + esc(w) + '" data-vf="' + (vi.self ? "" : vi.id) + '">' + (vi.self ? "查看全部变形（juraka、jurafi、jurara 这类）›" : "「" + esc(w) + "」是 " + esc(vi.lemma) + " 的" + esc(vi.label) + " · 查看全部变形 ›") + "</button>";
+    h += '<div class="ttsw">' + ttsRow(w, "w") + '<p class="audnote">机器合成的土耳其语声音按规则读这个转写，<b>不是母语者录音</b>，只能当参考。' + "</p></div>";
     h += audioWordHTML(w);
     h += '<div class="exsec">书中例句 <span class="tag bk">真实语料</span></div>';
     h += '<p class="exnote">原句取自你的逐句对照转写和进阶教程（清代原典），汉译是你自己的稿子；拼写照原书，不改。</p>';
@@ -363,8 +372,9 @@
     var h = '<div class="ex' + (kind === "m" ? " model" : "") + '" data-x="' + (vexs.length - 1) + '"><div class="lat">' + (e.pos >= 0 && e.pos != null ? mark(e.rom, e.pos, e.len) : markSurf(e.rom, surfs)) + "</div>";
     h += '<div class="zh">' + esc(e.zh) + (e.flag ? ' <span class="tag dh">待核</span>' : "") + "</div>";
     if (e.ja && opts.ja) h += '<div class="ja"><b>日</b>' + esc(e.ja) + "</div>";
-    if (kind === "b") h += '<div class="src">出处：' + esc(e.src) + (e.lemma ? "　（动词 " + esc(e.lemma) + "）" : "") + ' <span class="noaud">暂无真人录音</span></div>';
-    else h += '<div class="src">' + (e.v ? "示范动词 " + esc(e.v) + " · " : "") + "自拟·待核，不是满语原文，没有母语者审校</div>";
+    if (kind === "b") h += '<div class="src">出处：' + esc(e.src) + (e.lemma ? "　（动词 " + esc(e.lemma) + "）" : "") + ' <span class="noaud">朗读为机器合成</span></div>';
+    else h += '<div class="src">' + (e.v ? "示范动词 " + esc(e.v) + " · " : "") + "自拟·待核，不是满语原文，没有母语者审校 <span class=\"noaud\">朗读为机器合成</span></div>";
+    h += ttsRow(e.rom, "s");
     return h + '<div class="btns"><button data-a="xlat">复制拉丁</button><button data-a="xmnc">复制满文</button><button data-a="xconv">转满文</button><button data-a="xuse">加到输入框</button></div></div>';
   }
   function markSurf(rom, surfs) {
@@ -422,11 +432,12 @@
       var fv = verbInfo(foundW);
       if (fv && !fv.self) h += '<div class="vfound">你打的 <b>' + esc(foundW) + "</b> ＝ " + esc(lemma) + " 的<b>" + esc(fv.label) + "</b>" + (fv.exact ? "" : "（拼写与规则默认形不同，按语料/书中写法也可成立）") + "</div>";
     }
+    h += '<div class="ttsw">' + (E.byWord[lemma] ? ttsRow(lemma, "w") : "") + '<p class="audnote">每个形式右边的 🔈 也是机器合成（土耳其语声音按规则读转写，<b>非母语</b>，只能当参考）。</p></div>';
     h += '<div id="vaud"></div>';
-    var gi = -1;
+    var gi = -1, isV = MVerbs.isLemma(lemma);
     rows.forEach(function (r) {
       if (r.g !== gi) { gi = r.g; h += '<div class="vgrp">' + MVerbs.GROUPS[gi] + "</div>"; }
-      h += '<div class="frow" data-id="' + r.id + '"><div class="fline"><button class="fins" data-a="ins" data-t="' + esc(r.main) + '"><span class="fw">' + esc(r.main) + '</span><span class="ftag"></span><span class="fl">' + esc(r.label) + '</span></button><button class="fexp" data-a="exp" aria-expanded="false">说明 ▾</button></div><div class="fdet" hidden></div></div>';
+      h += '<div class="frow" data-id="' + r.id + '"><div class="fline"><button class="fins" data-a="ins" data-t="' + esc(r.main) + '"><span class="fw">' + esc(r.main) + '</span><span class="ftag"></span><span class="fl">' + esc(r.label) + '</span></button>' + (isV ? ttsBtn(r.main, "w", true, "机器合成朗读 " + r.main + "（非母语）") : "") + '<button class="fexp" data-a="exp" aria-expanded="false">说明 ▾</button></div><div class="fdet" hidden></div></div>';
     });
     h += '<div class="vgrp">' + MVerbs.GROUPS[6] + '（点开看它自己的变形）</div>';
     der.forEach(function (d) {
@@ -537,12 +548,17 @@
     "<p><b>打字时：</b>打完动词（如 jurambi）按空格，候选栏先列出它的变形，点一下就把刚才那个词换成这个形式；打了变形（如 juraka）时，输入框下面会提示它是哪个动词的什么形式。疑问助词书里有 -o 和 -u 两种写法（jurakao／jurakau），两种都能识别。设置里可关闭「动词后先显示变形」。</p>" +
     "<h3>锡伯语录音（Mini Buleku）</h3>" +
     "<p><b>录音来自</b> <a href='https://minibuleku.github.io/' target='_blank' rel='noopener'>Mini Buleku（minibuleku.github.io）</a>，项目源码与音频 <a href='https://github.com/MiniBuleku/minibuleku.github.io' target='_blank' rel='noopener'>github.com/MiniBuleku/minibuleku.github.io</a>。<b>发音人</b>：孟荣路（沈阳满锡文化中心）；开发：柯雅各（Jacob Aaron Kodner，加州大学尔湾分校）；编辑：苏伟伦（So Wai Lun, Tony）。<b>许可：</b><a href='https://creativecommons.org/licenses/by-nc-nd/4.0/deed.zh-hans' target='_blank' rel='noopener'>CC BY-NC-ND 4.0</a>（署名、非商业、禁止改作）。</p>" +
-    "<p><b>怎么用的：</b>录音文件<b>不存放在本站</b>，点播放时才从 minibuleku.github.io 下载原文件，存在你这台设备的浏览器缓存里，之后离线也能听。<b>不剪辑、不拼接、不降噪、不改速</b>，原样播放；本站只做了「词→录音」的对应表和原样转写。没有任何合成语音。本站非商业、免费。</p>" +
+    "<p><b>怎么用的：</b>录音文件<b>不存放在本站</b>，点播放时才从 minibuleku.github.io 下载原文件，存在你这台设备的浏览器缓存里，之后离线也能听。<b>不剪辑、不拼接、不降噪、不改速</b>，原样播放；本站只做了「词→录音」的对应表和原样转写。本站非商业、免费。</p>" +
     "<p><b>要分清：</b>这是<b>锡伯语口语</b>，不是满语读音。「锡伯语口语·同源词」按钮表示：锡伯语里有同一个（同源）词，这是它的锡伯语读法，只能当参考。例如书面写 hojo nio?，锡伯语口语读成 hoX na?。<span id='audCount'>…</span></p>" +
-    "<p><b>怎么匹配的：</b>用词典里的转写和 Mini Buleku 的书面罗马字逐词对照，再比较汉语/英语释义；释义一致的直接采用，释义对不上的由人工复核一遍，<b>意思冲突或拿不准的一律不放按钮</b>（清单在 data-src/audio-doubtful.tsv）。复核是我做的，没有母语者审校，可能有漏网的同形异义词，发现请告诉我。</p>" +
+    "<p><b>怎么匹配的：</b>用词典里的转写和 Mini Buleku 的书面罗马字逐词对照，再比较汉语/英语释义；释义一致的直接采用，释义对不上的由人工复核一遍，<b>意思冲突或拿不准的一律不放按钮</b>（这些词就没有「锡伯语口语·同源词」按钮）。复核是我做的，没有母语者审校，可能有漏网的同形异义词，发现请告诉我。</p>" +
+    "<h3>机器合成朗读（非母语）</h3>" +
+    "<p><b>这是什么：</b>每个词头、每个例句、动词面板里每个变形旁边的紫色「🔈 机器合成·非母语」按钮，是<b>电脑合成的声音</b>，不是任何人读的录音，更不是满语母语者或锡伯语发音人。它和上面的锡伯语真人录音按钮是分开的，也<b>没有把两者拼接</b>。</p>" +
+    "<p><b>声音来源：</b><a href='https://github.com/rhasspy/piper' target='_blank' rel='noopener'>Piper</a> 开源语音合成的土耳其语声音 <b>tr_TR-dfki-medium</b>（语音数据 DFKI，Deutsches Forschungszentrum für Künstliche Intelligenz；<a href='https://huggingface.co/rhasspy/piper-voices/tree/main/tr/tr_TR/dfki/medium' target='_blank' rel='noopener'>模型页</a>），许可 <a href='https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans' target='_blank' rel='noopener'>CC BY-NC-SA 4.0</a>（署名、非商业、相同方式共享）。本站非商业、免费；合成出来的音频同样按 CC BY-NC-SA 4.0 提供，不得商用。</p>" +
+    "<p><b>怎么读的：</b>满语转写先按规则改写成土耳其语拼写，再让土耳其语声音去读：<b>j→c</b>（jurambi 读如 curambi）、<b>c→ç</b>、<b>š→ş</b>、<b>ž→j</b>、<b>w→v</b>、<b>ū→u</b>、<b>ii→i</b>、<b>oo→o</b>、<b>ioi→ü</b>，其余字母照读；撇号和连字符去掉，大小写不分。土耳其语里没有的音（如 x、q）和满语的重音、音长都读不准，所以听起来「接近」但不地道，仅供参考。</p>" +
+    "<p><b>音频怎么放的：</b>事先合成好，放在本站的 tts/ 文件夹里（小 mp3，单声道）。不预先下载：点一下才取那一条，存在你这台设备的浏览器缓存里，以后离线也能听。含有不认识的符号的词条不放按钮。</p>" +
     "<h3>满文字体与转换</h3>" +
     "<p>字体 Noto Sans Mongolian（SIL Open Font License 1.1，<a href='fonts/OFL.txt'>许可全文</a>）。转写→满文映射与本站「满文输入」页、教程 mnc.py 相同，已用维基词典 2,237 个满文字头核对，99.4% 一致（剩下的是外来音 jy 等写法差异）。</p>" +
-    "<h3>隐私</h3><p>不上传你打的任何内容；打的字和学习记录只存在这台设备的浏览器里。只有点「播放」时，才会向 minibuleku.github.io 请求那一条录音（请求里没有你打的字）。</p>";
+    "<h3>隐私</h3><p>不上传你打的任何内容；打的字和学习记录只存在这台设备的浏览器里。点「机器合成」按钮时，会向本站请求那一条小 mp3（文件名是哈希，不含你打的字）；点锡伯语录音按钮时，才会向 minibuleku.github.io 请求那一条录音（请求里没有你打的字）。</p>";
   (function () { var nv = VLEM.length, np = Object.keys(self.VPROF || {}).filter(function (k) { return (self.VPROF[k].sP === "corpus"); }).length; $("vfCount").textContent = "共 " + nv.toLocaleString() + " 个动词，其中 " + np + " 个的词尾由语料证实"; })();
   window.addEventListener("load", function () { MAudio.ready().then(function () { var c = MAudio.count(); $("audCount").textContent = "目前 " + c.words.toLocaleString() + " 个词头配有「同源词」录音，另有 " + c.sentences + " 句锡伯语有声例句。"; }, function () { $("audCount").textContent = ""; }); });
   $("ver").textContent = VERSION;

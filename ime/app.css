@@ -156,3 +156,14 @@ a{color:var(--acc)}
 .sbq{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;font:inherit;font-size:16px;margin:4px 0 6px;background:#fff}
 .sbwrap[hidden],.sbgrp[hidden]{display:none}
 .noaud{margin-left:6px;color:#8a877a;white-space:nowrap}
+
+/* ---- 机器合成朗读（紫色，和锡伯语真人录音的蓝色分开） ---- */
+.tbtn{border-color:#7b4fa3;color:#4a2570;background:#fff}
+.tbtn.on{background:#4a2570;color:#fff}
+.tbtn.tc{flex:0 0 52px;min-width:52px;min-height:52px;border-radius:0;border:0;border-left:1px solid var(--line);background:#f4eefa;padding:0;font-size:1.1em}
+.tbtn.tc.on{background:#4a2570}
+.ttsw{background:#f4eefa;border:1px solid #cdb6e3;border-radius:12px;padding:8px 10px;margin:8px 0}
+.ttsw .audnote{color:#573a73;font-size:.7em;margin:6px 0 0;line-height:1.5}
+.ttsw .trow{margin:0}
+.ex .trow{margin:6px 0 2px}
+.noaud{color:#6d5a82}

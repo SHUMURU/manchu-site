@@ -5,3 +5,5 @@
 - **data/dict-wiktionary.js**：Wiktionary 英文版、中文版满语词条（经 kaikki.org / wiktextract 提取，中文释义繁转简）。许可 CC BY-SA 4.0（https://creativecommons.org/licenses/by-sa/4.0/），并适用 GFDL；作者为维基词典编者。本文件按同一许可再发布。
 - **data/ngram.js**：由用户自己的逐句对照转写统计的词频与双词联想。
 - **fonts/NotoSansMongolian-Regular.woff2**：SIL Open Font License 1.1，见 fonts/OFL.txt。
+- **tts/ 机器合成朗读音频（单声道 mp3，共 53,914 条）**：用 Piper（https://github.com/rhasspy/piper ，MIT）和土耳其语声音 **tr_TR-dfki-medium** 合成；语音数据 © DFKI（Deutsches Forschungszentrum für Künstliche Intelligenz），许可 **CC BY-NC-SA 4.0**（https://creativecommons.org/licenses/by-nc-sa/4.0/）。合成音频按同一许可（署名、非商业、相同方式共享）提供。满语转写先按规则改写成土耳其语拼写再合成，是电脑合成声音，不是母语者录音。生成脚本见项目的 tools/tts_lib.py、tools/tts_generate.py。
+- **锡伯语录音**：不存放在本站，点播放时从 minibuleku.github.io 取原文件；CC BY-NC-ND 4.0，不剪辑、不拼接。

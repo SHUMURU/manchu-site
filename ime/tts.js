@@ -1,0 +1,53 @@
+/* 机器合成朗读（非母语）：Piper 土耳其语声音 tr_TR-dfki-medium（DFKI，CC BY-NC-SA 4.0）按规则读穆麟德转写。
+ * 音频是事先合成好的小 mp3，放在本站 tts/<2位>/<16位>.mp3；文件名＝「读音文本」的哈希，所以不需要索引表。
+ * 点一下才下载（blob 取回再播，iOS 可靠），存进本机缓存 ttsaudio-v1，之后离线也能听。不预缓存。
+ * 规则与哈希必须和 tools/tts_lib.py 完全一致（tests/tts.test.js 逐条核对）。 */
+(function (g) {
+  "use strict";
+  var VOICE_ID = "tr-dfki-medium-v1", CACHE = "ttsaudio-v1";
+  var ALLOWED = "abcdefghijklmnopqrstuvwxyzšūž' ,.?!;:-";
+  var RULES = [["ng", "ng"], ["ii", "i"], ["oo", "o"], ["ioi", "ü"], ["š", "ş"], ["c", "ç"], ["j", "c"], ["ž", "j"], ["ū", "u"], ["w", "v"], ["y", "y"], ["h", "h"], ["e", "e"], ["o", "o"]];
+  function sanitize(text, kind) {
+    var t = String(text).normalize("NFC").toLowerCase().trim(), i, o = "";
+    if (kind === "w") {
+      if (!t) return "";
+      for (i = 0; i < t.length; i++) if (ALLOWED.indexOf(t.charAt(i)) < 0) return "";
+    } else {
+      for (i = 0; i < t.length; i++) o += ALLOWED.indexOf(t.charAt(i)) < 0 ? " " : t.charAt(i);
+      t = o;
+    }
+    t = t.replace(/'/g, "").replace(/-/g, " ").replace(/\s+/g, " ").trim();
+    return /[a-zšūž]/.test(t) ? t : "";
+  }
+  function toTr(t) {
+    var out = "", i = 0, k, r;
+    while (i < t.length) {
+      for (k = 0; k < RULES.length; k++) { r = RULES[k]; if (t.substr(i, r[0].length) === r[0]) { out += r[1]; i += r[0].length; break; } }
+      if (k === RULES.length) { out += t.charAt(i); i++; }
+    }
+    return out;
+  }
+  function mapped(text, kind) { var s = sanitize(text, kind); return s ? toTr(s) : ""; }
+  function hex8(n) { var s = (n >>> 0).toString(16); return "00000000".slice(s.length) + s; }
+  function cyrb64(s) {
+    var h1 = 0xdeadbeef, h2 = 0x41c6ce57, c;
+    for (var i = 0; i < s.length; i++) {
+      c = s.charCodeAt(i);                 // Python 端按 UTF-16 码元计算（全是 BMP 字符）
+      h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507); h1 ^= Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507); h2 ^= Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return hex8(h2) + hex8(h1);
+  }
+  function key(m) { return cyrb64(VOICE_ID + "|" + m); }
+  var T = { CACHE: CACHE, mapped: mapped, key: key, cyrb64: cyrb64 };
+  /* 返回相对路径；读不了（含不认识的字符）返回 "" */
+  T.path = function (text, kind) { var m = mapped(text, kind); if (!m) return ""; var k = key(m); return "tts/" + k.slice(0, 2) + "/" + k + ".mp3"; };
+  T.ok = function (text, kind) { return !!mapped(text, kind); };
+  T.play = function (text, kind, btn) { var p = T.path(text, kind); if (p && g.MAudio) g.MAudio.playUrl(p, btn, CACHE); };
+  if (typeof document !== "undefined") document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("button[data-tts]");
+    if (b) { e.preventDefault(); T.play(b.dataset.tts, b.dataset.k || "w", b); }
+  });
+  g.MTts = T;
+})(typeof window !== "undefined" ? window : globalThis);

@@ -1,11 +1,11 @@
 /* 离线缓存。改文件后把 VERSION 加一。核心文件预缓存；例句数据首次打开例句时再缓存（太大，放进 addAll 会导致更新安装失败，旧版会一直卡住）。
  * HTML/JS/CSS 走网络优先，这样打开页面就能拿到新版本；字体和词典走缓存优先。 */
-var VERSION = "mime-2026.12.06-1";
-var CORE = ["./index.html", "./", "app.css", "app.js", "engine.js", "examples.js", "audio.js", "mnc.js", "verbs.js",
+var VERSION = "mime-2026.12.06-2";
+var CORE = ["./index.html", "./", "app.css", "app.js", "engine.js", "examples.js", "audio.js", "tts.js", "mnc.js", "verbs.js",
   "data/dict-primary.js", "data/dict-wiktionary.js", "data/ngram.js", "data/verb-prof.js",
   "fonts/NotoSansMongolian-Regular.woff2", "fonts/OFL.txt",
   "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-512-maskable.png", "icons/apple-touch-icon.png", "icons/favicon-32.png", "icons/favicon.ico"];
-var NETFIRST = /(?:\/ime\/?$|\/index\.html$|\/app\.js$|\/app\.css$|\/engine\.js$|\/examples\.js$|\/audio\.js$|\/mnc\.js$|\/verbs\.js$|\/sw\.js$|\/manifest\.webmanifest$)/;
+var NETFIRST = /(?:\/ime\/?$|\/index\.html$|\/app\.js$|\/app\.css$|\/engine\.js$|\/examples\.js$|\/audio\.js$|\/tts\.js$|\/mnc\.js$|\/verbs\.js$|\/sw\.js$|\/manifest\.webmanifest$)/;
 
 self.addEventListener("install", function (e) {
   e.waitUntil(
@@ -42,6 +42,7 @@ self.addEventListener("fetch", function (e) {
   if (e.request.method !== "GET") return;
   var url = new URL(e.request.url);
   if (url.origin !== location.origin) return;
+  if (/\/tts\/[0-9a-f]{2}\/[0-9a-f]{16}\.mp3$/.test(url.pathname)) return;   // 机器合成音频：由页面脚本自己取并放进 ttsaudio-v1，不走这里（不预缓存、不走 Range）
   if (NETFIRST.test(url.pathname) || e.request.mode === "navigate") e.respondWith(networkFirst(e.request));
   else e.respondWith(cacheFirst(e.request));
 });
