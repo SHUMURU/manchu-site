@@ -4,7 +4,7 @@
  * 不拼接、不剪辑、不改动任何录音。索引数据 data/audio.js 懒加载。 */
 (function (g) {
   "use strict";
-  var CACHE_MB = "mbaudio-v1", loadP = null, a = null, unlocked = false, cur = null, objUrl = null, token = 0;
+  var CACHE_MB = "mbaudio-v1", loadP = null, a = null, unlocked = false, cur = null, objUrl = null, token = 0, seq = null, gapUrl = null, urls = [];
   var SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
   var Au = { onError: null };
 
@@ -36,7 +36,7 @@
   function el() {
     if (!a) {
       a = new Audio(); a.preload = "auto"; a.setAttribute("playsinline", ""); a.setAttribute("webkit-playsinline", "");
-      a.addEventListener("ended", function () { reset(); });
+      a.addEventListener("ended", function () { if (seq && seq.i < seq.steps.length - 1) { seq.i++; stepPlay(); } else reset(); });
       a.addEventListener("error", function () { if (cur && a.src && a.src.indexOf("data:") !== 0) { var b = cur; reset(); fail(b); } });
     }
     return a;
@@ -56,9 +56,10 @@
     btn.setAttribute("aria-pressed", st === "play" ? "true" : "false");
   }
   function reset() {
-    var b = cur; cur = null; token++;
+    var b = cur; cur = null; token++; seq = null;
     if (a) { try { a.pause(); } catch (e) {} }
     if (objUrl) { try { URL.revokeObjectURL(objUrl); } catch (e) {} objUrl = null; }
+    urls.forEach(function (u) { try { URL.revokeObjectURL(u); } catch (e) {} }); urls = [];
     mark(b, "");
   }
   function fail(b) { mark(b, ""); if (Au.onError) Au.onError("这条录音现在播不了：没联网，或还没缓存过。联网点一次后，以后离线也能听。"); }
@@ -96,6 +97,40 @@
       // 退路：直接让 <audio> 读远程地址（在线时可用）
       try { x.src = url; var p2 = x.play(); (p2 && p2.then ? p2 : Promise.resolve()).then(function () { if (my === token) mark(btn, "play"); }, function () { if (my === token) { reset(); fail(btn); } }); }
       catch (e) { reset(); fail(btn); }
+    });
+  };
+  /* 顺序播放多条：steps 里每项是 {url} 或 {gap: 毫秒}。整个过程只用同一个 <audio>，每一步都在上一步的 ended 事件里
+   * 直接换 src 再 play()（不用定时器），这样 iOS Safari / 主屏幕 PWA 里不会被“需要用户点击”拦住。停顿＝播一段静音 WAV。 */
+  function silentWav(ms) {
+    var sr = 8000, n = Math.round(sr * ms / 1000), b = new ArrayBuffer(44 + n), v = new DataView(b), i;
+    function s(o, t) { for (var k = 0; k < t.length; k++) v.setUint8(o + k, t.charCodeAt(k)); }
+    s(0, "RIFF"); v.setUint32(4, 36 + n, true); s(8, "WAVE"); s(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, sr, true); v.setUint32(28, sr, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); s(36, "data"); v.setUint32(40, n, true);
+    for (i = 0; i < n; i++) v.setUint8(44 + i, 128);
+    return new Blob([b], { type: "audio/wav" });
+  }
+  function stepPlay() {
+    var st = seq.steps[seq.i], x = el(), my = seq.my, u;
+    if (st.url && !st.done) { st.pr.then(function () { if (my === token && seq) stepPlay(); }); return; }   // 这一段还在取：取完再播
+    if (st.gap) u = URL.createObjectURL(silentWav(st.gap));
+    else if (st.blob) u = URL.createObjectURL(st.blob);
+    else { reset(); return; }                                      // 这一段没取到：到此为止
+    urls.push(u); x.src = u;
+    var p = x.play();
+    if (p && p.catch) p.catch(function () { if (my === token) reset(); });
+  }
+  /* parts: [{url}|{gap}]；第一条取到就开播，其余在后台取（取不到只是少放那一段）。 */
+  Au.playSeq = function (parts, btn, cacheName) {
+    var x = el(); unlock();                                   // 同步：在用户点击里
+    if (cur === btn && btn) { reset(); return; }               // 再点一次＝停止
+    reset(); cur = btn; var my = ++token; mark(btn, "load");
+    var steps = parts.map(function (p) { return p.gap ? { gap: p.gap } : { url: p.url, blob: null, done: false, pr: null }; });
+    steps.forEach(function (s) { if (s.url) s.pr = getBlob(s.url, cacheName).then(function (b) { s.blob = b; s.done = true; return b; }, function () { s.done = true; return null; }); });
+    steps[0].pr.then(function (b) {
+      if (my !== token) return;
+      if (!b) { reset(); fail(btn); return; }
+      seq = { steps: steps, i: 0, my: my };
+      stepPlay(); mark(btn, "play");
     });
   };
   Au.play = function (path, btn) { Au.playUrl(Au.url(path), btn, CACHE_MB); };

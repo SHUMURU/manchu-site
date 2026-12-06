@@ -44,7 +44,32 @@
   /* 返回相对路径；读不了（含不认识的字符）返回 "" */
   T.path = function (text, kind) { var m = mapped(text, kind); if (!m) return ""; var k = key(m); return "tts/" + k.slice(0, 2) + "/" + k + ".mp3"; };
   T.ok = function (text, kind) { return !!mapped(text, kind); };
-  T.play = function (text, kind, btn) { var p = T.path(text, kind); if (p && g.MAudio) g.MAudio.playUrl(p, btn, CACHE); };
+  /* 例句（kind "s"，两个词以上）：第一遍＝原来的整句音频；停 0.8 秒；第二遍＝逐词，词与词之间停 0.4 秒（每个词的音频自带头尾约 0.05 秒，合起来约 0.5 秒）。
+   * 单个词、词条里的多词短语：只播一遍。 */
+  var GAP_PASS = 800, GAP_WORD = 400, PUNCT = ",.?!;:";
+  function tokens(m) {
+    var out = [], ws = m.split(" "), i, j, t, c;
+    for (i = 0; i < ws.length; i++) { t = ""; for (j = 0; j < ws[i].length; j++) { c = ws[i].charAt(j); if (PUNCT.indexOf(c) < 0) t += c; } if (t) out.push(t); }
+    return out;
+  }
+  function pathOfMapped(m) { var k = key(m); return "tts/" + k.slice(0, 2) + "/" + k + ".mp3"; }
+  /* 播放清单：[{url}|{gap}] */
+  T.plan = function (text, kind) {
+    var m = mapped(text, kind); if (!m) return [];
+    var parts = [{ url: pathOfMapped(m) }];
+    if (kind !== "s") return parts;
+    var tk = tokens(m); if (tk.length < 2) return parts;
+    parts.push({ gap: GAP_PASS });
+    tk.forEach(function (t, i) { if (i) parts.push({ gap: GAP_WORD }); parts.push({ url: pathOfMapped(t) }); });
+    return parts;
+  };
+  T.tokens = tokens;
+  T.pathOfMapped = pathOfMapped;
+  T.twoPass = function (text, kind) { return kind === "s" && T.plan(text, kind).length > 1; };
+  T.play = function (text, kind, btn) {
+    var parts = T.plan(text, kind); if (!parts.length || !g.MAudio) return;
+    if (parts.length === 1) g.MAudio.playUrl(parts[0].url, btn, CACHE); else g.MAudio.playSeq(parts, btn, CACHE);
+  };
   if (typeof document !== "undefined") document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("button[data-tts]");
     if (b) { e.preventDefault(); T.play(b.dataset.tts, b.dataset.k || "w", b); }
