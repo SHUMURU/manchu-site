@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var VERSION = "2026.12.06-14";
+  var VERSION = "2026.12.06-15";
   var $ = function (id) { return document.getElementById(id); };
   var LS = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
              set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -591,6 +591,7 @@
     "<p><b>怎么生成的：</b>把词典形去掉 -mbi 得到词干，再按满语的元音和谐规则接后缀：完成形 -ha/-he/-ho（少数动词是 -ka/-ke/-ko），未完成形 -ra/-re/-ro，顺接 -fi，并列 -me，条件 -ci，让步 -cibe，否定 -rakū/-hakū，疑问 -o，愿望 -ki，祈愿 -kini，委婉 -cina，使动 -bu- 等共 38 种。ji→jidere、o→ojoro、bi→bisire、je→jetere 这几个不规则词单独处理。</p>" +
     "<p><b>怎样核对：</b>完成形、未完成形的词尾以<b>语料里出现的写法</b>为准（<span id='vfCount'>…</span>），其次是维基词典的变位类别；两边都没有的才用规则推定，面板里会标「规则推定」并给出可能的另一写法，请对照词典。每个变形的例句分三层：<b>本词书中原句</b>（真实语料）→ <b>同形·其他动词的书中原句</b>（真实语料）→ <b>自拟示范句（待核）</b>。</p>" +
     "<p><b>打字时：</b>打完动词（如 jurambi）按空格，候选栏先列出它的变形，点一下就把刚才那个词换成这个形式；打了变形（如 juraka）时，输入框下面会提示它是哪个动词的什么形式。疑问助词书里有 -o 和 -u 两种写法（jurakao／jurakau），两种都能识别。设置里可关闭「动词后先显示变形」。</p>" +
+    "<h3>满语发音栏（2026.12.06-15）</h3><p>主页「满语发音：元音·辅音·十二字头」：元音、辅音、特殊字母、音节末辅音各有穆麟德转写、满文三种形式、IPA 和发音器官描写（<b>不拿汉语拼音或日语假名作比较</b>），配侧面发音部位图（红点＝接触位置），含 k g h 软腭／小舌对比、u 与 ū 对比图和元音和谐色标。十二字头：第一字头 131 个音节全表（来自 Wikipedia 引用的传统顺序），其余字头为本词典里实际出现的音节，不凭空补。</p><p><b>各家说法：</b>摘自公版语法书（Möllendorff 1892、Harlez 1884、Adam 1873、Gabelentz 1832、Fraser 1924、Wylie 1855、Zakharov 1875）的发音描写，注明页码，中文为<b>转译·待核</b>；各家不一致处单独标出，拿不准的写「待核」。<b>ū 的读法</b>是本工具的选择（本工具采用的标准读法：比 u 更靠后、更开，约 [ʊ]，向 [o] 靠），各家的原话列在后面供对照。</p><p><b>音频：</b>紫色＝机器合成（非母语）。本栏的 330 条（280 个音节和 68 个例词，重名的合并）不用上面那个土耳其语声库，而是用满语专用的音位映射直接交给 Piper，声库是哈萨克语 <b>kk_KZ-issai-high</b>（说话人 1，ISSAI，CC BY 4.0）；其余几万条朗读仍是原来的声库。蓝色＝锡伯语真人录音（Mini Buleku），与同一个词的合成音并排，共 59 组配对；蓝色读的是锡伯语同源词，不是满语读音，IPA 为 Mini Buleku 的标注。</p>" +
     "<h3>补充的词（2026.12.06-13，Harlez 1884）</h3><p>从 <b>Harlez《满语手册》（Manuel de la langue mandchoue，Paris 1884，公有领域）</b>的词汇表补了 " + self.DICT_PRIMARY.filter(function (r) { return (r[7] || '').indexOf('Harlez 1884') === 0; }).length + " 个本词典原来没有的词。每个拼写都对照了扫描页（Harlez 的 s'、ô 已按穆麟德转写改为 š、ū），出处注明「Harlez 1884 p.页码」。<b>汉语和日语释义是我们从 Harlez 的法语释义转译的，没有懂满语的人审校</b>，所以带橙色「转译·待核」标记；词条里「法：」一行是 Harlez 的法语原文，请以它为准。</p>" +
     "<h3>补充的例句（2026.12.06-14，Fraser 1924）</h3><p>从 <b>Fraser《Tanggu Meyen and Other Manchu Reading Lessons》（London: Luzac, 1924；作者 1938 年去世，公有领域）</b>的「百章」对话里补了 229 个真实例句，出处注明「Fraser 1924 Tanggu Meyen 第N课 p.页码」。原书用俄式罗马字（kh、ch、sh 等），已逐词转成穆麟德转写，并只收每个词形都能在语料或词典里找到的句子；拿不准的句子没有收。<b>汉语和日语是我们从 Fraser 的英文逐词直译转译的，没有懂满语的人审校</b>，所以带橙色「转译·待核」标记。Fraser 的英文是贴着满语词序的直译，如与原文有出入，以满语原文为准。</p>" +
     "<h3>补充的名词（2026.12.06-12）</h3><p>从 <b>Mini Buleku 锡伯语词典</b>补了 454 个本词典原来没有的名词（家居、饮食、身体、亲属、地点、交通、学校、工作、医疗和现代新词，例如 bodotun 计算机、daifuran 医院、deyetun 飞机、bithei kuren 图书馆、šunggitun 机器）。这些是<b>锡伯语</b>词汇，候选里标「锡伯语」，出处写着 Mini Buleku 条目号；有的是锡伯语的现代新词，清代满文文献里不一定有。另外 247 个维基词典只有英文释义的词，借用了 Mini Buleku 同一词的汉语释义（英文释义对得上才借），这样可以从汉语查到。没有自己编词。</p>" +
@@ -635,6 +636,18 @@
       });
     }, function () { sibeBuilt = false; box.innerHTML = '<p class="exempty">录音索引还没下载。联网打开一次后，以后离线也能看。</p>'; });
   }
+  /* 满语发音栏（元音·辅音·十二字头，点开才生成；数据 data/phon.js 懒加载） */
+  var phonBuilt = false, phonDet = $("phon");
+  function loadPhonData() {
+    if (self.PHON) return Promise.resolve();
+    return new Promise(function (res, rej) { var s = document.createElement("script"); s.src = "data/phon.js"; s.onload = function () { res(); }; s.onerror = function () { rej(new Error("data/phon.js")); }; document.head.appendChild(s); });
+  }
+  function buildPhon() {
+    if (phonBuilt) return; phonBuilt = true;
+    var box = $("phonBody"); box.innerHTML = '<p class="exempty">正在加载…</p>';
+    Promise.all([MAudio.ready(), loadPhonData()]).then(function () { MPhon.build(box); }, function () { phonBuilt = false; box.innerHTML = '<p class="exempty">发音数据还没下载。联网打开一次后，以后离线也能看。</p>'; });
+  }
+  phonDet.addEventListener("toggle", function () { if (phonDet.open) buildPhon(); else MAudio.stop(); });
   sibeDet.addEventListener("toggle", function () { if (sibeDet.open) buildSibe(); else MAudio.stop(); });
   MAudio.onError = toast;
 
