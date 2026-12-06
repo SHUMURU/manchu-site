@@ -1,7 +1,7 @@
 /* 例句：懒加载（点开例句才下载 data/ex-*.js，之后由 Service Worker 缓存，离线可用）。 */
 (function (g) {
   "use strict";
-  var state = { book: null, modern: null, verb: null };
+  var state = { book: null, modern: null, verb: null, guide: null };
   function load(src, key) {
     if (state[key]) return state[key];
     state[key] = new Promise(function (res, rej) {
@@ -13,8 +13,22 @@
   var Ex = {
     ready: function () { return Promise.all([load("data/ex-modern.js", "modern"), load("data/ex-book.js", "book")]); },
     prefetch: function () { Ex.ready().catch(function () {}); Ex.verbReady().catch(function () {}); },
-    verbReady: function () { return load("data/verb-ex.js", "verb"); },
-    verbLoaded: function () { return !!g.VX_M; },
+    verbReady: function () { return Promise.all([load("data/verb-ex.js", "verb"), load("data/verb-guide.js", "guide")]); },
+    verbLoaded: function () { return !!(g.VX_M && g.VG); },
+    /* 句型详解：{lead, secs, topic:{title,secs}|null, real:[书中原句（同形他词，接在“同形·其他动词”的 2 句之后，最多 5 句）], cons:[自拟], sb:[[锡伯语句号, 说明]]} 或 null */
+    guide: function (id, lemma) {
+      var f = g.VG && g.VG.forms[id]; if (!f) return null;
+      var out = { lead: f.lead, secs: f.secs, topic: f.topic ? g.VG.topics[f.topic] : null, real: [], cons: [], sb: f.sb || [] }, nOther = 0;
+      (g.VX_G[id] || []).forEach(function (r) {
+        if (r[3] === lemma) return;
+        if (nOther < 2) { nOther++; return; }                // 这 2 句已在“同形·其他动词”里
+        if (out.real.length >= 5) return;
+        var s = g.VX_S[r[0]]; if (!s[1]) return;
+        out.real.push({ rom: s[0], zh: s[1], ja: s[2], src: s[3], flag: s[4], pos: r[1], len: r[2], lemma: r[3] });
+      });
+      out.cons = (f.ex || []).map(function (e) { return { rom: e[0], zh: e[1], ja: e[2], v: e[3] }; });
+      return out;
+    },
     /* 动词某一形式的例句：{real:[], count, other:[], model:[], custom:[]} */
     verb: function (lemma, id, skipLemma) {
       var out = { real: [], count: 0, other: [], model: [], custom: [] };

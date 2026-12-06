@@ -167,3 +167,19 @@ a{color:var(--acc)}
 .ttsw .trow{margin:0}
 .ex .trow{margin:6px 0 2px}
 .noaud{color:#6d5a82}
+
+/* ---- 句型详解 ---- */
+.vg{margin:8px 0;border:1px solid #d9cfa8;border-radius:12px;background:#fffdf3;padding:6px 10px}
+.vglead{font-size:.9em;line-height:1.55;margin:2px 0 6px}
+.tag.gd{background:#7a2e1f;color:#fff;font-size:.72em;padding:1px 6px;border-radius:4px}
+.vgs{border-top:1px solid #eee3c0}
+.vgs>summary{min-height:44px;display:flex;align-items:center;font-weight:700;font-size:.88em;color:#5a2a14;cursor:pointer;list-style:none;padding-right:22px;position:relative}
+.vgs>summary::-webkit-details-marker{display:none}
+.vgs>summary::after{content:"▾";position:absolute;right:4px;color:#a07a52}
+.vgs[open]>summary::after{content:"▴"}
+.vgb{font-size:.86em;line-height:1.7;padding:0 0 8px;word-break:break-word}
+.vgb h4{font-size:.95em;margin:8px 0 2px;color:#5a2a14}
+.vgb p{margin:0 0 4px}
+.vgt>summary{color:#28536b}
+.sbnote{font-size:.78em;color:#35566b;margin:8px 0 -4px;font-weight:700}
+.audnote.cmp{color:#4a3a5c}

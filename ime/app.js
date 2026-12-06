@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var VERSION = "2026.12.06-4";
+  var VERSION = "2026.12.06-5";
   var $ = function (id) { return document.getElementById(id); };
   var LS = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
              set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -227,8 +227,13 @@
     if (s.en) h += '<div class="en">' + esc(s.en) + "</div>";
     h += '<div class="audrow">' + audBtn(s.spokenPath, "锡伯语口语", false, "播放这句的锡伯语口语录音");
     if (s.writtenPath) h += audBtn(s.writtenPath, "书面读法", true, "播放这句的锡伯语书面读法录音");
-    return h + "</div></div>";
+    h += "</div>";
+    var tb = ttsBtn(sibeMoll(s.written), "s", false, "机器合成朗读这句的书面罗马字（非母语，和孟荣路的录音对比）");
+    if (tb) h += '<div class="audrow trow">' + tb + '</div><p class="audnote cmp">蓝色＝孟荣路读的<b>锡伯语口语</b>（真人录音）；紫色＝按<b>书面罗马字</b>机器合成（非母语），可以对比口语和书面读法的差别。</p>';
+    return h + "</div>";
   }
+  /* Mini Buleku 的书面罗马字：x＝š、v＝ū，换成穆麟德转写再合成 */
+  function sibeMoll(t) { return String(t).toLowerCase().replace(/x/g, "š").replace(/v/g, "ū"); }
   function sibeSection(w) {
     if (!MAudio.loaded()) return "";
     var ix = MAudio.linked(w); if (!ix.length) return "";
@@ -385,6 +390,13 @@
     }
     return mark(rom, pos, len);
   }
+  /* 句型详解：要点 + 分节讲解（前两节展开）+ 总论（收起） */
+  function guideHTML(gd) {
+    var h = '<div class="vg"><div class="vglead"><span class="tag gd">句型详解</span> ' + gd.lead + "</div>";
+    gd.secs.forEach(function (s, i) { h += '<details class="vgs"' + (i < 2 ? " open" : "") + "><summary>" + esc(s[0]) + '</summary><div class="vgb">' + s[1] + "</div></details>"; });
+    if (gd.topic) h += '<details class="vgs vgt"><summary>📘 ' + esc(gd.topic.title) + '</summary><div class="vgb">' + gd.topic.secs.map(function (s) { return "<h4>" + esc(s[0]) + "</h4><p>" + s[1] + "</p>"; }).join("") + "</div></details>";
+    return h + "</div>";
+  }
   function vDetail(lemma, row) {
     var f = MVerbs.BYID[row.id], p = MVerbs.profile(lemma), surfs = [row.main].concat(row.alts);
     var ex = MExamples.verbLoaded() ? MExamples.verb(lemma, row.id, lemma) : null;
@@ -392,6 +404,8 @@
     h += '<div class="fsx"><b>构成</b> ' + esc(f.sx) + "</div>";
     h += '<div class="fja"><b>日语对应</b> ' + esc(f.ja) + "</div>";
     h += '<div class="fdesc">' + esc(f.d) + "</div>";
+    var gd = MExamples.verbLoaded() ? MExamples.guide(row.id, lemma) : null;
+    if (gd) h += guideHTML(gd);
     if (row.alts.length) h += '<div class="falts">' + (row.unsure ? "<b>可能的另一写法</b>（未证实，请对照词典）：" : "<b>另一写法</b>（语料或书中拼法）：") + row.alts.map(function (a) { return '<button class="chip" data-a="ins" data-t="' + esc(a) + '">' + esc(a) + "</button>"; }).join("") + "</div>";
     if (row.unsure) h += '<div class="fwarn">「' + esc(row.main) + "」是按元音和谐规则生成的；这个动词的完成形在语料和维基词典里都没找到，-ha/-he、-ka/-ke 到底用哪个要查词典。</div>";
     if (!ex) { h += '<p class="exempty">' + (MExamples.verbLoaded() ? "" : "正在加载例句…") + "</p>"; return h + "</div>"; }
@@ -403,10 +417,24 @@
       h += '<div class="exsec">同形·其他动词的书中原句 <span class="tag bk">真实语料</span></div>';
       h += ex.other.map(function (e) { return vExHTML(e, "b", []); }).join("");
     }
+    if (gd && gd.real.length) {
+      h += '<div class="exsec">更多书中原句 <span class="tag bk">真实语料</span></div>';
+      h += gd.real.map(function (e) { return vExHTML(e, "b", []); }).join("");
+    }
     var cs = ex.custom.length ? ex.custom : ex.model.slice(0, 1);
+    if (gd) cs = cs.concat(gd.cons.filter(function (c) { return !cs.some(function (x) { return x.rom === c.rom; }); }));
     if (cs.length) {
       h += '<div class="exsec">自拟示范句 <span class="tag zn">自拟·待核</span></div>';
-      h += cs.map(function (e) { var ss = ex.custom.length ? surfs : MVerbs.surfaces(e.v, row.id); return vExHTML(e, "m", ss); }).join("");
+      if (gd) h += '<p class="exnote">这些是我们按教科书句型自己写的句子，不是文献原句，没有母语者审校。</p>';
+      h += cs.map(function (e) { var ss = e.v ? MVerbs.surfaces(e.v, row.id) : surfs; return vExHTML(e, "m", ss); }).join("");
+    }
+    if (gd && gd.sb.length) {
+      if (MAudio.loaded()) {
+        h += '<div class="exsec sb">锡伯语口语对照 <span class="tag sb">锡伯语 · 非满语</span></div>';
+        h += '<p class="exnote">下面是 Mini Buleku 里用到这个句型的<b>锡伯语</b>句子：<b>蓝色</b>按钮是锡伯语发音人<b>孟荣路</b>的真人录音（锡伯语口语，不是书面满语的读法），<b>紫色</b>按钮是按书面罗马字机器合成的读法（非母语）。书面罗马字是原表记（x＝š、v＝ū）。</p>';
+        h += gd.sb.map(function (x) { return '<div class="sbwrap"><p class="sbnote">' + esc(x[1]) + "</p>" + sibeItem(x[0], "") + "</div>"; }).join("");
+        h += '<p class="audnote">录音：' + AUD_LICENSE + '；原样播放，未剪辑、未拼接。</p>';
+      } else h += '<p class="exempty" data-sbwait="1">正在加载锡伯语录音索引…</p>';
     }
     return h + "</div>";
   }
@@ -465,6 +493,7 @@
     var det = fr.querySelector(".fdet"); if (det.dataset.done && !force) return;
     var row = MVerbs.conjugate(vlemma).filter(function (r) { return r.id === fr.dataset.id; })[0];
     det.innerHTML = vDetail(vlemma, row); det.dataset.done = MExamples.verbLoaded() ? "1" : "";
+    if (det.querySelector("[data-sbwait]")) { det.dataset.done = ""; MAudio.ready().then(function () { if (fr.classList.contains("open")) fillRow(fr, true); }, function () { var w = det.querySelector("[data-sbwait]"); if (w) w.textContent = "锡伯语录音索引没下载到（联网后再打开）。"; }); }
     if (!MExamples.verbLoaded()) MExamples.verbReady().then(function () { if (fr.classList.contains("open")) fillRow(fr, true); }, function () { det.querySelector(".exempty") && (det.querySelector(".exempty").textContent = "例句还没下载。联网打开一次后，以后离线也能看。"); });
   }
   function toggleRow(fr, open) {
