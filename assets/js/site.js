@@ -44,7 +44,7 @@
     }).join("");
     h.innerHTML =
       '<div class="hdr-inner">' +
-      '<a class="brand" href="index.html"><img src="assets/img/ilha.jpg" alt="" class="brand-av">' +
+      '<a class="brand" href="index.html"><img src="assets/icons/apple-touch-icon.png" alt="" class="brand-av">' +
       '<span class="brand-txt"><span class="brand-name" data-i18n="site_short"></span>' +
       '<span class="mnc brand-mnc" lang="mnc">' + Manchu.toManchu("manju gisun") + "</span></span></a>" +
       '<button class="menu-btn" aria-expanded="false" aria-controls="mainnav"><span></span><span></span><span></span><b class="sr" data-i18n="nav_menu"></b></button>' +
