@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var VERSION = "2026.12.06-12";
+  var VERSION = "2026.12.06-13";
   var $ = function (id) { return document.getElementById(id); };
   var LS = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
              set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -43,6 +43,7 @@
     if (isNext) t += '<span class="tag next">联想</span>';
     if (it.flag) t += '<span class="tag dh">待核</span>';
     if (it.ref && it.ref.indexOf("Mini Buleku（锡伯语）#") === 0) t += '<span class="tag sb">锡伯语</span>';
+    if (it.ref && it.ref.indexOf("Harlez 1884") === 0) t += '<span class="tag tr">转译·待核</span>';
     if (it.src === "w") t += '<span class="tag wk">维基</span>';
     if (it.src === "c") t += '<span class="tag cp">语料</span>';
     return t;
@@ -78,6 +79,7 @@
         if (it.zh) g.push("汉：" + esc(it.zh) + (it.zhSrc === "w" ? '<span class="tag wk">维基</span>' : ""));
         if (it.ja) g.push("日：" + esc(it.ja));
         if (it.en) g.push("英：" + esc(it.en) + (it.eu ? '<span class="tag eu">英文未核对</span>' : "") + (it.enSrc === "w" ? '<span class="tag wk">维基</span>' : ""));
+        if (it.fr) g.push("法：" + esc(it.fr));
         if (!g.length && it.src === "c" && vi && !vi.self) g.push(esc(gloss(it)));
       }
       var src = it.form ? "点一下：把刚打的词换成这个形式" : it.src === "p" ? "主词典 " + esc(it.ref || "") : it.src === "w" ? "维基词典（CC BY-SA 4.0）" : "语料词：在你的转写文本里出现 " + it.freq + " 次，词典未收";
@@ -274,7 +276,7 @@
     if (!it) return;
     sheetItem = it;
     $("shWord").innerHTML = esc(it.w) + tags(it, false);
-    $("shGloss").textContent = [it.zh, opts.ja && it.ja, it.en && (it.en + (it.eu ? "（英文未核对）" : ""))].filter(Boolean).join(" · ") || "（无释义）";
+    $("shGloss").textContent = [it.zh, opts.ja && it.ja, it.en && (it.en + (it.eu ? "（英文未核对）" : "")), it.fr && ("法：" + it.fr)].filter(Boolean).join(" · ") || "（无释义）";
     $("shBody").innerHTML = '<p class="exempty">正在加载例句…</p>';
     $("sheetbg").hidden = false; $("sheet").hidden = false; document.body.style.overflow = "hidden";
     var cur = it;
@@ -589,7 +591,8 @@
     "<p><b>怎么生成的：</b>把词典形去掉 -mbi 得到词干，再按满语的元音和谐规则接后缀：完成形 -ha/-he/-ho（少数动词是 -ka/-ke/-ko），未完成形 -ra/-re/-ro，顺接 -fi，并列 -me，条件 -ci，让步 -cibe，否定 -rakū/-hakū，疑问 -o，愿望 -ki，祈愿 -kini，委婉 -cina，使动 -bu- 等共 38 种。ji→jidere、o→ojoro、bi→bisire、je→jetere 这几个不规则词单独处理。</p>" +
     "<p><b>怎样核对：</b>完成形、未完成形的词尾以<b>语料里出现的写法</b>为准（<span id='vfCount'>…</span>），其次是维基词典的变位类别；两边都没有的才用规则推定，面板里会标「规则推定」并给出可能的另一写法，请对照词典。每个变形的例句分三层：<b>本词书中原句</b>（真实语料）→ <b>同形·其他动词的书中原句</b>（真实语料）→ <b>自拟示范句（待核）</b>。</p>" +
     "<p><b>打字时：</b>打完动词（如 jurambi）按空格，候选栏先列出它的变形，点一下就把刚才那个词换成这个形式；打了变形（如 juraka）时，输入框下面会提示它是哪个动词的什么形式。疑问助词书里有 -o 和 -u 两种写法（jurakao／jurakau），两种都能识别。设置里可关闭「动词后先显示变形」。</p>" +
-    "<h3>补充的名词（2026.12.06-12）</h3><p>从 <b>Mini Buleku 锡伯语词典</b>补了 454 个本词典原来没有的名词（家居、饮食、身体、亲属、地点、交通、学校、工作、医疗和现代新词，例如 bodotun 计算机、daifuran 医院、deyetun 飞机、bithei kuren 图书馆、šunggitun 机器）。这些是<b>锡伯语</b>词汇，候选里标「锡伯语」，出处写着 Mini Buleku 条目号；有的是锡伯语的现代新词，清代满文文献里不一定有。另外 247 个维基词典只有英文释义的词，借用了 Mini Buleku 同一词的汉语释义（英文释义对得上才借），这样可以从汉语查到。没有自己编词。</p>" +
+    "<h3>补充的词（2026.12.06-13，Harlez 1884）</h3><p>从 <b>Harlez《满语手册》（Manuel de la langue mandchoue，Paris 1884，公有领域）</b>的词汇表补了 " + self.DICT_PRIMARY.filter(function (r) { return (r[7] || '').indexOf('Harlez 1884') === 0; }).length + " 个本词典原来没有的词。每个拼写都对照了扫描页（Harlez 的 s'、ô 已按穆麟德转写改为 š、ū），出处注明「Harlez 1884 p.页码」。<b>汉语和日语释义是我们从 Harlez 的法语释义转译的，没有懂满语的人审校</b>，所以带橙色「转译·待核」标记；词条里「法：」一行是 Harlez 的法语原文，请以它为准。</p>" +
+    "<h3>补充的名词（2026.12.06-13）</h3><p>从 <b>Mini Buleku 锡伯语词典</b>补了 454 个本词典原来没有的名词（家居、饮食、身体、亲属、地点、交通、学校、工作、医疗和现代新词，例如 bodotun 计算机、daifuran 医院、deyetun 飞机、bithei kuren 图书馆、šunggitun 机器）。这些是<b>锡伯语</b>词汇，候选里标「锡伯语」，出处写着 Mini Buleku 条目号；有的是锡伯语的现代新词，清代满文文献里不一定有。另外 247 个维基词典只有英文释义的词，借用了 Mini Buleku 同一词的汉语释义（英文释义对得上才借），这样可以从汉语查到。没有自己编词。</p>" +
     "<h3>锡伯语录音（Mini Buleku）</h3>" +
     "<p><b>录音来自</b> <a href='https://minibuleku.github.io/' target='_blank' rel='noopener'>Mini Buleku（minibuleku.github.io）</a>，项目源码与音频 <a href='https://github.com/MiniBuleku/minibuleku.github.io' target='_blank' rel='noopener'>github.com/MiniBuleku/minibuleku.github.io</a>。<b>发音人</b>：孟荣路（沈阳满锡文化中心）；开发：柯雅各（Jacob Aaron Kodner，加州大学尔湾分校）；编辑：苏伟伦（So Wai Lun, Tony）。<b>许可：</b><a href='https://creativecommons.org/licenses/by-nc-nd/4.0/deed.zh-hans' target='_blank' rel='noopener'>CC BY-NC-ND 4.0</a>（署名、非商业、禁止改作）。</p>" +
     "<p><b>怎么用的：</b>录音文件<b>不存放在本站</b>，点播放时才从 minibuleku.github.io 下载原文件，存在你这台设备的浏览器缓存里，之后离线也能听。<b>不剪辑、不拼接、不降噪、不改速</b>，原样播放；本站只做了「词→录音」的对应表和原样转写。本站非商业、免费。</p>" +

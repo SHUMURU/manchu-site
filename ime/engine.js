@@ -31,7 +31,7 @@
       self.byWord[it.w] = it; self.items.push(it);
     }
     (opts.primary || []).forEach(function (r) {
-      add({ w: r[0], zh: r[1], ja: r[2], en: r[3], eu: !!r[4], flag: r[5], freq: r[6] || 0, ref: r[7], src: "p" });
+      add({ w: r[0], zh: r[1], ja: r[2], en: r[3], eu: !!r[4], flag: r[5], freq: r[6] || 0, ref: r[7], fr: r[8] || "", src: "p" });
     });
     (opts.wikt || []).forEach(function (r) { add({ w: r[0], zh: r[1], ja: "", en: r[2], freq: r[3] || 0, src: "w" }); });
     (opts.corpus || []).forEach(function (r) { add({ w: r[0], zh: "", ja: "", en: "", freq: r[1] || 0, src: "c" }); });

@@ -146,6 +146,7 @@ a{color:var(--acc)}
 .audnote a,.exnote a{color:#16405a}
 .exsec.sb{border-left:4px solid #3f7391;padding-left:8px}
 .tag.sb{background:#dcecf5;color:#16405a;font-size:.72em;padding:0 6px;border-radius:4px}
+.tag.tr{background:#fde8d6;color:#8a4a00;font-size:.72em;padding:0 6px;border-radius:4px}
 .sbex .sp{font-size:.9em;color:#16405a;word-break:break-word}
 .sbex .lat{font-size:1.02em;font-weight:600;line-height:1.5;margin-top:3px;word-break:break-word}
 .sbex .lat mark{background:#ffe08a;border-radius:4px;padding:0 2px}
