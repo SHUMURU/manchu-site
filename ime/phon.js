@@ -1,6 +1,6 @@
 /* 满语发音栏（主页，点开才生成）：元音·辅音·十二字头 + 发音部位图 + u/ū + 各家说法。
  * 规则：不拿汉语拼音或日语假名比；每个音给 穆麟德转写、满文、IPA、发音器官描写；音频是辅助。
- * 紫色＝机器合成（满语专用音位映射 + 英语男声 en_US-hfc_male-medium，非母语）。本栏不放锡伯语录音（2026.12.06-16 起）。 */
+ * 紫色＝机器合成（满语专用音位映射 + 波兰语男声 pl_PL-mc_speech-medium，CC0，非母语）。本栏不放锡伯语录音（2026.12.06-16 起）；r 为齿龈颤音（-17 起）。 */
 (function (g) {
   "use strict";
   var Z = "\u200d";
@@ -36,7 +36,7 @@
       ["n", "n", "齿龈鼻音：舌尖抵上齿龈，软腭下垂，气流从鼻腔出；i 前读成舌面前鼻音 [ɲ]（Möllendorff、Harlez、Adam 都提到）。", ["na", "ne", "ni"]],
       ["l", "l", "齿龈边音：舌尖抵上齿龈，气流从舌头两侧流出，声带振动。", ["la", "le", "li"]],
       ["s", "s", "齿龈清擦音：舌尖或舌叶靠近上齿龈，气流从窄缝挤出；i 前向舌面方向偏移，读 [ɕ]（Möllendorff、Gabelentz 提到 s 在 i 前变音）。", ["sa", "se", "si"]],
-      ["r", "r ~ ɹ", "齿龈颤音或近音：舌尖抬向齿龈。传统描写是舌尖颤动（Wylie 书中说「舌的颤动」）；本栏合成音按你的要求读英语式近音 [ɹ]（舌尖微卷、不接触，不颤动）。不出现在词首。", ["ra", "re", "ri", "ro", "ru"]]] },
+      ["r", "r", "齿龈颤音：舌尖抬向上齿龈，气流冲过使舌尖快速颤动（传统描写：Wylie 书中说「舌的颤动」），约 25–35 次／秒，一次发音里有几下轻拍。不出现在词首。", ["ra", "re", "ri", "ro", "ru"]]] },
     pal: { t: "后齿龈／舌面音（j c š y）", d: "pal", c: [
       ["j", "tʃ", "后齿龈不送气清塞擦音：舌叶抵齿龈后部，先堵后擦，不带气流；i 前舌面更前，约 [tɕ]。", ["ja", "je", "ji"]],
       ["c", "tʃʰ", "后齿龈送气清塞擦音：同 j，但擦音段带明显气流；i 前约 [tɕʰ]。", ["ca", "ce", "ci"]],
@@ -163,7 +163,7 @@
     var h = '<h3 class="ph3">u 与 ū：两个后圆唇元音的区别</h3><p class="pd">' + UU.mine + "</p>";
     h += '<div class="pgrid2"><div><div class="pcap">u（高后圆唇）</div>' + g.MPhonSvg.D.u() + '</div><div><div class="pcap">ū（更后、更开）</div>' + g.MPhonSvg.D.uu() + "</div></div>" + '<div class="pcap">叠加：蓝虚线 u，红实线 ū</div>' + g.MPhonSvg.D.uuover();
     h += '<p class="pd">在上面的元音图里：u 在右上角（最高最后），ū 在它的下方一点（更开），再往下是 o [ɔ]，最下是 a。</p>';
-    h += '<div class="pcard"><div class="pch"><b class="pk">听：音节对比</b></div><div class="audrow pchips">' + ["ku", "kū", "gu", "gū", "hu", "hū"].map(function (s) { return chip(s); }).join("") + '</div><p class="audnote">合成音：u 读 [u]、ū 读 [ʊ]（更靠后、更开），两者的共振峰实测可分（u 的 F2 约 1360 Hz，ū 约 1100 Hz）；仍然是机器合成，以 IPA 和图为准。</p></div>';
+    h += '<div class="pcard"><div class="pch"><b class="pk">听：音节对比</b></div><div class="audrow pchips">' + ["ku", "kū", "gu", "gū", "hu", "hū"].map(function (s) { return chip(s); }).join("") + '</div><p class="audnote">合成音：u 读 [u]、ū 读 [ʊ]（更靠后、更开）。实测第一共振峰：u 约 400 Hz，ū 约 630 Hz，可分；但 ū 与 o（约 680 Hz）在这个声库里比较接近。仍然是机器合成，以 IPA 和图为准。</p></div>';
     h += '<div class="pcard"><div class="pch"><b class="pk">各家怎么说（页码）</b></div><ul class="pul">';
     ANALYSIS[0][1].forEach(function (r) { h += "<li><b>" + esc(r[0]) + "</b>：" + esc(r[1]) + "</li>"; });
     h += '</ul><p class="audnote">以上均为转译（法、英、俄原文 → 中文）·待核。</p></div>';
@@ -188,7 +188,7 @@
     h += '<div class="pcap">软腭（velar）：ke ki ku / ge gi gu / he hi hu</div>' + g.MPhonSvg.D.vel();
     h += '<div class="pcap">小舌（uvular）：ka ko kū / ga go gū / ha ho hū——舌根更靠后，抵向喉咙深处的小舌</div>' + g.MPhonSvg.D.uvu();
     h += '<div class="pcap">对比（蓝虚线＝软腭，红实线＝小舌）</div>' + g.MPhonSvg.D.contrast();
-    h += '<div class="pcard"><div class="pch"><b class="pk">听：软腭 vs 小舌</b></div><div class="audrow pchips">' + ["ke", "ka", "ge", "ga", "he", "ha"].map(function (s) { return chip(s); }).join("") + '</div><p class="audnote">合成音：ka ga ha 用 [q ɢ χ]，ke ge he 用 [k ɡ x]。这个声库对小舌音只能部分体现（q、ɢ 比 k、ɡ 的谱重心低；χ 与 x 几乎分不开），所以听感上主要靠后面的元音；以示意图和 IPA 为准。</p></div>';
+    h += '<div class="pcard"><div class="pch"><b class="pk">听：软腭 vs 小舌</b></div><div class="audrow pchips">' + ["ke", "ka", "ge", "ga", "he", "ha"].map(function (s) { return chip(s); }).join("") + '</div><p class="audnote">合成音没有单独合成小舌音：ka ga ha 与 ke ge he 用同一套辅音（k 送气 [kʰ]、g 不送气清音 [k]、h [x]），差别只来自后面的元音（a 与 e）；软腭／小舌的区别请看示意图和 IPA。</p></div>';
     KGH.forEach(function (c) { h += card(c[0], c[1], c[2], [c[0] + "e", c[0] + "a"]); });
     h += '<h4 class="ph4">特殊字母与 ng</h4>' + g.MPhonSvg.D.nasal() + '<div class="pcap">ng [ŋ]：舌根抵软腭、软腭下垂，气流从鼻腔出</div>';
     h += card("ng", "ŋ", "舌根鼻音：舌面后部抵软腭，软腭下垂，气流从鼻腔出，声带振动；只在词中、词尾（词首没有）。", ["ang", "ong", "ung"], "ng");
@@ -219,7 +219,7 @@
     return h;
   }
   function voiceNote() {
-    return '<div class="pcard pnote"><p class="pd"><b>怎么读这一栏</b>　<span class="pdot t"></span>紫色按钮＝<b>机器合成</b>（非母语）。本栏只放合成音，不放锡伯语录音。</p><p class="pd">合成音用「满语专用映射」：把音位直接交给 Piper，声库是英语男声 <b>en_US-hfc_male-medium</b>（<a href="https://ast-astrec.nict.go.jp/en/release/hi-fi-captain/" target="_blank" rel="noopener">NICT Hi-Fi-Captain</a>，CC BY-NC-SA 4.0）。选它是因为实测：r 有英语式的 [ɹ]（F3 明显下降）、i 是清晰的紧元音 [i]、u [u] 与 ū [ʊ] 能分开、单个元音清楚响亮。映射：a [ɑ]、e [ə]、i [i]、o [ɔ]、u [u]、ū [ʊ]，r [ɹ]；k g h 在 a o ū 前用小舌音符号 [q ɢ χ]（这个声库只能部分体现）；词重音放在最后一个音节。这是「声库能发出的最近似音」，不能代替母语者。每个音节、每个例词都有紫色按钮。</p><div class="audrow"><button class="abtn" id="phOff">离线保存本栏的全部音频</button></div><p class="audnote" id="phOffMsg"></p></div>';
+    return '<div class="pcard pnote"><p class="pd"><b>怎么读这一栏</b>　<span class="pdot t"></span>紫色按钮＝<b>机器合成</b>（非母语）。本栏只放合成音，不放锡伯语录音。</p><p class="pd">合成音用「满语专用映射」：把音位直接交给 Piper，声库是波兰语男声 <b>pl_PL-mc_speech-medium</b>（<a href="https://huggingface.co/rhasspy/piper-voices/tree/main/pl/pl_PL/mc_speech/medium" target="_blank" rel="noopener">rhasspy/piper-voices</a>，CC0 公共领域）。选它是因为实测：它能发出真正的<b>齿龈颤音 [r]</b>（一条里约 3–6 次脉冲，我们对含 r 的条目多合成几遍、挑颤音最清楚的一遍）、i 是紧元音 [i]、a e i o u ū 六个元音互相可分。映射：a [ɑ]、e [e]、i [i]、o [ɔ]、u [u]、ū [ʊ]，r [r]（颤音）；k t p c 读送气音，g d b j 读不送气清音，h 读 [x]；词重音放在最后一个音节。已知不足：软腭／小舌的区别没有单独合成；e 只能读成 [e]（这个声库的 [ə] 与 [ɑ] 太接近）；ū 与 o 较接近。这是「声库能发出的最近似音」，不能代替母语者。每个音节、每个例词都有紫色按钮。</p><div class="audrow"><button class="abtn" id="phOff">离线保存本栏的全部音频</button></div><p class="audnote" id="phOffMsg"></p></div>';
   }
   function build(box) {
     var h = voiceNote() + vowelSection() + uuSection() + consonantSection() + headSection() + analysisSection();
