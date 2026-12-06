@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var VERSION = "2026.12.06-3";
+  var VERSION = "2026.12.06-4";
   var $ = function (id) { return document.getElementById(id); };
   var LS = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
              set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -556,7 +556,7 @@
     "<p><b>声音来源：</b><a href='https://github.com/rhasspy/piper' target='_blank' rel='noopener'>Piper</a> 开源语音合成的土耳其语声音 <b>tr_TR-dfki-medium</b>（语音数据 DFKI，Deutsches Forschungszentrum für Künstliche Intelligenz；<a href='https://huggingface.co/rhasspy/piper-voices/tree/main/tr/tr_TR/dfki/medium' target='_blank' rel='noopener'>模型页</a>），许可 <a href='https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans' target='_blank' rel='noopener'>CC BY-NC-SA 4.0</a>（署名、非商业、相同方式共享）。本站非商业、免费；合成出来的音频同样按 CC BY-NC-SA 4.0 提供，不得商用。</p>" +
     "<p><b>怎么读的：</b>满语转写先按规则改写成土耳其语拼写，再让土耳其语声音去读：<b>j→c</b>（jurambi 读如 curambi）、<b>c→ç</b>、<b>š→ş</b>、<b>ž→j</b>、<b>w→v</b>、<b>ū→u</b>、<b>ii→i</b>、<b>oo→o</b>、<b>ioi→ü</b>，其余字母照读；撇号和连字符去掉，大小写不分。土耳其语里没有的音（如 x、q）和满语的重音、音长都读不准，所以听起来「接近」但不地道，仅供参考。</p>" +
     "<p><b>音频怎么放的：</b>事先合成好，放在本站的 tts/ 文件夹里（小 mp3，单声道）。不预先下载：点一下才取那一条，存在你这台设备的浏览器缓存里，以后离线也能听。含有不认识的符号的词条不放按钮。</p>" +
-    "<p><b>例句念两遍：</b>例句的按钮点一下会先念一遍整句（和以前一样），停一下（约 0.8 秒），再逐词念第二遍，词与词之间停约半秒；第二遍用的是每个词各自的合成音频（词的读法和词卡上的按钮相同），所以不是把整句切开。再点一次按钮就停止。单个词、变形只念一遍。</p>" +
+    "<p><b>例句念两遍：</b>例句的按钮点一下会先念一遍整句（和以前一样），停一下（约 0.8 秒），再逐词念第二遍，词与词之间稍停一下（约 0.3 秒）；第二遍用的是每个词各自的合成音频（词的读法和词卡上的按钮相同），所以不是把整句切开。再点一次按钮就停止。单个词、变形只念一遍。</p>" +
     "<h3>满文字体与转换</h3>" +
     "<p>字体 Noto Sans Mongolian（SIL Open Font License 1.1，<a href='fonts/OFL.txt'>许可全文</a>）。转写→满文映射与本站「满文输入」页、教程 mnc.py 相同，已用维基词典 2,237 个满文字头核对，99.4% 一致（剩下的是外来音 jy 等写法差异）。</p>" +
     "<h3>隐私</h3><p>不上传你打的任何内容；打的字和学习记录只存在这台设备的浏览器里。点「机器合成」按钮时，会向本站请求那一条小 mp3（文件名是哈希，不含你打的字）；点锡伯语录音按钮时，才会向 minibuleku.github.io 请求那一条录音（请求里没有你打的字）。</p>";

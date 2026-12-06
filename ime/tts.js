@@ -44,9 +44,9 @@
   /* 返回相对路径；读不了（含不认识的字符）返回 "" */
   T.path = function (text, kind) { var m = mapped(text, kind); if (!m) return ""; var k = key(m); return "tts/" + k.slice(0, 2) + "/" + k + ".mp3"; };
   T.ok = function (text, kind) { return !!mapped(text, kind); };
-  /* 例句（kind "s"，两个词以上）：第一遍＝原来的整句音频；停 0.8 秒；第二遍＝逐词，词与词之间停 0.4 秒（每个词的音频自带头尾约 0.05 秒，合起来约 0.5 秒）。
+  /* 例句（kind "s"，两个词以上）：第一遍＝原来的整句音频；停 0.8 秒；第二遍＝逐词，词与词之间停 0.2 秒（每个词的音频自带头尾约 0.05 秒，合起来约 0.3 秒）。
    * 单个词、词条里的多词短语：只播一遍。 */
-  var GAP_PASS = 800, GAP_WORD = 400, PUNCT = ",.?!;:";
+  var GAP_PASS = 800, GAP_WORD = 200, PUNCT = ",.?!;:";
   function tokens(m) {
     var out = [], ws = m.split(" "), i, j, t, c;
     for (i = 0; i < ws.length; i++) { t = ""; for (j = 0; j < ws[i].length; j++) { c = ws[i].charAt(j); if (PUNCT.indexOf(c) < 0) t += c; } if (t) out.push(t); }
