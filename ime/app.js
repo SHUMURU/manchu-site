@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var VERSION = "2026.12.06-10";
+  var VERSION = "2026.12.06-11";
   var $ = function (id) { return document.getElementById(id); };
   var LS = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
              set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -674,5 +674,5 @@
   });
   var sd = navigator.connection && navigator.connection.saveData;
   if (!sd && "serviceWorker" in navigator) setTimeout(function () { MExamples.prefetch(); MAudio.ready().catch(function () {}); }, 3500);
-  window.__mime = { E: E, refresh: refresh, pick: pick, exampleTarget: exampleTarget, VERSION: VERSION, openVerb: openVerb, verbInfo: verbInfo };
+  window.__mime = { E: E, refresh: refresh, pick: pick, exampleTarget: exampleTarget, VERSION: VERSION, openVerb: openVerb, verbInfo: verbInfo, openDetail: openDetail };
 })();

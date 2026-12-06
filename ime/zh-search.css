@@ -1,0 +1,24 @@
+/* 查词（汉→满 / 满→汉）面板 */
+.zhq{background:var(--card);border:2px solid var(--acc);border-radius:14px;padding:8px 10px 10px;margin-bottom:12px}
+.zhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.zttl{font-weight:700;font-size:1.05em}.zsub{font-weight:400;font-size:.7em;color:var(--mute)}
+.zmode{min-height:44px;padding:4px 12px;background:var(--acc);color:#fff;white-space:nowrap}
+#zhIn{width:100%;font:inherit;font-size:1.1em;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:#fffdf9;color:var(--ink);min-height:50px;-webkit-appearance:none;appearance:none}
+#zhIn:focus{outline:none;border-color:var(--acc)}
+.zres{margin-top:6px;max-height:62vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.zhint,.zcount{font-size:.78em;color:var(--mute);margin:6px 2px}
+.zrow{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;border:none;border-bottom:1px solid var(--line);background:none;font:inherit;color:var(--ink);padding:8px 4px;min-height:60px}
+.zrow:active{background:var(--acc2)}
+.zl{flex:1;min-width:0;display:flex;flex-direction:column}
+.zw{font-weight:700;font-size:1.1em;line-height:1.25;overflow-wrap:anywhere}
+.zg{font-size:.85em;color:#333;line-height:1.35;overflow-wrap:anywhere}
+.zg mark{background:#ffe9a8;color:inherit;border-radius:3px;padding:0 1px}
+.zj{color:var(--mute)}
+.zm{font-family:"Noto Sans Mongolian",sans-serif;writing-mode:vertical-lr;-webkit-writing-mode:vertical-lr;font-size:20px;line-height:1.4;max-height:104px;overflow:hidden;flex:0 0 auto;padding:0 4px;color:#222;white-space:nowrap}
+.zt{font-size:.6em;font-weight:400;padding:0 5px;border-radius:4px;margin-left:6px;vertical-align:middle;white-space:nowrap}
+.zt.t0{background:#d9ead0;color:#1f5a2a}.zt.t1{background:#e4eefb;color:#2456a0}.zt.t2{background:#eee;color:#555}
+.zrow .tag{font-size:.6em;padding:0 4px;border-radius:4px;margin-left:4px;vertical-align:middle;font-weight:400}
+.zmore{width:100%;margin-top:8px}
+.zline{background:var(--acc2);border-radius:10px;padding:8px 10px;font-size:.9em;margin:6px 0}
+.zwarn{display:block;font-size:.72em;color:var(--mute);font-weight:400}
+.zseg{font-weight:700;margin-top:8px;font-size:.95em}
