@@ -44,9 +44,9 @@
   /* 语气：n 平叙（原来的文件，不变）；其他语气是另外合成的一条（语速、音高、亮度、响度不同），文件名里多带语气代码 */
   var EMO = { n: "平叙", h: "高兴", u: "惊讶", q: "疑问", d: "失望", s: "难过", a: "生气" };
   function key(m, emo) { return cyrb64(VOICE_ID + "|" + (emo && emo !== "n" && EMO[emo] ? emo + "|" : "") + m); }
-  /* kind 'y'：发音栏的音节和例词。满语专用音位映射 + 哈萨克语声库 kk_KZ-issai-high（说话人 1，ISSAI，CC BY 4.0）；
-   * 文本必须在 data/phon.js 的 clips 清单里；文件名＝cyrb64("kk-issai-s1-v1|y|" + 文本)，与 tools/phon_render.py 的 ykey() 一致。 */
-  var VOICE_Y = "kk-issai-s1-v1", ySet = null;
+  /* kind 'y'：发音栏的音节和例词。满语专用音位映射 + 英语男声 en_US-hfc_male-medium（NICT Hi-Fi-Captain，CC BY-NC-SA 4.0；2026.12.06-16 起，之前是哈萨克语声库）；
+   * 文本必须在 data/phon.js 的 clips 清单里；文件名＝cyrb64("hfc-male-v1|y|" + 文本)，与 tools/phon_render.py 的 ykey() 一致。 */
+  var VOICE_Y = "hfc-male-v1", ySet = null;
   function clipY(text) {
     var t = String(text).normalize("NFC").trim();
     if (!ySet && g.PHON && g.PHON.clips) { ySet = {}; g.PHON.clips.forEach(function (c) { ySet[c] = 1; }); }
