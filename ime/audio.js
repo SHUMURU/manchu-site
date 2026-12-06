@@ -8,11 +8,15 @@
  * 2026.12.06-9 起整体加大约 3 dB：合成音 0.4（−8 dB）→ 0.56（−5 dB，+2.9 dB）；锡伯语原声 1.0 → 1.26（+2 dB）。
  * 锡伯语 4,274 条原声峰值最高 −1.4 dBFS（99% 低于 −3.2 dBFS），+2 dB 后只有 5 条会超出 0 dBFS（≤0.6 dB），合成音峰值 ≈ −0.5 dBFS × 0.56 不会削波。
  * 加大后：合成音约 −21.6 LUFS，锡伯语约 −23.2 LUFS（合成音稍响，符合“稍微加大合成声音”）。
+ * 2026.12.06-10：用户说蓝色（锡伯语）现在正好，紫色（合成）偏小。合成音全部重新生成（峰值压到 −2 dBFS，文件平均 −18.8 LUFS）。
+ * 各抽 600 条重新测：锡伯语文件 −25.7 LUFS，×1.26 后 −23.7；但合成音低频（<300 Hz）多、1–4 kHz 少，手机外放（400 Hz 以下基本出不来）
+ * 时会比全频段 LUFS 显得小约 2.5 dB。按“手机外放”加权（两级 400 Hz 高通后再测 LUFS）：锡伯语 ×1.26 后 −28.8，合成文件 −26.5，
+ * 所以合成音增益取 0.86（−1.3 dB）→ −27.8，比蓝色高约 1 dB（全频段 −20.1）。峰值 ≤ −0.3 dBFS × 0.86 不会削波，另有 WaveShaper 限幅兜底。
  * iOS Safari 会忽略 <audio>.volume，所以必须走 Web Audio；AudioContext 在用户点击的同一时刻创建/resume。失败则退回 element.volume（桌面可用）。 */
 (function (g) {
   "use strict";
   var CACHE_MB = "mbaudio-v1", loadP = null, a = null, unlocked = false, cur = null, objUrl = null, token = 0, seq = null, gapUrl = null, urls = [];
-  var TTS_GAIN = 0.56, SIBE_GAIN = 1.26, ctx = null, mediaSrc = null, gainNode = null, wa = false;   // 0.56 ＝ −5 dB，1.26 ＝ +2 dB；wa＝Web Audio 已接通
+  var TTS_GAIN = 0.86, SIBE_GAIN = 1.26, ctx = null, mediaSrc = null, gainNode = null, limiter = null, wa = false;   // 0.86 ＝ −1.3 dB，1.26 ＝ +2 dB；wa＝Web Audio 已接通
   var SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
   var Au = { onError: null };
 
@@ -70,11 +74,42 @@
         gainNode = ctx.createGain();
         gainNode.gain.value = 1;
         mediaSrc.connect(gainNode);
-        gainNode.connect(ctx.destination);
+        try { limiter = ctx.createWaveShaper(); limiter.curve = limiterCurve(); limiter.oversample = "none"; gainNode.connect(limiter); limiter.connect(ctx.destination); }
+        catch (e) { limiter = null; gainNode.connect(ctx.destination); }
       }
       wa = true;
     } catch (e) { wa = "no"; }
   }
+  /* 限幅：GainNode 之后接一个 WaveShaper。|x| ≤ 0.84（−1.5 dBFS）原样通过，之上用 tanh 软拐到 0.966（−0.3 dBFS），超出部分封顶，
+   * 所以放大后也不会削波。不像 DynamicsCompressor 那样自动补增益，也没有延迟。 */
+  function limiterCurve() {
+    var N = 4096, c = new Float32Array(N), T = 0.84, M = 0.966, i, x, ax, y;
+    for (i = 0; i < N; i++) {
+      x = i * 2 / (N - 1) - 1; ax = Math.abs(x);
+      y = ax <= T ? ax : T + (M - T) * Math.tanh((ax - T) / (M - T));
+      c[i] = x < 0 ? -y : y;
+    }
+    return c;
+  }
+  Au.limiterCurve = limiterCurve;
+  /* 2026.12.06-10：开头被吞的另一个原因在播放端——AudioContext 还在 resume（iOS 上切到后台/锁屏后会变成 suspended/interrupted）时就 play()，
+   * 最前面的一两百毫秒送进了还没跑起来的音频图。现在：先等 resume 完成，再换 src、等 canplay、把 currentTime 归零，然后才 play()。 */
+  function ctxReady() {
+    if (wa !== true || !ctx || ctx.state === "running" || !ctx.resume) return Promise.resolve();
+    return Promise.race([ctx.resume().catch(function () {}), new Promise(function (r) { setTimeout(r, 600); })]);
+  }
+  function loadThenPlay(x, u) {
+    return new Promise(function (res) {
+      var done = false, to;
+      function go() { if (done) return; done = true; clearTimeout(to); x.removeEventListener("canplay", go); try { x.currentTime = 0; } catch (e) {} res(); }
+      x.addEventListener("canplay", go);
+      to = setTimeout(go, 1500);
+      x.src = u;
+      try { x.load(); } catch (e) {}
+      if (x.readyState >= 3) go();
+    }).then(function () { return x.play(); });
+  }
+  Au._ctxReady = ctxReady;
   function setGain(v) {
     if (wa === true && gainNode) { try { gainNode.gain.value = v; } catch (e) {} if (a) try { a.volume = 1; } catch (e) {} }
     else if (a) { try { a.volume = Math.min(1, v); } catch (e) {} }   // element.volume 不能超过 1
@@ -127,9 +162,13 @@
     getBlob(url, cacheName).then(function (blob) {
       if (my !== token) return;
       setGain(gainOf(cacheName));
-      objUrl = URL.createObjectURL(blob); x.src = objUrl; x.currentTime = 0;
-      var p = x.play();
-      return (p && p.then ? p : Promise.resolve()).then(function () { if (my === token) mark(btn, "play"); });
+      objUrl = URL.createObjectURL(blob);
+      var u = objUrl;
+      return ctxReady().then(function () {
+        if (my !== token) return;
+        var p = loadThenPlay(x, u);
+        return (p && p.then ? p : Promise.resolve()).then(function () { if (my === token) mark(btn, "play"); });
+      });
     }).catch(function () {
       if (my !== token) return;
       // 退路：直接让 <audio> 读远程地址（在线时可用）
@@ -169,7 +208,7 @@
       if (my !== token) return;
       if (!b) { reset(); fail(btn); return; }
       seq = { steps: steps, i: 0, my: my };
-      stepPlay(); mark(btn, "play");
+      ctxReady().then(function () { if (my === token && seq) { stepPlay(); mark(btn, "play"); } });
     });
   };
   Au.play = function (path, btn) { Au.playUrl(Au.url(path), btn, CACHE_MB); };

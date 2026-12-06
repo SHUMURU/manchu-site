@@ -1,10 +1,12 @@
 /* 机器合成朗读（非母语）：Piper 土耳其语声音 tr_TR-dfki-medium（DFKI，CC BY-NC-SA 4.0）按规则读穆麟德转写。
  * 音频是事先合成好的小 mp3，放在本站 tts/<2位>/<16位>.mp3；文件名＝「读音文本」的哈希，所以不需要索引表。
- * 点一下才下载（blob 取回再播，iOS 可靠），存进本机缓存 ttsaudio-v1，之后离线也能听。不预缓存。
+ * 点一下才下载（blob 取回再播，iOS 可靠），存进本机缓存 ttsaudio-v2，之后离线也能听。不预缓存。
+ * 2026.12.06-10 全部重新合成（开头补 200 ms 静音、硬起音加渐强、峰值 ≤ −2 dBFS），文件名不变，所以换缓存名 v2 并删掉旧的 ttsaudio-v1。
  * 规则与哈希必须和 tools/tts_lib.py 完全一致（tests/tts.test.js 逐条核对）。 */
 (function (g) {
   "use strict";
-  var VOICE_ID = "tr-dfki-medium-v1", CACHE = "ttsaudio-v1";
+  var VOICE_ID = "tr-dfki-medium-v1", CACHE = "ttsaudio-v2";
+  if (g.caches && g.caches.delete) g.caches.delete("ttsaudio-v1").catch(function () {});   // 旧版（开头会被吞）的缓存
   var ALLOWED = "abcdefghijklmnopqrstuvwxyzšūž' ,.?!;:-";
   var RULES = [["ng", "ng"], ["ii", "i"], ["oo", "o"], ["ioi", "ü"], ["š", "ş"], ["c", "ç"], ["j", "c"], ["ž", "j"], ["ū", "u"], ["w", "v"], ["y", "y"], ["h", "h"], ["e", "e"], ["o", "o"]];
   function sanitize(text, kind) {
