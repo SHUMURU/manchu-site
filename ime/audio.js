@@ -4,12 +4,15 @@
  * 不拼接、不剪辑、不改动任何录音。索引数据 data/audio.js 懒加载。
  * 响度：对 50 条锡伯语原声和 40 条机器合成 mp3 测了 EBU R128。锡伯语平均 −25.2 LUFS（中位 −25.2，标准差 1.6），
  * 机器合成平均 −16.5 LUFS（中位 −16.7，标准差 2.0），合成音大约高 8.7 dB，峰值几乎顶满（约 −0.5 dBFS）。
- * 为了两边听起来平衡，播放合成音时经过 Web Audio 的 GainNode 降低 8 dB（增益 0.4）；锡伯语原声保持 1.0，文件本身不改。
+ * 为了两边听起来平衡，播放合成音时经过 Web Audio 的 GainNode 调整响度；文件本身不改。
+ * 2026.12.06-9 起整体加大约 3 dB：合成音 0.4（−8 dB）→ 0.56（−5 dB，+2.9 dB）；锡伯语原声 1.0 → 1.26（+2 dB）。
+ * 锡伯语 4,274 条原声峰值最高 −1.4 dBFS（99% 低于 −3.2 dBFS），+2 dB 后只有 5 条会超出 0 dBFS（≤0.6 dB），合成音峰值 ≈ −0.5 dBFS × 0.56 不会削波。
+ * 加大后：合成音约 −21.6 LUFS，锡伯语约 −23.2 LUFS（合成音稍响，符合“稍微加大合成声音”）。
  * iOS Safari 会忽略 <audio>.volume，所以必须走 Web Audio；AudioContext 在用户点击的同一时刻创建/resume。失败则退回 element.volume（桌面可用）。 */
 (function (g) {
   "use strict";
   var CACHE_MB = "mbaudio-v1", loadP = null, a = null, unlocked = false, cur = null, objUrl = null, token = 0, seq = null, gapUrl = null, urls = [];
-  var TTS_GAIN = 0.4, ctx = null, mediaSrc = null, gainNode = null, wa = false;   // 0.4 ＝ −8 dB；wa＝Web Audio 已接通
+  var TTS_GAIN = 0.56, SIBE_GAIN = 1.26, ctx = null, mediaSrc = null, gainNode = null, wa = false;   // 0.56 ＝ −5 dB，1.26 ＝ +2 dB；wa＝Web Audio 已接通
   var SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
   var Au = { onError: null };
 
@@ -74,9 +77,9 @@
   }
   function setGain(v) {
     if (wa === true && gainNode) { try { gainNode.gain.value = v; } catch (e) {} if (a) try { a.volume = 1; } catch (e) {} }
-    else if (a) { try { a.volume = v; } catch (e) {} }
+    else if (a) { try { a.volume = Math.min(1, v); } catch (e) {} }   // element.volume 不能超过 1
   }
-  function gainOf(cacheName) { return cacheName === CACHE_MB ? 1 : TTS_GAIN; }
+  function gainOf(cacheName) { return cacheName === CACHE_MB ? SIBE_GAIN : TTS_GAIN; }
   function mark(btn, st) {
     if (!btn) return;
     btn.dataset.st = st || "";
@@ -97,7 +100,7 @@
   Au.stop = reset;
   Au.state = function () { return a ? { src: a.src, paused: a.paused, t: a.currentTime, dur: a.duration, ended: a.ended, gain: Au.gain(), wa: wa === true } : null; };
   Au.gain = function () { return (wa === true && gainNode) ? gainNode.gain.value : (a ? a.volume : 1); };
-  Au.TTS_GAIN = TTS_GAIN;
+  Au.TTS_GAIN = TTS_GAIN; Au.SIBE_GAIN = SIBE_GAIN;
 
   /* 取 blob：先看本机缓存，再联网；联网成功就缓存一份（点播时缓存） */
   function getBlob(url, cacheName) {

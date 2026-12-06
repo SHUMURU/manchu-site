@@ -183,3 +183,15 @@ a{color:var(--acc)}
 .vgt>summary{color:#28536b}
 .sbnote{font-size:.78em;color:#35566b;margin:8px 0 -4px;font-weight:700}
 .audnote.cmp{color:#4a3a5c}
+
+/* 例句：用法角度 + 语气标签、满文小字（2026.12.06-9） */
+.excount{font-size:.82em;color:#555;margin:8px 0 2px}
+.exn{font-weight:400;font-size:.8em;color:#777}
+.exmeta{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px}
+.exmeta .tag{font-size:.72em;padding:1px 6px;border-radius:4px;font-weight:400;line-height:1.5}
+.tag.ang{background:#e8eef7;color:#24456e}
+.tag.emo{background:#eee;color:#555}
+.tag.emo.e-h{background:#fff0c2;color:#7a5200}.tag.emo.e-u{background:#ffe3f0;color:#8a1f55}.tag.emo.e-q{background:#e3f1ff;color:#1d4f86}
+.tag.emo.e-d{background:#e7e4f3;color:#4a3f7a}.tag.emo.e-s{background:#e2e8ee;color:#36505f}.tag.emo.e-a{background:#fde2e2;color:#a01f1f}
+.ex .mini{--mfs:20px;height:112px;overflow-x:auto;overflow-y:hidden;margin:4px 0;padding:4px 6px;background:#fffdf9;border-radius:8px}
+.ex .mini .mnc{font-size:var(--mfs)}

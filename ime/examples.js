@@ -43,15 +43,23 @@
     },
     loaded: function () { return !!(g.EX_M && g.EX_B_M); },
     /* 书中例句：{rom, zh, ja, src, flag, pos, len} 或 null */
-    book: function (w) {
-      var m = g.EX_B_M && g.EX_B_M[w]; if (!m) return null;
-      var s = g.EX_B_S[m[0]]; return { rom: s[0], zh: s[1], ja: s[2], src: s[3], flag: s[4], pos: m[1], len: m[2] };
+    /* 书中例句（最多 3 句，尽量不同用法角度）：[{rom, zh, ja, src, flag, pos, len, ang, emo}] */
+    books: function (w) {
+      var l = g.EX_B_M && g.EX_B_M[w]; if (!l) return [];
+      return l.map(function (m) { var s = g.EX_B_S[m[0]]; return { rom: s[0], zh: s[1], ja: s[2], src: s[3], flag: s[4], emo: s[5] || "n", pos: m[1], len: m[2], ang: g.EX_B_A[m[3]] || "" }; });
     },
+    book: function (w) { return Ex.books(w)[0] || null; },
     modern: function (w) {
       var a = g.EX_M && g.EX_M[w]; if (!a) return [];
-      return a.map(function (r) { return { rom: r[0], zh: r[1], ja: r[2], cat: r[3] }; });
+      return a.map(function (r) { return { rom: r[0], zh: r[1], ja: r[2], cat: r[3], ang: r[4] || "", emo: r[5] || "n", jt: r[6] }; });
     },
-    counts: function () { return { book: g.EX_B_M ? Object.keys(g.EX_B_M).length : 0, modern: g.EX_M ? Object.keys(g.EX_M).length : 0 }; }
+    counts: function () {
+      var c = { book: 0, bookS: 0, modern: 0, modernS: 0, three: 0 }, k, n = {};
+      if (g.EX_B_M) for (k in g.EX_B_M) { c.book++; c.bookS += g.EX_B_M[k].length; n[k] = g.EX_B_M[k].length; }
+      if (g.EX_M) for (k in g.EX_M) { c.modern++; c.modernS += g.EX_M[k].length; n[k] = (n[k] || 0) + g.EX_M[k].length; }
+      for (k in n) if (n[k] >= 3) c.three++;
+      return c;
+    }
   };
   g.MExamples = Ex;
 })(typeof window !== "undefined" ? window : globalThis);

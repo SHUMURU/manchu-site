@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var VERSION = "2026.12.06-8";
+  var VERSION = "2026.12.06-9";
   var $ = function (id) { return document.getElementById(id); };
   var LS = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
              set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -194,13 +194,16 @@
     }
     return mark(rom, pos, ws.length);
   }
+  var EMO_LBL = { n: "平叙", h: "高兴", u: "惊讶", q: "疑问", d: "失望", s: "难过", a: "生气" };
   function exHTML(kind, e, w, idx) {
     var h = '<div class="ex' + (kind === "m" ? " model" : "") + '" data-kind="' + kind + '" data-idx="' + idx + '">';
+    h += '<div class="exmeta">' + (e.ang ? '<span class="tag ang">用法：' + esc(e.ang) + "</span>" : "") + '<span class="tag emo e-' + (e.emo || "n") + '">语气·' + (EMO_LBL[e.emo] || "平叙") + "</span></div>";
     h += '<div class="lat">' + (kind === "b" ? mark(e.rom, e.pos, e.len) : markWord(e.rom, w)) + "</div>";
+    h += '<div class="mini" lang="mnc"><span class="mnc"></span></div>';
     h += '<div class="zh">' + esc(e.zh) + (e.flag ? ' <span class="tag dh">待核</span>' : "") + "</div>";
     if (kind === "b") { if (e.ja && opts.ja) h += '<div class="ja"><b>日</b>' + esc(e.ja) + "</div>"; h += '<div class="src">出处：' + esc(e.src) + ' <span class="noaud">朗读为机器合成</span></div>'; }
-    else h += '<div class="ja"><b>日文原句型</b>' + esc(e.ja) + '</div><div class="src">场景：' + esc(e.cat) + " · 自拟，不是满语原文 <span class=\"noaud\">朗读为机器合成</span></div>";
-    h += ttsRow(e.rom, "s");
+    else h += '<div class="ja"><b>' + (e.jt ? "日" : "日文原句型") + "</b>" + esc(e.ja) + '</div><div class="src">场景：' + esc(e.cat) + " · 自拟·待核，不是满语原文 <span class=\"noaud\">朗读为机器合成</span></div>";
+    h += ttsRow(e.rom, "s", e.emo);
     h += '<div class="btns"><button data-a="lat">复制拉丁</button><button data-a="mnc">复制满文</button><button data-a="conv">转满文</button><button data-a="use">加到输入框</button></div></div>';
     return h;
   }
@@ -208,11 +211,11 @@
   var AUD_LICENSE = '<a href="https://minibuleku.github.io/" target="_blank" rel="noopener">Mini Buleku</a>（minibuleku.github.io）· 发音人 孟荣路 · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.zh-hans" target="_blank" rel="noopener">CC BY-NC-ND 4.0</a>';
   /* ---- 机器合成朗读（Piper 土耳其语声音；非母语、仅供参考）：每个词、每个例句各一个紫色按钮，和锡伯语真人录音按钮分开 ---- */
   var TTS_LBL = "机器合成·非母语";
-  function ttsBtn(text, kind, compact, aria) {
+  function ttsBtn(text, kind, compact, aria, emo) {
     if (!MTts.ok(text, kind)) return "";
-    return '<button class="abtn tbtn' + (compact ? " tc" : "") + '" data-tts="' + esc(text) + '" data-k="' + kind + '"' + (compact ? ' data-compact="1"' : "") + ' data-ico="🔈" data-lbl="' + TTS_LBL + '" aria-label="' + esc(aria || (kind === "s" ? "机器合成朗读这个句子（非母语）" : "机器合成朗读 " + text + "（非母语）")) + '" aria-pressed="false">' + (compact ? "🔈" : "🔈 " + TTS_LBL) + "</button>";
+    return '<button class="abtn tbtn' + (compact ? " tc" : "") + '" data-tts="' + esc(text) + '" data-k="' + kind + '"' + (emo && emo !== "n" ? ' data-emo="' + emo + '"' : "") + (compact ? ' data-compact="1"' : "") + ' data-ico="🔈" data-lbl="' + TTS_LBL + '" aria-label="' + esc(aria || (kind === "s" ? "机器合成朗读这个句子（非母语）" : "机器合成朗读 " + text + "（非母语）")) + '" aria-pressed="false">' + (compact ? "🔈" : "🔈 " + TTS_LBL) + "</button>";
   }
-  function ttsRow(text, kind) { var b = ttsBtn(text, kind); return b ? '<div class="audrow trow">' + b + "</div>" : ""; }
+  function ttsRow(text, kind, emo) { var b = ttsBtn(text, kind, false, null, emo); return b ? '<div class="audrow trow">' + b + "</div>" : ""; }
   function audBtn(path, label, alt, aria) { return '<button class="abtn' + (alt ? " alt" : "") + '" data-aud="' + esc(path) + '" data-lbl="' + esc(label) + '" aria-label="' + esc(aria || label) + '" aria-pressed="false">▶ ' + esc(label) + "</button>"; }
   function audioWordHTML(w) {
     if (!MAudio.loaded()) return "";
@@ -242,19 +245,29 @@
       ix.map(function (i) { return sibeItem(i, w); }).join("") + '<p class="audnote">录音：' + AUD_LICENSE + '；原样播放，未剪辑。</p>';
   }
   function renderDetail(it) {
-    var w = it.w, b = MExamples.book(w), ms = MExamples.modern(w), h = "";
+    var w = it.w, bs = MExamples.books(w), ms = MExamples.modern(w), h = "";
     var vi = verbInfo(w);
     if (vi) h += '<button class="vlink" data-vl="' + esc(vi.lemma) + '" data-vw="' + esc(w) + '" data-vf="' + (vi.self ? "" : vi.id) + '">' + (vi.self ? "查看全部变形（juraka、jurafi、jurara 这类）›" : "「" + esc(w) + "」是 " + esc(vi.lemma) + " 的" + esc(vi.label) + " · 查看全部变形 ›") + "</button>";
     h += '<div class="ttsw">' + ttsRow(w, "w") + '<p class="audnote">机器合成的土耳其语声音按规则读这个转写，<b>不是母语者录音</b>，只能当参考。' + "</p></div>";
     h += audioWordHTML(w);
-    h += '<div class="exsec">书中例句 <span class="tag bk">真实语料</span></div>';
-    h += '<p class="exnote">原句取自你的逐句对照转写和进阶教程（清代原典），汉译是你自己的稿子；拼写照原书，不改。</p>';
-    h += b ? exHTML("b", b, w, 0) : '<p class="exempty">语料里没有找到包含「' + esc(w) + '」或它的变化形的句子。</p>';
-    h += '<div class="exsec">日常例句 <span class="tag zn">自拟·待核</span></div>';
-    h += '<p class="exnote">用日语日常会话里最常见的句型，改写成穆麟德转写的满语。是我们自己写的，没有母语者审校，不是文献里的原句，用词和变化形只取词典、教程里出现过的。</p>';
+    var tot = bs.length + ms.length;
+    h += '<p class="excount">共 ' + tot + " 个例句" + (tot >= 3 ? "，每句标出不同的用法角度和语气" : "（还不到 3 个，待补）") + "。</p>";
+    h += '<div class="exsec">书中例句 <span class="tag bk">真实语料</span>' + (bs.length ? ' <span class="exn">' + bs.length + " 句</span>" : "") + "</div>";
+    h += '<p class="exnote">原句取自你的逐句对照转写和进阶教程（清代原典），汉译是你自己的稿子；拼写照原书，不改。每个词最多选 3 句，尽量是不同的用法（不同变化形、格助词、搭配、疑问/否定）。「语气」是按汉译自动判断的，用来决定合成朗读的语气。</p>';
+    h += bs.length ? bs.map(function (e, i) { return exHTML("b", e, w, i); }).join("") : '<p class="exempty">语料里没有找到包含「' + esc(w) + '」或它的变化形的句子。</p>';
+    h += '<div class="exsec">日常例句 <span class="tag zn">自拟·待核</span>' + (ms.length ? ' <span class="exn">' + ms.length + " 句</span>" : "") + "</div>";
+    h += '<p class="exnote">用现代人日常说话的口吻（吃穿住行、家人、学校、买东西、工作、心情）写的穆麟德转写满语。是我们自己写的，没有母语者审校，不是文献里的原句；用词只取词典、教程、语料里出现过的，动词变化形按本站规则生成。</p>';
     h += ms.length ? ms.map(function (e, i) { return exHTML("m", e, w, i); }).join("") : '<p class="exempty">这个词还没有写日常例句。</p>';
     h += sibeSection(w);
     return h;
+  }
+  /* 每个例句下面直接显示满文（竖写小字）；文字用 textContent 填，避免转义问题 */
+  function fillMini(root, w) {
+    var bs = MExamples.books(w), ms = MExamples.modern(w);
+    Array.prototype.forEach.call(root.querySelectorAll(".ex"), function (box) {
+      var e = box.dataset.kind === "b" ? bs[+box.dataset.idx] : ms[+box.dataset.idx], m = box.querySelector(".mini .mnc");
+      if (e && m) m.textContent = Manchu.toManchu(e.rom);
+    });
   }
   function openDetail(it) {
     if (!it) return;
@@ -265,7 +278,7 @@
     $("sheetbg").hidden = false; $("sheet").hidden = false; document.body.style.overflow = "hidden";
     var cur = it;
     var pa = MAudio.ready().catch(function () {});
-    MExamples.ready().then(function () { return pa; }).then(function () { if (sheetItem === cur) $("shBody").innerHTML = renderDetail(cur); },
+    MExamples.ready().then(function () { return pa; }).then(function () { if (sheetItem === cur) { $("shBody").innerHTML = renderDetail(cur); fillMini($("shBody"), cur.w); } },
       function () { if (sheetItem === cur) $("shBody").innerHTML = '<p class="exempty">例句还没下载。联网打开一次后，以后离线也能看。</p>'; });
   }
   function closeDetail() { MAudio.stop(); sheetItem = null; $("sheet").hidden = true; $("sheetbg").hidden = true; document.body.style.overflow = ""; }
@@ -276,7 +289,7 @@
     var vl = e.target.closest("button[data-vl]"); if (vl) { openVerb(vl.dataset.vl, vl.dataset.vf, vl.dataset.vw); return; }
     var bt = e.target.closest("button[data-a]"); if (!bt) return;
     var box = bt.closest(".ex"), kind = box.dataset.kind, idx = +box.dataset.idx, w = sheetItem.w;
-    var e0 = kind === "b" ? MExamples.book(w) : MExamples.modern(w)[idx]; if (!e0) return;
+    var e0 = kind === "b" ? MExamples.books(w)[idx] : MExamples.modern(w)[idx]; if (!e0) return;
     var a = bt.dataset.a;
     if (a === "lat") copy(e0.rom, "拉丁句子");
     else if (a === "mnc") copy(Manchu.toManchu(e0.rom), "满文句子");
@@ -584,7 +597,8 @@
     "<p><b>这是什么：</b>每个词头、每个例句、动词面板里每个变形旁边的紫色「🔈 机器合成·非母语」按钮，是<b>电脑合成的声音</b>，不是任何人读的录音，更不是满语母语者或锡伯语发音人。它和上面的锡伯语真人录音按钮是分开的，也<b>没有把两者拼接</b>。</p>" +
     "<p><b>声音来源：</b><a href='https://github.com/rhasspy/piper' target='_blank' rel='noopener'>Piper</a> 开源语音合成的土耳其语声音 <b>tr_TR-dfki-medium</b>（语音数据 DFKI，Deutsches Forschungszentrum für Künstliche Intelligenz；<a href='https://huggingface.co/rhasspy/piper-voices/tree/main/tr/tr_TR/dfki/medium' target='_blank' rel='noopener'>模型页</a>），许可 <a href='https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans' target='_blank' rel='noopener'>CC BY-NC-SA 4.0</a>（署名、非商业、相同方式共享）。本站非商业、免费；合成出来的音频同样按 CC BY-NC-SA 4.0 提供，不得商用。</p>" +
     "<p><b>怎么读的：</b>满语转写先按规则改写成土耳其语拼写，再让土耳其语声音去读：<b>j→c</b>（jurambi 读如 curambi）、<b>c→ç</b>、<b>š→ş</b>、<b>ž→j</b>、<b>w→v</b>、<b>ū→u</b>、<b>ii→i</b>、<b>oo→o</b>、<b>ioi→ü</b>，其余字母照读；撇号和连字符去掉，大小写不分。土耳其语里没有的音（如 x、q）和满语的重音、音长都读不准，所以听起来「接近」但不地道，仅供参考。</p>" +
-    "<p><b>音频怎么放的：</b>事先合成好，放在本站的 tts/ 文件夹里（小 mp3，单声道）。不预先下载：点一下才取那一条，存在你这台设备的浏览器缓存里，以后离线也能听。含有不认识的符号的词条不放按钮。播放时把合成音降低 8 分贝，好和锡伯语真人录音的响度大致相当（原文件都没改）。</p>" +
+    "<p><b>音频怎么放的：</b>事先合成好，放在本站的 tts/ 文件夹里（小 mp3，单声道）。不预先下载：点一下才取那一条，存在你这台设备的浏览器缓存里，以后离线也能听。含有不认识的符号的词条不放按钮。播放时调整响度（原文件都没改）：合成音比原文件低约 5 分贝、锡伯语真人录音提高 2 分贝，两边响度大致相当；比上一版整体<b>大声约 3 分贝</b>。</p>" +
+    "<p><b>语气：</b>例句旁标着「语气·高兴／失望／惊讶／生气／难过／疑问／平叙」。Piper 本身不能表达情绪，所以是<b>近似</b>：同一个声音按语气改变语速、音高（保留音色地移调）、明亮度和响度再合成一条——高兴：快一点、高约 2 个半音、更亮、稍响；惊讶：高约 3 个半音；失望：慢一些、低 1.5 个半音、更暗、更轻；难过：更慢、低 2.5 个半音、更轻；生气：快、更亮、更响；疑问：略高。平叙就是原来那条。书中例句的语气按汉译自动判断（如“高兴”“可惜”“哭”“怒”“竟然”、问号），自拟句是手工标的。</p>" +
     "<p><b>怎么播放：</b>点一下播放整段音频（词、变形、例句都只念一遍；例句就是整句那一条），再点一次按钮就停止。</p>" +
     "<h3>满文字体与转换</h3>" +
     "<p>字体 Noto Sans Mongolian（SIL Open Font License 1.1，<a href='fonts/OFL.txt'>许可全文</a>）。转写→满文映射与本站「满文输入」页、教程 mnc.py 相同，已用维基词典 2,237 个满文字头核对，99.4% 一致（剩下的是外来音 jy 等写法差异）。</p>" +
@@ -593,7 +607,7 @@
   window.addEventListener("load", function () { MAudio.ready().then(function () { var c = MAudio.count(); $("audCount").textContent = "目前 " + c.words.toLocaleString() + " 个词头配有「同源词」录音，另有 " + c.sentences + " 句锡伯语有声例句。"; }, function () { $("audCount").textContent = ""; }); });
   $("ver").textContent = VERSION;
   $("verTop").textContent = VERSION;
-  window.addEventListener("load", function () { MExamples.ready().then(function () { var c = MExamples.counts(), n = 0, k; for (k in self.EX_M) n += self.EX_M[k].length; $("exCount").textContent = "书中例句 " + c.book.toLocaleString() + " 个词，日常句 " + c.modern.toLocaleString() + " 个词（共 " + n + " 句）"; }, function () {}); });
+  window.addEventListener("load", function () { MExamples.ready().then(function () { var c = MExamples.counts(), n = 0, k; for (k in self.EX_M) n += self.EX_M[k].length; $("exCount").textContent = "书中例句 " + c.book.toLocaleString() + " 个词（" + c.bookS.toLocaleString() + " 条），日常句 " + c.modern.toLocaleString() + " 个词（共 " + n + " 句）；有 3 个以上例句的词 " + c.three.toLocaleString() + " 个"; }, function () {}); });
 
   /* 锡伯语有声例句面板（主页，157 句，点开才加载） */
   var sibeBuilt = false, sibeDet = $("sibe");

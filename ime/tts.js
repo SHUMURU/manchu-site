@@ -39,22 +39,24 @@
     h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507); h2 ^= Math.imul(h1 ^ (h1 >>> 13), 3266489909);
     return hex8(h2) + hex8(h1);
   }
-  function key(m) { return cyrb64(VOICE_ID + "|" + m); }
-  var T = { CACHE: CACHE, mapped: mapped, key: key, cyrb64: cyrb64 };
+  /* 语气：n 平叙（原来的文件，不变）；其他语气是另外合成的一条（语速、音高、亮度、响度不同），文件名里多带语气代码 */
+  var EMO = { n: "平叙", h: "高兴", u: "惊讶", q: "疑问", d: "失望", s: "难过", a: "生气" };
+  function key(m, emo) { return cyrb64(VOICE_ID + "|" + (emo && emo !== "n" && EMO[emo] ? emo + "|" : "") + m); }
+  var T = { CACHE: CACHE, mapped: mapped, key: key, cyrb64: cyrb64, EMO: EMO };
   /* 返回相对路径；读不了（含不认识的字符）返回 "" */
-  T.path = function (text, kind) { var m = mapped(text, kind); if (!m) return ""; var k = key(m); return "tts/" + k.slice(0, 2) + "/" + k + ".mp3"; };
+  T.path = function (text, kind, emo) { var m = mapped(text, kind); if (!m) return ""; var k = key(m, emo); return "tts/" + k.slice(0, 2) + "/" + k + ".mp3"; };
   T.ok = function (text, kind) { return !!mapped(text, kind); };
   /* 播放清单：[{url}]。词、变形、例句都只播对应的那一条整段音频（例句不再逐词第二遍）。 */
-  T.plan = function (text, kind) {
-    var pth = T.path(text, kind); return pth ? [{ url: pth }] : [];
+  T.plan = function (text, kind, emo) {
+    var pth = T.path(text, kind, emo); return pth ? [{ url: pth }] : [];
   };
-  T.play = function (text, kind, btn) {
-    var parts = T.plan(text, kind); if (!parts.length || !g.MAudio) return;
+  T.play = function (text, kind, btn, emo) {
+    var parts = T.plan(text, kind, emo); if (!parts.length || !g.MAudio) return;
     g.MAudio.playUrl(parts[0].url, btn, CACHE);
   };
   if (typeof document !== "undefined") document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("button[data-tts]");
-    if (b) { e.preventDefault(); T.play(b.dataset.tts, b.dataset.k || "w", b); }
+    if (b) { e.preventDefault(); T.play(b.dataset.tts, b.dataset.k || "w", b, b.dataset.emo || "n"); }
   });
   g.MTts = T;
 })(typeof window !== "undefined" ? window : globalThis);
