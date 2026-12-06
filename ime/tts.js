@@ -44,31 +44,13 @@
   /* 返回相对路径；读不了（含不认识的字符）返回 "" */
   T.path = function (text, kind) { var m = mapped(text, kind); if (!m) return ""; var k = key(m); return "tts/" + k.slice(0, 2) + "/" + k + ".mp3"; };
   T.ok = function (text, kind) { return !!mapped(text, kind); };
-  /* 例句（kind "s"，两个词以上）：第一遍＝原来的整句音频；停 0.8 秒；第二遍＝逐词，词与词之间停 0.2 秒（每个词的音频自带头尾约 0.05 秒，合起来约 0.3 秒）。
-   * 单个词、词条里的多词短语：只播一遍。 */
-  var GAP_PASS = 800, GAP_WORD = 200, PUNCT = ",.?!;:";
-  function tokens(m) {
-    var out = [], ws = m.split(" "), i, j, t, c;
-    for (i = 0; i < ws.length; i++) { t = ""; for (j = 0; j < ws[i].length; j++) { c = ws[i].charAt(j); if (PUNCT.indexOf(c) < 0) t += c; } if (t) out.push(t); }
-    return out;
-  }
-  function pathOfMapped(m) { var k = key(m); return "tts/" + k.slice(0, 2) + "/" + k + ".mp3"; }
-  /* 播放清单：[{url}|{gap}] */
+  /* 播放清单：[{url}]。词、变形、例句都只播对应的那一条整段音频（例句不再逐词第二遍）。 */
   T.plan = function (text, kind) {
-    var m = mapped(text, kind); if (!m) return [];
-    var parts = [{ url: pathOfMapped(m) }];
-    if (kind !== "s") return parts;
-    var tk = tokens(m); if (tk.length < 2) return parts;
-    parts.push({ gap: GAP_PASS });
-    tk.forEach(function (t, i) { if (i) parts.push({ gap: GAP_WORD }); parts.push({ url: pathOfMapped(t) }); });
-    return parts;
+    var pth = T.path(text, kind); return pth ? [{ url: pth }] : [];
   };
-  T.tokens = tokens;
-  T.pathOfMapped = pathOfMapped;
-  T.twoPass = function (text, kind) { return kind === "s" && T.plan(text, kind).length > 1; };
   T.play = function (text, kind, btn) {
     var parts = T.plan(text, kind); if (!parts.length || !g.MAudio) return;
-    if (parts.length === 1) g.MAudio.playUrl(parts[0].url, btn, CACHE); else g.MAudio.playSeq(parts, btn, CACHE);
+    g.MAudio.playUrl(parts[0].url, btn, CACHE);
   };
   if (typeof document !== "undefined") document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("button[data-tts]");
