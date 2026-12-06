@@ -1,10 +1,15 @@
 /* 锡伯语录音（Mini Buleku，CC BY-NC-ND 4.0）。
  * 录音文件不放在本站：点播放时才从 minibuleku.github.io 下载原文件（该站允许跨域读取），存进本机 Cache（mbaudio-v1），之后离线也能播。
  * 为了在 iOS Safari 上可靠播放：先以 blob 取回再播，不经过 Service Worker 的 Range 请求；整个页面共用一个 <audio>，在点击的同一时刻先“解锁”。
- * 不拼接、不剪辑、不改动任何录音。索引数据 data/audio.js 懒加载。 */
+ * 不拼接、不剪辑、不改动任何录音。索引数据 data/audio.js 懒加载。
+ * 响度：对 50 条锡伯语原声和 40 条机器合成 mp3 测了 EBU R128。锡伯语平均 −25.2 LUFS（中位 −25.2，标准差 1.6），
+ * 机器合成平均 −16.5 LUFS（中位 −16.7，标准差 2.0），合成音大约高 8.7 dB，峰值几乎顶满（约 −0.5 dBFS）。
+ * 为了两边听起来平衡，播放合成音时经过 Web Audio 的 GainNode 降低 8 dB（增益 0.4）；锡伯语原声保持 1.0，文件本身不改。
+ * iOS Safari 会忽略 <audio>.volume，所以必须走 Web Audio；AudioContext 在用户点击的同一时刻创建/resume。失败则退回 element.volume（桌面可用）。 */
 (function (g) {
   "use strict";
   var CACHE_MB = "mbaudio-v1", loadP = null, a = null, unlocked = false, cur = null, objUrl = null, token = 0, seq = null, gapUrl = null, urls = [];
+  var TTS_GAIN = 0.4, ctx = null, mediaSrc = null, gainNode = null, wa = false;   // 0.4 ＝ −8 dB；wa＝Web Audio 已接通
   var SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
   var Au = { onError: null };
 
@@ -42,10 +47,36 @@
     return a;
   }
   /* iOS：必须在点击的同步调用栈里先 play() 一次，之后换 src 再播才不会被拦。 */
+  /* 在用户点击的同步栈里：①给 <audio> 解锁；②创建/唤醒 AudioContext 并接到 GainNode（iOS 忽略 element.volume）。整个页面只接一次。 */
   function unlock() {
-    if (unlocked) return; var x = el();
-    try { x.src = SILENT; var p = x.play(); if (p && p.catch) p.catch(function () {}); unlocked = true; } catch (e) {}
+    var x = el();
+    if (!unlocked) {
+      try { x.src = SILENT; var p = x.play(); if (p && p.catch) p.catch(function () {}); unlocked = true; } catch (e) {}
+    }
+    armWA(x);
   }
+  function armWA(x) {
+    if (wa || wa === "no") return;
+    var AC = g.AudioContext || g.webkitAudioContext;
+    if (!AC) { wa = "no"; return; }
+    try {
+      if (!ctx) ctx = new AC();
+      if (ctx.state === "suspended" && ctx.resume) ctx.resume();
+      if (!mediaSrc) {
+        mediaSrc = ctx.createMediaElementSource(x);
+        gainNode = ctx.createGain();
+        gainNode.gain.value = 1;
+        mediaSrc.connect(gainNode);
+        gainNode.connect(ctx.destination);
+      }
+      wa = true;
+    } catch (e) { wa = "no"; }
+  }
+  function setGain(v) {
+    if (wa === true && gainNode) { try { gainNode.gain.value = v; } catch (e) {} if (a) try { a.volume = 1; } catch (e) {} }
+    else if (a) { try { a.volume = v; } catch (e) {} }
+  }
+  function gainOf(cacheName) { return cacheName === CACHE_MB ? 1 : TTS_GAIN; }
   function mark(btn, st) {
     if (!btn) return;
     btn.dataset.st = st || "";
@@ -64,7 +95,9 @@
   }
   function fail(b) { mark(b, ""); if (Au.onError) Au.onError("这条录音现在播不了：没联网，或还没缓存过。联网点一次后，以后离线也能听。"); }
   Au.stop = reset;
-  Au.state = function () { return a ? { src: a.src, paused: a.paused, t: a.currentTime, dur: a.duration, ended: a.ended } : null; };
+  Au.state = function () { return a ? { src: a.src, paused: a.paused, t: a.currentTime, dur: a.duration, ended: a.ended, gain: Au.gain(), wa: wa === true } : null; };
+  Au.gain = function () { return (wa === true && gainNode) ? gainNode.gain.value : (a ? a.volume : 1); };
+  Au.TTS_GAIN = TTS_GAIN;
 
   /* 取 blob：先看本机缓存，再联网；联网成功就缓存一份（点播时缓存） */
   function getBlob(url, cacheName) {
@@ -87,8 +120,10 @@
     var x = el(); unlock();                                   // 同步：在用户点击里
     if (cur === btn && btn) { reset(); return; }               // 再点一次＝停止
     reset(); cur = btn; var my = ++token; mark(btn, "load");
+    setGain(gainOf(cacheName));
     getBlob(url, cacheName).then(function (blob) {
       if (my !== token) return;
+      setGain(gainOf(cacheName));
       objUrl = URL.createObjectURL(blob); x.src = objUrl; x.currentTime = 0;
       var p = x.play();
       return (p && p.then ? p : Promise.resolve()).then(function () { if (my === token) mark(btn, "play"); });
@@ -124,6 +159,7 @@
     var x = el(); unlock();                                   // 同步：在用户点击里
     if (cur === btn && btn) { reset(); return; }               // 再点一次＝停止
     reset(); cur = btn; var my = ++token; mark(btn, "load");
+    setGain(gainOf(cacheName));
     var steps = parts.map(function (p) { return p.gap ? { gap: p.gap } : { url: p.url, blob: null, done: false, pr: null }; });
     steps.forEach(function (s) { if (s.url) s.pr = getBlob(s.url, cacheName).then(function (b) { s.blob = b; s.done = true; return b; }, function () { s.done = true; return null; }); });
     steps[0].pr.then(function (b) {
