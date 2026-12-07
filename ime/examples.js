@@ -1,7 +1,7 @@
 /* 例句：懒加载（点开例句才下载 data/ex-*.js，之后由 Service Worker 缓存，离线可用）。 */
 (function (g) {
   "use strict";
-  var state = { book: null, modern: null, verb: null, guide: null };
+  var state = { book: null, modern: null, verb: null, guide: null, en: null };
   function load(src, key) {
     if (state[key]) return state[key];
     state[key] = new Promise(function (res, rej) {
@@ -11,9 +11,11 @@
     return state[key];
   }
   var Ex = {
-    ready: function () { return Promise.all([load("data/ex-modern.js", "modern"), load("data/ex-book.js", "book")]); },
+    ready: function () { return Promise.all([load("data/ex-modern.js", "modern"), load("data/ex-book.js", "book"), load("data/ex-en.js", "en")]); },
+    /* 英译：[英文, 类别 0 转译·待核 / 1 原书英文 / 2 随自拟句写]；还没译的返回 null（卡片只显示中文） */
+    en: function (rom) { var e = g.EX_EN && g.EX_EN[rom]; return e ? { t: e[0], k: e[1] } : null; },
     prefetch: function () { Ex.ready().catch(function () {}); Ex.verbReady().catch(function () {}); },
-    verbReady: function () { return Promise.all([load("data/verb-ex.js", "verb"), load("data/verb-guide.js", "guide")]); },
+    verbReady: function () { return Promise.all([load("data/verb-ex.js", "verb"), load("data/verb-guide.js", "guide"), load("data/ex-en.js", "en")]); },
     verbLoaded: function () { return !!(g.VX_M && g.VG); },
     /* 句型详解：{lead, secs, topic:{title,secs}|null, real:[书中原句（同形他词，接在“同形·其他动词”的 2 句之后，最多 5 句）], cons:[自拟], sb:[[锡伯语句号, 说明]]} 或 null */
     guide: function (id, lemma) {

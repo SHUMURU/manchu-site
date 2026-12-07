@@ -252,3 +252,5 @@ a{color:var(--acc)}
 .pfl{font-size:.62em;color:var(--mute)}
 #phonBody .pf{padding-top:6px}
 #phonBody .pf .pm{height:1.7em}
+
+.ex .en{margin-top:2px;font-size:.85em;color:#444}

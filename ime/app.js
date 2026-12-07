@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var VERSION = "2026.12.06-22";
+  var VERSION = "2026.12.06-23";
   var $ = function (id) { return document.getElementById(id); };
   var LS = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
              set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -203,8 +203,9 @@
     h += '<div class="lat">' + (kind === "b" ? mark(e.rom, e.pos, e.len) : markWord(e.rom, w)) + "</div>";
     h += '<div class="mini" lang="mnc"><span class="mnc"></span></div>';
     h += '<div class="zh">' + esc(e.zh) + (e.flag ? (/^Fraser 1924/.test(e.src || "") ? ' <span class="tag tr">转译·待核</span>' : ' <span class="tag dh">待核</span>') : "") + "</div>";
-    if (kind === "b") { if (e.ja && opts.ja) h += '<div class="ja"><b>日</b>' + esc(e.ja) + "</div>"; h += '<div class="src">出处：' + esc(e.src) + ' <span class="noaud">朗读为机器合成</span></div>'; }
-    else h += '<div class="ja"><b>' + (e.jt ? "日" : "日文原句型") + "</b>" + esc(e.ja) + '</div><div class="src">场景：' + esc(e.cat) + " · 自拟·待核，不是满语原文 <span class=\"noaud\">朗读为机器合成</span></div>";
+    h += enLine(e.rom, e.src);
+    if (kind === "b") { h += '<div class="src">出处：' + esc(e.src) + ' <span class="noaud">朗读为机器合成</span></div>'; }
+    else h += '<div class="src">场景：' + esc(e.cat) + " · 自拟·待核，不是满语原文 <span class=\"noaud\">朗读为机器合成</span></div>";
     h += sentRow(e.rom, vst);
     h += '<div class="btns"><button data-a="lat">复制拉丁</button><button data-a="mnc">复制满文</button><button data-a="conv">转满文</button><button data-a="use">加到输入框</button></div></div>';
     return h;
@@ -405,7 +406,7 @@
     vexs.push(e);
     var h = '<div class="ex' + (kind === "m" ? " model" : "") + '" data-x="' + (vexs.length - 1) + '"><div class="lat">' + (e.pos >= 0 && e.pos != null ? mark(e.rom, e.pos, e.len) : markSurf(e.rom, surfs)) + "</div>";
     h += '<div class="zh">' + esc(e.zh) + (e.flag ? (/^Fraser 1924/.test(e.src || "") ? ' <span class="tag tr">转译·待核</span>' : ' <span class="tag dh">待核</span>') : "") + "</div>";
-    if (e.ja && opts.ja) h += '<div class="ja"><b>日</b>' + esc(e.ja) + "</div>";
+    h += enLine(e.rom, e.src);
     if (kind === "b") h += '<div class="src">出处：' + esc(e.src) + (e.lemma ? "　（动词 " + esc(e.lemma) + "）" : "") + ' <span class="noaud">朗读为机器合成</span></div>';
     else h += '<div class="src">' + (e.v ? "示范动词 " + esc(e.v) + " · " : "") + "自拟·待核，不是满语原文，没有母语者审校 <span class=\"noaud\">朗读为机器合成</span></div>";
     h += sentRow(e.rom, vst2);
