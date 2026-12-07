@@ -1,5 +1,6 @@
 /* 机器合成朗读（非母语）：Piper 开源语音合成，两个声音按「满语专用音位映射」读穆麟德转写（不走拼写规则）：
- *   A 男声 = sl_SI-artur-medium（斯洛文尼亚语男声，CC BY 4.0，需署名）；D 女声 = pl_PL-gosia-medium（波兰语女声，CC0）。只有平叙一种语气。
+ *   词头/变形的男声 A = sl_SI-artur-medium（斯洛文尼亚语，CC BY 4.0，需署名）；女声 D = pl_PL-gosia-medium（波兰语，CC0）。
+ *   例句的男声（选 A 时）= 发音栏同一套波兰语 pl_PL-mc_speech-medium（CC0）；例句女声仍是 gosia。只有平叙一种语气。
  * 音频是事先合成好的小 mp3，放在本站 tts/<2位>/<16位>.mp3；文件名＝cyrb64(声音ID + "|" + 类型 + "|" + 文本)，类型 y＝发音栏、w＝词头/变形、s＝例句，所以不需要索引表。
  * 例句的声音：说话人性别明确的（引述句里的国王、姑娘、妻子……）固定男或女；性别不明的按每个词的例句顺序 男、女、男、女……（见 T.pick）。
  * 发音栏（kind y）只有一个声音：波兰语 pl_PL-mc_speech-medium（CC0），文件名 cyrb64("pl-mc-v1|y|文本")，不分男女。
@@ -8,10 +9,10 @@
  * 规则与哈希必须和 tools/lib_voice.py、tools/lib_ph.py 的 sanitize 完全一致（tests/tts.test.js 逐条核对）。 */
 (function (g) {
   "use strict";
-  var VOICE_ID = "tr-dfki-medium-v1", CACHE = "ttsaudio-v3";   // VOICE_ID：旧的土耳其语录音（只给 data/tts2.js 的 old 清单里的文本用）
-  var VID_Y = "pl-mc-v1";   // 发音栏（kind y）的声音：pl_PL-mc_speech-medium，单声；键和 tools/phon_render.ykey 一致
+  var VOICE_ID = "tr-dfki-medium-v1", CACHE = "ttsaudio-v4";   // VOICE_ID：旧的土耳其语录音（只给 data/tts2.js 的 old 清单里的文本用）
+  var VID_Y = "pl-mc-v1";   // pl_PL-mc_speech-medium：发音栏（kind y）和例句男声（kind s + A）；键 cyrb64("pl-mc-v1|" + kind + "|" + 文本）
   var VID = { A: "mnc-A-artur-v1", D: "mnc-D-gosia-v1" };
-  if (g.caches && g.caches.delete) { g.caches.delete("ttsaudio-v1").catch(function () {}); g.caches.delete("ttsaudio-v2").catch(function () {}); }   // 旧版的缓存
+  if (g.caches && g.caches.delete) { ["ttsaudio-v1","ttsaudio-v2","ttsaudio-v3"].forEach(function (n) { g.caches.delete(n).catch(function () {}); }); }   // 旧版的缓存（含上一版例句男声 artur）
   var ALLOWED = "abcdefghijklmnopqrstuvwxyzšūž' ,.?!;:-";
   var RULES = [["ng", "ng"], ["ii", "i"], ["oo", "o"], ["ioi", "ü"], ["š", "ş"], ["c", "ç"], ["j", "c"], ["ž", "j"], ["ū", "u"], ["w", "v"], ["y", "y"], ["h", "h"], ["e", "e"], ["o", "o"]];
   function sanitize(text, kind) {
@@ -80,7 +81,7 @@
     return D2;
   }
   function norm(text, kind) { return kind === "y" ? clipY(text) : sanitize2(text, kind); }
-  var T = { CACHE: CACHE, VID: VID, sanitize: sanitize2, mapped: mapped, key: key, cyrb64: cyrb64, clipY: clipY, VOICES: ["A", "D"], VLBL: { A: "男声", D: "女声" }, VICO: { A: "♂", D: "♀" } };
+  var T = { CACHE: CACHE, VID: VID, VID_Y: VID_Y, sanitize: sanitize2, mapped: mapped, key: key, cyrb64: cyrb64, clipY: clipY, VOICES: ["A", "D"], VLBL: { A: "男声", D: "女声" }, VICO: { A: "♂", D: "♀" } };
   /* 这个文本有没有指定声音的录音（A 男声没过检查的返回 false；old 清单里的文本两个声音都没有：返回 false，用 T.path 取旧录音） */
   T.has = function (text, kind, voice) {
     var s = norm(text, kind); if (!s) return false;
@@ -94,7 +95,8 @@
     if (kind === "y") { var ky = cyrb64(VID_Y + "|y|" + s); return "tts/" + ky.slice(0, 2) + "/" + ky + ".mp3"; }   // 发音栏：单一声音 mc_speech（不分男女）
     if (kind !== "y" && d2().old[kind][s]) { var ko = key(mapped(text, kind)); return "tts/" + ko.slice(0, 2) + "/" + ko + ".mp3"; }
     var v = (voice === "D" || d2().noA[kind][s]) ? "D" : "A";
-    var k = cyrb64(VID[v] + "|" + kind + "|" + s); return "tts/" + k.slice(0, 2) + "/" + k + ".mp3";
+    var id = (kind === "s" && v === "A") ? VID_Y : VID[v];   // -29：例句男声改用 mc_speech；词头/变形男声仍是 artur
+    var k = cyrb64(id + "|" + kind + "|" + s); return "tts/" + k.slice(0, 2) + "/" + k + ".mp3";
   };
   T.ok = function (text, kind) { var s = norm(text, kind); return !!s; };
   /* 例句说话人性别：'m' / 'f' / ''（不明）。 */
