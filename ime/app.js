@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var VERSION = "2026.12.07-25";
+  var VERSION = "2026.12.07-26";
   var $ = function (id) { return document.getElementById(id); };
   var LS = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
              set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -196,6 +196,11 @@
       if (ws.length === 1 ? (toks[i] === w || toks[i] === w + "i" || toks[i] === w + "de" || toks[i] === w + "ci" || (w.slice(-3) === "mbi" && toks[i].indexOf(stem) === 0)) : toks.slice(i, i + ws.length).join(" ") === w) { pos = i; break; }
     }
     return mark(rom, pos, ws.length);
+  }
+  function enLine(rom, src) {
+    var e = MExamples.en(rom); if (!e) return "";
+    var tag = e.k === 1 ? '<span class="tag bk">' + (/^Fraser/.test(src || "") ? "Fraser 原英文" : "原英文") + "</span>" : e.k === 0 ? ' <span class="tag tr">转译·待核</span>' : "";
+    return '<div class="en">' + esc(e.t) + (e.k === 1 ? " " + tag : tag) + "</div>";
   }
   function exHTML(kind, e, w, idx, vst) {
     var h = '<div class="ex' + (kind === "m" ? " model" : "") + '" data-kind="' + kind + '" data-idx="' + idx + '">';
