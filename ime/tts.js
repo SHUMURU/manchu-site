@@ -2,12 +2,14 @@
  *   A 男声 = sl_SI-artur-medium（斯洛文尼亚语男声，CC BY 4.0，需署名）；D 女声 = pl_PL-gosia-medium（波兰语女声，CC0）。只有平叙一种语气。
  * 音频是事先合成好的小 mp3，放在本站 tts/<2位>/<16位>.mp3；文件名＝cyrb64(声音ID + "|" + 类型 + "|" + 文本)，类型 y＝发音栏、w＝词头/变形、s＝例句，所以不需要索引表。
  * 例句的声音：说话人性别明确的（引述句里的国王、姑娘、妻子……）固定男或女；性别不明的按每个词的例句顺序 男、女、男、女……（见 T.pick）。
+ * 发音栏（kind y）只有一个声音：波兰语 pl_PL-mc_speech-medium（CC0），文件名 cyrb64("pl-mc-v1|y|文本")，不分男女。
  * 个别词/句的男声没通过词尾辅音检查，改用女声（data/tts2.js 的 noA）；有认不出的词的少数文本（data/tts2.js 的 old）继续用旧的土耳其语录音。
  * 点一下才下载（blob 取回再播，iOS 可靠），存进本机缓存 ttsaudio-v3，之后离线也能听。不预缓存。
  * 规则与哈希必须和 tools/lib_voice.py、tools/lib_ph.py 的 sanitize 完全一致（tests/tts.test.js 逐条核对）。 */
 (function (g) {
   "use strict";
   var VOICE_ID = "tr-dfki-medium-v1", CACHE = "ttsaudio-v3";   // VOICE_ID：旧的土耳其语录音（只给 data/tts2.js 的 old 清单里的文本用）
+  var VID_Y = "pl-mc-v1";   // 发音栏（kind y）的声音：pl_PL-mc_speech-medium，单声；键和 tools/phon_render.ykey 一致
   var VID = { A: "mnc-A-artur-v1", D: "mnc-D-gosia-v1" };
   if (g.caches && g.caches.delete) { g.caches.delete("ttsaudio-v1").catch(function () {}); g.caches.delete("ttsaudio-v2").catch(function () {}); }   // 旧版的缓存
   var ALLOWED = "abcdefghijklmnopqrstuvwxyzšūž' ,.?!;:-";
@@ -82,12 +84,14 @@
   /* 这个文本有没有指定声音的录音（A 男声没过检查的返回 false；old 清单里的文本两个声音都没有：返回 false，用 T.path 取旧录音） */
   T.has = function (text, kind, voice) {
     var s = norm(text, kind); if (!s) return false;
+    if (kind === "y") return true;
     if (kind !== "y" && d2().old[kind][s]) return false;
     return !(voice === "A" && d2().noA[kind][s]);
   };
   /* 返回相对路径；读不了（含不认识的字符）返回 ""。男声没通过检查的文本，请求 A 时改给 D。 */
   T.path = function (text, kind, voice) {
     var s = norm(text, kind); if (!s) return "";
+    if (kind === "y") { var ky = cyrb64(VID_Y + "|y|" + s); return "tts/" + ky.slice(0, 2) + "/" + ky + ".mp3"; }   // 发音栏：单一声音 mc_speech（不分男女）
     if (kind !== "y" && d2().old[kind][s]) { var ko = key(mapped(text, kind)); return "tts/" + ko.slice(0, 2) + "/" + ko + ".mp3"; }
     var v = (voice === "D" || d2().noA[kind][s]) ? "D" : "A";
     var k = cyrb64(VID[v] + "|" + kind + "|" + s); return "tts/" + k.slice(0, 2) + "/" + k + ".mp3";

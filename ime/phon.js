@@ -8,15 +8,9 @@
   function sc(k) { return g.Manchu ? g.Manchu.toManchu(k) : ""; }
   function pm(k, cls) { return '<span class="pm' + (cls ? " " + cls : "") + '" lang="mnc">' + sc(k) + "</span>"; }
   function forms(k) { var c = sc(k); function f(t, st) { return '<span class="pfc"><span class="pm" lang="mnc">' + st + '</span><span class="pfl">' + t + "</span></span>"; } return '<span class="pf">' + f("词首", c + Z) + f("词中", Z + c + Z) + f("词尾", Z + c) + "</span>"; }
-  function chip(s, label, compact) {   // 紫色：机器合成的音节或词，男声 ♂（A）和女声 ♀（D）各一个按钮（男声没过检查的只有女声）
+  function chip(s, label, compact) {   // 紫色：满语专用映射的合成音（音节或词）
     if (!g.MTts || !g.MTts.ok(s, "y")) return "";
-    var h = "";
-    g.MTts.VOICES.forEach(function (v) {
-      if (!g.MTts.has(s, "y", v)) return;
-      var ico = g.MTts.VICO[v], vl = g.MTts.VLBL[v];
-      h += '<button class="abtn tbtn pchip" data-tts="' + esc(s) + '" data-k="y" data-v="' + v + '" data-ico="' + ico + '" data-lbl="' + esc(label || s) + '"' + (compact ? ' data-compact="1"' : "") + ' aria-label="机器合成' + vl + ' ' + esc(s) + '（满语专用映射，非母语）" aria-pressed="false">' + ico + (compact ? "" : " " + esc(label || s)) + "</button>";
-    });
-    return h;
+    return '<button class="abtn tbtn pchip" data-tts="' + esc(s) + '" data-k="y" data-ico="🔈" data-lbl="' + esc(label || s) + '"' + (compact ? ' data-compact="1"' : "") + ' aria-label="机器合成 ' + esc(s) + '（满语专用映射，非母语）" aria-pressed="false">🔈' + (compact ? "" : " " + esc(label || s)) + "</button>";
   }
   var HC = { m: "阳性", f: "阴性", n: "中性" };
   /* ---------- 内容 ---------- */
@@ -241,7 +235,7 @@
     return h;
   }
   function voiceNote() {
-    return '<div class="pcard pnote"><p class="pd"><b>怎么读这一栏</b>　<span class="pdot t"></span>紫色按钮＝<b>机器合成</b>（非母语），每个条目有两个：<b>♂ 男声</b>和<b>♀ 女声</b>。本栏只放合成音，不放锡伯语录音；只有平叙一种语气。</p><p class="pd">合成音用「满语专用映射」：把音位直接交给 Piper。<b>男声 ♂</b>：斯洛文尼亚语声库 <b>sl_SI-artur-medium</b>（<a href="https://huggingface.co/rhasspy/piper-voices/tree/main/sl/sl_SI/artur/medium" target="_blank" rel="noopener">rhasspy/piper-voices</a>，<a href="https://creativecommons.org/licenses/by/4.0/deed.zh-hans" target="_blank" rel="noopener">CC BY 4.0</a>，署名；单音节整体抬高 4 个半音，免得发嘎）。<b>女声 ♀</b>：波兰语声库 <b>pl_PL-gosia-medium</b>（<a href="https://huggingface.co/rhasspy/piper-voices/tree/main/pl/pl_PL/gosia/medium" target="_blank" rel="noopener">rhasspy/piper-voices</a>，CC0 公共领域；降 1.5 个半音、低频加暖）。两个声库都不是满语，是借它们的发音器官去读满语音位。映射：a [ɑ]、e [e]、i [i]、o [ɔ]、u [u]（都只比 a 略长，真正的长音 oo 约长一倍）、ū（短促、靠后、圆唇较弱）、r [r]（齿龈颤音：含 r 的条目多合成几遍、挑颤音脉冲最清楚的一遍）；k t p c 读送气音，g d b j 读不送气清音，h 读 [x]；音节末的 b t k 读成「除阻」的（闭塞后有一下轻爆破）；汉语借词的 y（sy ts c\'y jy）是舌尖元音 [ɨ]（F1 低，不是 a）；词重音放在最后一个音节。每一条都做了自动检查（响度、开头不被吞、词尾辅音、颤音）；男声个别条目词尾 b t k 的除阻在多次尝试后仍不过关的，只放女声。已知不足：软腭／小舌的区别没有单独合成；女声的颤音比男声弱。这是「声库能发出的最近似音」，不能代替母语者。</p><div class="audrow"><button class="abtn" id="phOff">离线保存本栏的全部音频</button></div><p class="audnote" id="phOffMsg"></p></div>';
+    return '<div class="pcard pnote"><p class="pd"><b>怎么读这一栏</b>　<span class="pdot t"></span>紫色按钮＝<b>机器合成</b>（非母语）。本栏只放合成音，不放锡伯语录音。</p><p class="pd">合成音用「满语专用映射」：把音位直接交给 Piper，声库是波兰语男声 <b>pl_PL-mc_speech-medium</b>（<a href="https://huggingface.co/rhasspy/piper-voices/tree/main/pl/pl_PL/mc_speech/medium" target="_blank" rel="noopener">rhasspy/piper-voices</a>，CC0 公共领域）。选它是因为实测：它能发出真正的<b>齿龈颤音 [r]</b>（一条里约 3–6 次脉冲，我们对含 r 的条目多合成几遍、挑颤音最清楚的一遍）、i 是紧元音 [i]、a e i o u ū 六个元音互相可分。映射：a [ɑ]、e [e]、i [i]、o [ɔ]、u [u]（都只比 a 略长，真正的长音 oo 约长一倍）、ū（短促、靠后、圆唇较弱，用一个很短的 [ɯ]→[u] 滑向近似，结尾收得干脆）、r [r]（颤音）；k t p c 读送气音，g d b j 读不送气清音，h 读 [x]；音节末的 b t k 读成「除阻」的（闭塞后有一下轻爆破），并有自动检查保证每一条都听得见；词重音放在最后一个音节。已知不足：软腭／小舌的区别没有单独合成；e 只能读成 [e]（这个声库的 [ə] 与 [ɑ] 太接近）；ū 是用 o 到 u 的滑向近似的，只是机器合成的近似。这是「声库能发出的最近似音」，不能代替母语者。每个音节、每个例词都有紫色按钮。</p><div class="audrow"><button class="abtn" id="phOff">离线保存本栏的全部音频</button></div><p class="audnote" id="phOffMsg"></p></div>';
   }
   function build(box) {
     var h = voiceNote() + vowelSection() + uuSection() + consonantSection() + mbiSection() + headSection() + analysisSection();
@@ -249,7 +243,7 @@
     var off = document.getElementById("phOff");
     if (off) off.addEventListener("click", function () {
       var urls = [], seen = {};
-      [].forEach.call(box.querySelectorAll("button[data-tts]"), function (b) { var p = g.MTts.path(b.dataset.tts, "y", b.dataset.v); if (p && !seen[p]) { seen[p] = 1; urls.push([p, "tts"]); } });
+      [].forEach.call(box.querySelectorAll("button[data-tts]"), function (b) { var p = g.MTts.path(b.dataset.tts, "y"); if (p && !seen[p]) { seen[p] = 1; urls.push([p, "tts"]); } });
       var msg = document.getElementById("phOffMsg"), done = 0, fail = 0, i = 0; off.disabled = true;
       function one() {
         if (i >= urls.length) return Promise.resolve();
