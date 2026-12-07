@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var VERSION = "2026.12.06-21";
+  var VERSION = "2026.12.06-22";
   var $ = function (id) { return document.getElementById(id); };
   var LS = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
              set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -197,16 +197,15 @@
     }
     return mark(rom, pos, ws.length);
   }
-  var EMO_LBL = { n: "平叙", h: "高兴", u: "惊讶", q: "疑问", d: "失望", s: "难过", a: "生气" };
-  function exHTML(kind, e, w, idx) {
+  function exHTML(kind, e, w, idx, vst) {
     var h = '<div class="ex' + (kind === "m" ? " model" : "") + '" data-kind="' + kind + '" data-idx="' + idx + '">';
-    h += '<div class="exmeta">' + (e.ang ? '<span class="tag ang">用法：' + esc(e.ang) + "</span>" : "") + '<span class="tag emo e-' + (e.emo || "n") + '">语气·' + (EMO_LBL[e.emo] || "平叙") + "</span></div>";
+    h += '<div class="exmeta">' + (e.ang ? '<span class="tag ang">用法：' + esc(e.ang) + "</span>" : "") + "</div>";
     h += '<div class="lat">' + (kind === "b" ? mark(e.rom, e.pos, e.len) : markWord(e.rom, w)) + "</div>";
     h += '<div class="mini" lang="mnc"><span class="mnc"></span></div>';
     h += '<div class="zh">' + esc(e.zh) + (e.flag ? (/^Fraser 1924/.test(e.src || "") ? ' <span class="tag tr">转译·待核</span>' : ' <span class="tag dh">待核</span>') : "") + "</div>";
     if (kind === "b") { if (e.ja && opts.ja) h += '<div class="ja"><b>日</b>' + esc(e.ja) + "</div>"; h += '<div class="src">出处：' + esc(e.src) + ' <span class="noaud">朗读为机器合成</span></div>'; }
     else h += '<div class="ja"><b>' + (e.jt ? "日" : "日文原句型") + "</b>" + esc(e.ja) + '</div><div class="src">场景：' + esc(e.cat) + " · 自拟·待核，不是满语原文 <span class=\"noaud\">朗读为机器合成</span></div>";
-    h += ttsRow(e.rom, "s", e.emo);
+    h += sentRow(e.rom, vst);
     h += '<div class="btns"><button data-a="lat">复制拉丁</button><button data-a="mnc">复制满文</button><button data-a="conv">转满文</button><button data-a="use">加到输入框</button></div></div>';
     return h;
   }
@@ -214,11 +213,24 @@
   var AUD_LICENSE = '<a href="https://minibuleku.github.io/" target="_blank" rel="noopener">Mini Buleku</a>（minibuleku.github.io）· 发音人 孟荣路 · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.zh-hans" target="_blank" rel="noopener">CC BY-NC-ND 4.0</a>';
   /* ---- 机器合成朗读（Piper 土耳其语声音；非母语、仅供参考）：每个词、每个例句各一个紫色按钮，和锡伯语真人录音按钮分开 ---- */
   var TTS_LBL = "机器合成·非母语";
-  function ttsBtn(text, kind, compact, aria, emo) {
+  /* 一个紫色按钮：voice 'A' 男声 ♂ / 'D' 女声 ♀（kind w 词头与变形、s 例句）。没有这个文本的录音就不出按钮。 */
+  function ttsBtn(text, kind, compact, aria, voice) {
     if (!MTts.ok(text, kind)) return "";
-    return '<button class="abtn tbtn' + (compact ? " tc" : "") + '" data-tts="' + esc(text) + '" data-k="' + kind + '"' + (emo && emo !== "n" ? ' data-emo="' + emo + '"' : "") + (compact ? ' data-compact="1"' : "") + ' data-ico="🔈" data-lbl="' + TTS_LBL + '" aria-label="' + esc(aria || (kind === "s" ? "机器合成朗读这个句子（非母语）" : "机器合成朗读 " + text + "（非母语）")) + '" aria-pressed="false">' + (compact ? "🔈" : "🔈 " + TTS_LBL) + "</button>";
+    var v = voice || "A", ico = MTts.VICO[v], lbl = MTts.VLBL[v];
+    return '<button class="abtn tbtn' + (compact ? " tc" : "") + '" data-tts="' + esc(text) + '" data-k="' + kind + '" data-v="' + v + '"' + (compact ? ' data-compact="1"' : "") + ' data-ico="' + ico + '" data-lbl="' + lbl + '" aria-label="' + esc(aria || (kind === "s" ? "机器合成" + lbl + "朗读这个句子（非母语）" : "机器合成" + lbl + "朗读 " + text + "（非母语）")) + '" aria-pressed="false">' + ico + (compact ? "" : " " + lbl) + "</button>";
   }
-  function ttsRow(text, kind, emo) { var b = ttsBtn(text, kind, false, null, emo); return b ? '<div class="audrow trow">' + b + "</div>" : ""; }
+  /* 词头、变形：男声、女声各一个按钮（男声没过检查的只有女声）。 */
+  function ttsRow(text, kind) {
+    var b = "";
+    ["A", "D"].forEach(function (v) { if (MTts.has(text, kind, v)) b += ttsBtn(text, kind, false, null, v); });
+    if (!b && MTts.ok(text, kind)) b = ttsBtn(text, kind, false, null, "A");   // 旧录音的文本（含认不出的词）：一个按钮
+    return b ? '<div class="audrow trow">' + b + "</div>" : "";
+  }
+  /* 例句：一个按钮，声音按说话人性别或顺序（MTts.pick）；vst＝{n:0}，每个词一个计数器。 */
+  function sentRow(text, vst, aria) {
+    var v = MTts.pick(text, vst), b = ttsBtn(text, "s", false, aria, v);
+    return b ? '<div class="audrow trow">' + b + "</div>" : "";
+  }
   function audBtn(path, label, alt, aria) { return '<button class="abtn' + (alt ? " alt" : "") + '" data-aud="' + esc(path) + '" data-lbl="' + esc(label) + '" aria-label="' + esc(aria || label) + '" aria-pressed="false">▶ ' + esc(label) + "</button>"; }
   function audioWordHTML(w) {
     if (!MAudio.loaded()) return "";
@@ -234,7 +246,7 @@
     h += '<div class="audrow">' + audBtn(s.spokenPath, "锡伯语口语", false, "播放这句的锡伯语口语录音");
     if (s.writtenPath) h += audBtn(s.writtenPath, "书面读法", true, "播放这句的锡伯语书面读法录音");
     h += "</div>";
-    var tb = ttsBtn(sibeMoll(s.written), "s", false, "机器合成朗读这句的书面罗马字（非母语，和孟荣路的录音对比）");
+    var tb = ttsBtn(sibeMoll(s.written), "s", false, "机器合成朗读这句的书面罗马字（非母语，和孟荣路的录音对比）", MTts.pick(sibeMoll(s.written), null));
     if (tb) h += '<div class="audrow trow">' + tb + '</div><p class="audnote cmp">蓝色＝孟荣路读的<b>锡伯语口语</b>（真人录音）；紫色＝按<b>书面罗马字</b>机器合成（非母语），可以对比口语和书面读法的差别。</p>';
     return h + "</div>";
   }
@@ -251,16 +263,17 @@
     var w = it.w, bs = MExamples.books(w), ms = MExamples.modern(w), h = "";
     var vi = verbInfo(w);
     if (vi) h += '<button class="vlink" data-vl="' + esc(vi.lemma) + '" data-vw="' + esc(w) + '" data-vf="' + (vi.self ? "" : vi.id) + '">' + (vi.self ? "查看全部变形（juraka、jurafi、jurara 这类）›" : "「" + esc(w) + "」是 " + esc(vi.lemma) + " 的" + esc(vi.label) + " · 查看全部变形 ›") + "</button>";
-    h += '<div class="ttsw">' + ttsRow(w, "w") + '<p class="audnote">机器合成的土耳其语声音按规则读这个转写，<b>不是母语者录音</b>，只能当参考。' + "</p></div>";
+    h += '<div class="ttsw">' + ttsRow(w, "w") + '<p class="audnote">机器合成的男声、女声按规则读这个转写，<b>不是母语者录音</b>，只能当参考。' + "</p></div>";
     h += audioWordHTML(w);
     var tot = bs.length + ms.length;
-    h += '<p class="excount">共 ' + tot + " 个例句" + (tot >= 3 ? "，每句标出不同的用法角度和语气" : "（还不到 3 个，待补）") + "。</p>";
+    h += '<p class="excount">共 ' + tot + " 个例句" + (tot >= 3 ? "，每句标出不同的用法角度" : "（还不到 3 个，待补）") + "。</p>";
     h += '<div class="exsec">书中例句 <span class="tag bk">真实语料</span>' + (bs.length ? ' <span class="exn">' + bs.length + " 句</span>" : "") + "</div>";
-    h += '<p class="exnote">原句取自你的逐句对照转写和进阶教程（清代原典），汉译是你自己的稿子；拼写照原书，不改。每个词最多选 3 句，尽量是不同的用法（不同变化形、格助词、搭配、疑问/否定）。「语气」是按汉译自动判断的，用来决定合成朗读的语气。</p>';
-    h += bs.length ? bs.map(function (e, i) { return exHTML("b", e, w, i); }).join("") : '<p class="exempty">语料里没有找到包含「' + esc(w) + '」或它的变化形的句子。</p>';
+    h += '<p class="exnote">原句取自你的逐句对照转写和进阶教程（清代原典），汉译是你自己的稿子；拼写照原书，不改。每个词最多选 3 句，尽量是不同的用法（不同变化形、格助词、搭配、疑问/否定）。朗读的声音：说话人性别明确的句子（如「国王说：……」「姑娘回答：……」）固定用男声或女声；性别看不出来的，同一个词下面按顺序男声、女声、男声、女声……轮流读。</p>';
+    var vst = { n: 0 };   // 例句的声音：说话人性别明确的固定男/女，其余按顺序 男、女、男、女（书中例句和日常例句连着数）
+    h += bs.length ? bs.map(function (e, i) { return exHTML("b", e, w, i, vst); }).join("") : '<p class="exempty">语料里没有找到包含「' + esc(w) + '」或它的变化形的句子。</p>';
     h += '<div class="exsec">日常例句 <span class="tag zn">自拟·待核</span>' + (ms.length ? ' <span class="exn">' + ms.length + " 句</span>" : "") + "</div>";
     h += '<p class="exnote">用现代人日常说话的口吻（吃穿住行、家人、学校、买东西、工作、心情）写的穆麟德转写满语。是我们自己写的，没有母语者审校，不是文献里的原句；用词只取词典、教程、语料里出现过的，动词变化形按本站规则生成。</p>';
-    h += ms.length ? ms.map(function (e, i) { return exHTML("m", e, w, i); }).join("") : '<p class="exempty">这个词还没有写日常例句。</p>';
+    h += ms.length ? ms.map(function (e, i) { return exHTML("m", e, w, i, vst); }).join("") : '<p class="exempty">这个词还没有写日常例句。</p>';
     h += sibeSection(w);
     return h;
   }
@@ -381,7 +394,7 @@
     else insertAt(text + " ", 0);
     persist(); refresh(); keepFocus(); toast("已插入 " + text);
   }
-  var vstack = [], vlemma = "", vfocusW = "", vexs = [];
+  var vstack = [], vlemma = "", vfocusW = "", vexs = [], vst2 = { n: 0 };
   function vsrcTxt(p, k) {
     var s = p.src[k], c = k === "P" ? p.cP : p.cR;
     if (s === "corpus") return "语料里出现 " + (c || "")+ " 次";
@@ -395,7 +408,7 @@
     if (e.ja && opts.ja) h += '<div class="ja"><b>日</b>' + esc(e.ja) + "</div>";
     if (kind === "b") h += '<div class="src">出处：' + esc(e.src) + (e.lemma ? "　（动词 " + esc(e.lemma) + "）" : "") + ' <span class="noaud">朗读为机器合成</span></div>';
     else h += '<div class="src">' + (e.v ? "示范动词 " + esc(e.v) + " · " : "") + "自拟·待核，不是满语原文，没有母语者审校 <span class=\"noaud\">朗读为机器合成</span></div>";
-    h += ttsRow(e.rom, "s");
+    h += sentRow(e.rom, vst2);
     return h + '<div class="btns"><button data-a="xlat">复制拉丁</button><button data-a="xmnc">复制满文</button><button data-a="xconv">转满文</button><button data-a="xuse">加到输入框</button></div></div>';
   }
   function markSurf(rom, surfs) {
@@ -468,7 +481,7 @@
     else if (bg && vi) gl.push((bg.zh || bg.en || "") + " → " + (MVerbs.DERIV.filter(function (d) { return d.id === vi.deriv; })[0] || {}).label);
     $("vGloss").textContent = gl.join(" · ") || "（词典无释义）";
     $("vBack").hidden = vstack.length < 2;
-    vexs = [];
+    vexs = []; vst2 = { n: 0 };
     var h = '<div class="vmeta"><div>词干 <b>' + esc(p.stem) + "-</b> ＋ -mbi（去掉 -mbi 就是词干）。" + (p.note ? " <b>不规则：</b>" + esc(p.note) : "") + "</div>";
     h += "<div>完成形词尾 <b>-" + esc(p.P) + "</b>（" + vsrcTxt(p, "P") + "）；未完成形词尾 <b>-" + esc(p.R) + "</b>（" + vsrcTxt(p, "R") + "）。</div>";
     h += '<div class="vtip">点<b>形式本身</b>＝插入输入框；点右边<b>「说明」</b>看中文说明、日语对应和例句。<span class="tag bk">语料×N</span> 是书里真实出现过；<span class="tag rl">规则</span> 是按规则生成、书里的句子里没找到。</div></div>';
@@ -476,12 +489,12 @@
       var fv = verbInfo(foundW);
       if (fv && !fv.self) h += '<div class="vfound">你打的 <b>' + esc(foundW) + "</b> ＝ " + esc(lemma) + " 的<b>" + esc(fv.label) + "</b>" + (fv.exact ? "" : "（拼写与规则默认形不同，按语料/书中写法也可成立）") + "</div>";
     }
-    h += '<div class="ttsw">' + (E.byWord[lemma] ? ttsRow(lemma, "w") : "") + '<p class="audnote">每个形式右边的 🔈 也是机器合成（土耳其语声音按规则读转写，<b>非母语</b>，只能当参考）。</p></div>';
+    h += '<div class="ttsw">' + (E.byWord[lemma] ? ttsRow(lemma, "w") : "") + '<p class="audnote">每个形式右边的 ♂ 是机器合成的男声（按规则读转写，<b>非母语</b>，只能当参考）。</p></div>';
     h += '<div id="vaud"></div>';
     var gi = -1, isV = MVerbs.isLemma(lemma);
     rows.forEach(function (r) {
       if (r.g !== gi) { gi = r.g; h += '<div class="vgrp">' + MVerbs.GROUPS[gi] + "</div>"; }
-      h += '<div class="frow" data-id="' + r.id + '"><div class="fline"><button class="fins" data-a="ins" data-t="' + esc(r.main) + '"><span class="fw">' + esc(r.main) + '</span><span class="ftag"></span><span class="fl">' + esc(r.label) + '</span></button>' + (isV ? ttsBtn(r.main, "w", true, "机器合成朗读 " + r.main + "（非母语）") : "") + '<button class="fexp" data-a="exp" aria-expanded="false">说明 ▾</button></div><div class="fdet" hidden></div></div>';
+      h += '<div class="frow" data-id="' + r.id + '"><div class="fline"><button class="fins" data-a="ins" data-t="' + esc(r.main) + '"><span class="fw">' + esc(r.main) + '</span><span class="ftag"></span><span class="fl">' + esc(r.label) + '</span></button>' + (isV ? ttsBtn(r.main, "w", true, "机器合成男声朗读 " + r.main + "（非母语）", MTts.has(r.main, "w", "A") ? "A" : "D") : "") + '<button class="fexp" data-a="exp" aria-expanded="false">说明 ▾</button></div><div class="fdet" hidden></div></div>';
     });
     h += '<div class="vgrp">' + MVerbs.GROUPS[6] + '（点开看它自己的变形）</div>';
     der.forEach(function (d) {
@@ -601,11 +614,10 @@
     "<p><b>要分清：</b>这是<b>锡伯语口语</b>，不是满语读音。「锡伯语口语·同源词」按钮表示：锡伯语里有同一个（同源）词，这是它的锡伯语读法，只能当参考。例如书面写 hojo nio?，锡伯语口语读成 hoX na?。<span id='audCount'>…</span></p>" +
     "<p><b>怎么匹配的：</b>用词典里的转写和 Mini Buleku 的书面罗马字逐词对照，再比较汉语/英语释义；释义一致的直接采用，释义对不上的由人工复核一遍，<b>意思冲突或拿不准的一律不放按钮</b>（这些词就没有「锡伯语口语·同源词」按钮）。复核是我做的，没有母语者审校，可能有漏网的同形异义词，发现请告诉我。</p>" +
     "<h3>机器合成朗读（非母语）</h3>" +
-    "<p><b>这是什么：</b>每个词头、每个例句、动词面板里每个变形旁边的紫色「🔈 机器合成·非母语」按钮，是<b>电脑合成的声音</b>，不是任何人读的录音，更不是满语母语者或锡伯语发音人。它和上面的锡伯语真人录音按钮是分开的，也<b>没有把两者拼接</b>。</p>" +
-    "<p><b>声音来源：</b><a href='https://github.com/rhasspy/piper' target='_blank' rel='noopener'>Piper</a> 开源语音合成的土耳其语声音 <b>tr_TR-dfki-medium</b>（语音数据 DFKI，Deutsches Forschungszentrum für Künstliche Intelligenz；<a href='https://huggingface.co/rhasspy/piper-voices/tree/main/tr/tr_TR/dfki/medium' target='_blank' rel='noopener'>模型页</a>），许可 <a href='https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans' target='_blank' rel='noopener'>CC BY-NC-SA 4.0</a>（署名、非商业、相同方式共享）。本站非商业、免费；合成出来的音频同样按 CC BY-NC-SA 4.0 提供，不得商用。</p>" +
-    "<p><b>怎么读的：</b>满语转写先按规则改写成土耳其语拼写，再让土耳其语声音去读：<b>j→c</b>（jurambi 读如 curambi）、<b>c→ç</b>、<b>š→ş</b>、<b>ž→j</b>、<b>w→v</b>、<b>ū→u</b>、<b>ii→i</b>、<b>oo→o</b>、<b>ioi→ü</b>，其余字母照读；撇号和连字符去掉，大小写不分。土耳其语里没有的音（如 x、q）和满语的重音、音长都读不准，所以听起来「接近」但不地道，仅供参考。</p>" +
-    "<p><b>音频怎么放的：</b>事先合成好，放在本站的 tts/ 文件夹里（小 mp3，单声道）。不预先下载：点一下才取那一条，存在你这台设备的浏览器缓存里，以后离线也能听。含有不认识的符号的词条不放按钮。播放时调整响度（原文件都没改）：合成音比原文件低约 5 分贝、锡伯语真人录音提高 2 分贝，两边响度大致相当；比上一版整体<b>大声约 3 分贝</b>。</p>" +
-    "<p><b>语气：</b>例句旁标着「语气·高兴／失望／惊讶／生气／难过／疑问／平叙」。Piper 本身不能表达情绪，所以是<b>近似</b>：同一个声音按语气改变语速、音高（保留音色地移调）、明亮度和响度再合成一条——高兴：快一点、高约 2 个半音、更亮、稍响；惊讶：高约 3 个半音；失望：慢一些、低 1.5 个半音、更暗、更轻；难过：更慢、低 2.5 个半音、更轻；生气：快、更亮、更响；疑问：略高。平叙就是原来那条。书中例句的语气按汉译自动判断（如“高兴”“可惜”“哭”“怒”“竟然”、问号），自拟句是手工标的。</p>" +
+    "<p><b>这是什么：</b>每个词头、每个例句、动词面板里每个变形旁边的紫色 ♂ 男声 / ♀ 女声按钮，是<b>电脑合成的声音</b>，不是任何人读的录音，更不是满语母语者或锡伯语发音人。它和上面的锡伯语真人录音按钮是分开的，也<b>没有把两者拼接</b>。词头有男、女两个按钮；例句只有一个按钮（声音由说话人性别或顺序决定）；动词变形旁是男声。</p>" +
+    "<p><b>声音来源：</b><a href='https://github.com/rhasspy/piper' target='_blank' rel='noopener'>Piper</a> 开源语音合成。<b>男声 ♂</b>：斯洛文尼亚语声库 <b>sl_SI-artur-medium</b>（<a href='https://huggingface.co/rhasspy/piper-voices/tree/main/sl/sl_SI/artur/medium' target='_blank' rel='noopener'>模型页</a>），许可 <a href='https://creativecommons.org/licenses/by/4.0/deed.zh-hans' target='_blank' rel='noopener'>CC BY 4.0</a>（署名）；本站的男声音频是用它合成的，按 CC BY 4.0 署名。<b>女声 ♀</b>：波兰语声库 <b>pl_PL-gosia-medium</b>（<a href='https://huggingface.co/rhasspy/piper-voices/tree/main/pl/pl_PL/gosia/medium' target='_blank' rel='noopener'>模型页</a>），CC0 公共领域。两个声库都不是满语，是借用它们的发音器官去读满语音位。个别文本（含认不出的词）仍是旧的土耳其语声音（DFKI tr_TR-dfki-medium，CC BY-NC-SA 4.0，非商业）。</p>" +
+    "<p><b>怎么读的：</b>用「满语专用音位映射」，把满语转写直接换成音位交给声库（不经过任何别国拼写）：r 是齿龈颤音、k t p c 送气而 g d b j 不送气、h 读 [x]、o 与 u 略长于 a、oo 约两倍长、ū 短而靠后、词尾 b t k 要有除阻、汉语借词的 y（sy ts c'y jy）是舌尖元音；<b>词尾动词词尾 -mbi 读作 -mi</b>（b 不发音，如 arambi→arami；词内的 mb 不变，详见「满语发音」栏的说明）。只有平叙一种语气，没有高兴、失望等变体。每一条都检查过：响度、开头没被吞、词尾辅音、颤音。仍然只是「最近似的音」，不是母语者录音，仅供参考。</p>" +
+    "<p><b>音频怎么放的：</b>事先合成好，放在本站的 tts/ 文件夹里（小 mp3，单声道）。不预先下载：点一下才取那一条，存在你这台设备的浏览器缓存里，以后离线也能听。含有不认识的符号的词条不放按钮。播放时调整响度（原文件都没改），让合成音与锡伯语真人录音大致相当。</p>" +
     "<p><b>怎么播放：</b>点一下播放整段音频（词、变形、例句都只念一遍；例句就是整句那一条），再点一次按钮就停止。</p>" +
     "<h3>满文字体与转换</h3>" +
     "<p>字体 Noto Sans Mongolian（SIL Open Font License 1.1，<a href='fonts/OFL.txt'>许可全文</a>）。转写→满文映射与本站「满文输入」页、教程 mnc.py 相同，已用维基词典 2,237 个满文字头核对，99.4% 一致（剩下的是外来音 jy 等写法差异）。</p>" +

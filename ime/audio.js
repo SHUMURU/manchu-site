@@ -120,7 +120,7 @@
     btn.dataset.st = st || "";
     btn.classList.toggle("on", st === "play"); btn.classList.toggle("busy", st === "load");
     var l = btn.dataset.lbl || "";
-    if (btn.dataset.compact) btn.textContent = st === "load" ? "…" : st === "play" ? "■" : "🔈";
+    if (btn.dataset.compact) btn.textContent = st === "load" ? "…" : st === "play" ? "■" : (btn.dataset.ico || "🔈");
     else btn.textContent = st === "load" ? "… 加载中" : st === "play" ? "■ 停止　" + l : (btn.dataset.ico || "▶") + " " + l;
     btn.setAttribute("aria-pressed", st === "play" ? "true" : "false");
   }

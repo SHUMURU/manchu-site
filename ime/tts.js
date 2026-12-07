@@ -1,12 +1,15 @@
-/* 机器合成朗读（非母语）：Piper 土耳其语声音 tr_TR-dfki-medium（DFKI，CC BY-NC-SA 4.0）按规则读穆麟德转写。
- * 音频是事先合成好的小 mp3，放在本站 tts/<2位>/<16位>.mp3；文件名＝「读音文本」的哈希，所以不需要索引表。
- * 点一下才下载（blob 取回再播，iOS 可靠），存进本机缓存 ttsaudio-v2，之后离线也能听。不预缓存。
- * 2026.12.06-10 全部重新合成（开头补 200 ms 静音、硬起音加渐强、峰值 ≤ −2 dBFS），文件名不变，所以换缓存名 v2 并删掉旧的 ttsaudio-v1。
- * 规则与哈希必须和 tools/tts_lib.py 完全一致（tests/tts.test.js 逐条核对）。 */
+/* 机器合成朗读（非母语）：Piper 开源语音合成，两个声音按「满语专用音位映射」读穆麟德转写（不走拼写规则）：
+ *   A 男声 = sl_SI-artur-medium（斯洛文尼亚语男声，CC BY 4.0，需署名）；D 女声 = pl_PL-gosia-medium（波兰语女声，CC0）。只有平叙一种语气。
+ * 音频是事先合成好的小 mp3，放在本站 tts/<2位>/<16位>.mp3；文件名＝cyrb64(声音ID + "|" + 类型 + "|" + 文本)，类型 y＝发音栏、w＝词头/变形、s＝例句，所以不需要索引表。
+ * 例句的声音：说话人性别明确的（引述句里的国王、姑娘、妻子……）固定男或女；性别不明的按每个词的例句顺序 男、女、男、女……（见 T.pick）。
+ * 个别词/句的男声没通过词尾辅音检查，改用女声（data/tts2.js 的 noA）；有认不出的词的少数文本（data/tts2.js 的 old）继续用旧的土耳其语录音。
+ * 点一下才下载（blob 取回再播，iOS 可靠），存进本机缓存 ttsaudio-v3，之后离线也能听。不预缓存。
+ * 规则与哈希必须和 tools/lib_voice.py、tools/lib_ph.py 的 sanitize 完全一致（tests/tts.test.js 逐条核对）。 */
 (function (g) {
   "use strict";
-  var VOICE_ID = "tr-dfki-medium-v1", CACHE = "ttsaudio-v2";
-  if (g.caches && g.caches.delete) g.caches.delete("ttsaudio-v1").catch(function () {});   // 旧版（开头会被吞）的缓存
+  var VOICE_ID = "tr-dfki-medium-v1", CACHE = "ttsaudio-v3";   // VOICE_ID：旧的土耳其语录音（只给 data/tts2.js 的 old 清单里的文本用）
+  var VID = { A: "mnc-A-artur-v1", D: "mnc-D-gosia-v1" };
+  if (g.caches && g.caches.delete) { g.caches.delete("ttsaudio-v1").catch(function () {}); g.caches.delete("ttsaudio-v2").catch(function () {}); }   // 旧版的缓存
   var ALLOWED = "abcdefghijklmnopqrstuvwxyzšūž' ,.?!;:-";
   var RULES = [["ng", "ng"], ["ii", "i"], ["oo", "o"], ["ioi", "ü"], ["š", "ş"], ["c", "ç"], ["j", "c"], ["ž", "j"], ["ū", "u"], ["w", "v"], ["y", "y"], ["h", "h"], ["e", "e"], ["o", "o"]];
   function sanitize(text, kind) {
@@ -41,34 +44,75 @@
     h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507); h2 ^= Math.imul(h1 ^ (h1 >>> 13), 3266489909);
     return hex8(h2) + hex8(h1);
   }
-  /* 语气：n 平叙（原来的文件，不变）；其他语气是另外合成的一条（语速、音高、亮度、响度不同），文件名里多带语气代码 */
-  var EMO = { n: "平叙", h: "高兴", u: "惊讶", q: "疑问", d: "失望", s: "难过", a: "生气" };
-  function key(m, emo) { return cyrb64(VOICE_ID + "|" + (emo && emo !== "n" && EMO[emo] ? emo + "|" : "") + m); }
-  /* kind 'y'：发音栏的音节和例词。满语专用音位映射 + 波兰语男声 pl_PL-mc_speech-medium（CC0；2026.12.06-17 起，-16 是英语 hfc_male，-15 是哈萨克语声库）；
-   * 文本必须在 data/phon.js 的 clips 清单里；文件名＝cyrb64("pl-mc-v1|y|" + 文本)，与 tools/phon_render.py 的 ykey() 一致。 */
-  var VOICE_Y = "pl-mc-v1", ySet = null;
+  /* 旧的土耳其语录音的键（只有 old 清单里的文本还用）：n 平叙 */
+  function key(m) { return cyrb64(VOICE_ID + "|" + m); }
+  /* 新声音的文本清洗：和 tools/lib_ph.py 的 sanitize 一致（保留撇号 k' g' ts'，连字符变空格，保留 , . ? ! ; :） */
+  var ALLOWED2 = ALLOWED;
+  function sanitize2(text, kind) {
+    var t = String(text).normalize("NFC").toLowerCase().trim(), i, o = "";
+    if (kind === "w") {
+      if (!t) return "";
+      for (i = 0; i < t.length; i++) if (ALLOWED2.indexOf(t.charAt(i)) < 0) return "";
+    } else {
+      for (i = 0; i < t.length; i++) o += ALLOWED2.indexOf(t.charAt(i)) < 0 ? " " : t.charAt(i);
+      t = o;
+    }
+    t = t.replace(/-/g, " ").replace(/\s+/g, " ").trim();
+    return /[a-zšūž]/.test(t) ? t : "";
+  }
+  /* 发音栏（kind y）：文本必须在 data/phon.js 的 clips 清单里 */
+  var ySet = null;
   function clipY(text) {
     var t = String(text).normalize("NFC").trim();
     if (!ySet && g.PHON && g.PHON.clips) { ySet = {}; g.PHON.clips.forEach(function (c) { ySet[c] = 1; }); }
     return ySet && ySet[t] ? t : "";
   }
-  var T = { CACHE: CACHE, mapped: mapped, key: key, cyrb64: cyrb64, EMO: EMO, clipY: clipY };
-  /* 返回相对路径；读不了（含不认识的字符）返回 "" */
-  T.path = function (text, kind, emo) {
-    if (kind === "y") { var y = clipY(text); if (!y) return ""; var ky = cyrb64(VOICE_Y + "|y|" + y); return "tts/" + ky.slice(0, 2) + "/" + ky + ".mp3"; }
-    var m = mapped(text, kind); if (!m) return ""; var k = key(m, emo); return "tts/" + k.slice(0, 2) + "/" + k + ".mp3"; };
-  T.ok = function (text, kind) { if (kind === "y") return !!clipY(text); return !!mapped(text, kind); };
-  /* 播放清单：[{url}]。词、变形、例句都只播对应的那一条整段音频（例句不再逐词第二遍）。 */
-  T.plan = function (text, kind, emo) {
-    var pth = T.path(text, kind, emo); return pth ? [{ url: pth }] : [];
+  /* data/tts2.js：noA{y,w,s}＝男声没过检查、只有女声的文本；gen{m,f}＝说话人性别固定的例句；old{w,s}＝仍用旧录音的文本 */
+  var D2 = null;
+  function d2() {
+    if (D2) return D2;
+    var s = g.TTS2 || {}; D2 = { noA: {}, gen: {}, old: {} };
+    ["y", "w", "s"].forEach(function (k) { D2.noA[k] = {}; ((s.noA || {})[k] || []).forEach(function (t) { D2.noA[k][t] = 1; }); });
+    ["m", "f"].forEach(function (k) { ((s.gen || {})[k] || []).forEach(function (t) { D2.gen[t] = k; }); });
+    ["w", "s"].forEach(function (k) { D2.old[k] = {}; ((s.old || {})[k] || []).forEach(function (t) { D2.old[k][t] = 1; }); });
+    return D2;
+  }
+  function norm(text, kind) { return kind === "y" ? clipY(text) : sanitize2(text, kind); }
+  var T = { CACHE: CACHE, VID: VID, sanitize: sanitize2, mapped: mapped, key: key, cyrb64: cyrb64, clipY: clipY, VOICES: ["A", "D"], VLBL: { A: "男声", D: "女声" }, VICO: { A: "♂", D: "♀" } };
+  /* 这个文本有没有指定声音的录音（A 男声没过检查的返回 false；old 清单里的文本两个声音都没有：返回 false，用 T.path 取旧录音） */
+  T.has = function (text, kind, voice) {
+    var s = norm(text, kind); if (!s) return false;
+    if (kind !== "y" && d2().old[kind][s]) return false;
+    return !(voice === "A" && d2().noA[kind][s]);
   };
-  T.play = function (text, kind, btn, emo) {
-    var parts = T.plan(text, kind, emo); if (!parts.length || !g.MAudio) return;
+  /* 返回相对路径；读不了（含不认识的字符）返回 ""。男声没通过检查的文本，请求 A 时改给 D。 */
+  T.path = function (text, kind, voice) {
+    var s = norm(text, kind); if (!s) return "";
+    if (kind !== "y" && d2().old[kind][s]) { var ko = key(mapped(text, kind)); return "tts/" + ko.slice(0, 2) + "/" + ko + ".mp3"; }
+    var v = (voice === "D" || d2().noA[kind][s]) ? "D" : "A";
+    var k = cyrb64(VID[v] + "|" + kind + "|" + s); return "tts/" + k.slice(0, 2) + "/" + k + ".mp3";
+  };
+  T.ok = function (text, kind) { var s = norm(text, kind); return !!s; };
+  /* 例句说话人性别：'m' / 'f' / ''（不明）。 */
+  T.gender = function (text) { var s = sanitize2(text, "s"); return s ? (d2().gen[s] || "") : ""; };
+  /* 例句选声：性别固定的按性别；其余按 st.n 的奇偶 男、女、男、女…（st = {n: 0} 每个词一个计数器，只数性别不明的）。男声不可用时（noA）改女声。 */
+  T.pick = function (text, st) {
+    var gd = T.gender(text), v;
+    if (gd === "m") v = "A"; else if (gd === "f") v = "D";
+    else { v = st && st.n % 2 ? "D" : "A"; if (st) st.n++; if (v === "A" && d2().noA.s[sanitize2(text, "s")]) v = "D"; }
+    return v;
+  };
+  /* 播放清单：[{url}]。词、变形、例句都只播对应的那一条整段音频。 */
+  T.plan = function (text, kind, voice) {
+    var pth = T.path(text, kind, voice); return pth ? [{ url: pth }] : [];
+  };
+  T.play = function (text, kind, btn, voice) {
+    var parts = T.plan(text, kind, voice); if (!parts.length || !g.MAudio) return;
     g.MAudio.playUrl(parts[0].url, btn, CACHE);
   };
   if (typeof document !== "undefined") document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("button[data-tts]");
-    if (b) { e.preventDefault(); T.play(b.dataset.tts, b.dataset.k || "w", b, b.dataset.emo || "n"); }
+    if (b) { e.preventDefault(); T.play(b.dataset.tts, b.dataset.k || "w", b, b.dataset.v || "A"); }
   });
   g.MTts = T;
 })(typeof window !== "undefined" ? window : globalThis);
