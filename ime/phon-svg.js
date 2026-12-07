@@ -19,14 +19,14 @@
     vel:    [[74, 178], [108, 172], [150, 152], [194, 110], [224, 90], [254, 150], [268, 248]],
     uvu:    [[74, 180], [108, 176], [150, 170], [196, 158], [232, 138], [250, 128], [264, 190], [268, 248]],
     u:      [[74, 176], [108, 166], [150, 140], [192, 104], [222, 94], [254, 150], [268, 248]],      // u：舌面后部高抬近软腭
-    uu:     [[74, 178], [108, 170], [150, 148], [194, 114], [230, 106], [256, 154], [268, 248]]       // ū：短；舌位比 u 略靠后（喉咙方向）、略低，开口稍大一点点（-18：更接近 u）
+    uu:     [[74, 178], [108, 170], [148, 150], [190, 120], [224, 110], [252, 156], [268, 248]]       // ū：短；舌位比 u 略靠后（喉咙方向）、略低，开口稍大一点点（-18：更接近 u）
   };
   function roof(nasal) {
     return "M64 104 Q84 88 102 92 C132 64 190 56 228 76 " + (nasal ? "Q240 100 244 126 Q246 138 254 134 L260 112 Q276 122 282 152" : "Q250 86 252 100 L251 124 Q257 130 262 120 L264 102 Q280 114 284 152") + " L288 252";
   }
   function lips(o) {
     o = o || {};
-    var up = o.closed ? 0 : 0, dn = o.closed ? -8 : 0, pr = o.round ? -9 : 0, op = o.round ? 6 : 0, lab = o.lab ? -12 : 0;
+    var up = o.closed ? 0 : 0, dn = o.closed ? -8 : 0, pr = o.round ? (o.round === "weak" ? -4 : -9) : 0, op = o.round ? (o.round === "weak" ? 3 : 6) : 0, lab = o.lab ? -12 : 0;
     var s = '<path d="M' + (36 + pr) + ' ' + (110 + op) + ' Q' + (28 + pr) + ' ' + (128 + op) + ' ' + (38 + pr) + ' ' + (142 - (o.closed ? 0 : 0) + (o.closed ? 2 : 0)) + ' L58 ' + (140 + (o.closed ? 2 : 0)) + ' Q62 126 58 112 Z" fill="' + C.lip + '" stroke="' + C.lipLine + '" stroke-width="3"/>';
     s += '<path d="M' + (38 + pr) + ' ' + (148 + dn + lab - op / 2) + ' Q' + (28 + pr) + ' ' + (164 + dn + lab) + ' ' + (40 + pr) + ' ' + (180 + dn + lab / 2) + ' L60 ' + (176 + dn + lab / 2) + ' Q64 ' + (160 + dn + lab) + ' 58 ' + (148 + dn + lab) + ' Z" fill="' + C.lip + '" stroke="' + C.lipLine + '" stroke-width="3"/>';
     s += '<rect x="58" y="106" width="9" height="30" rx="3" fill="#fff" stroke="' + C.wall + '" stroke-width="2.5"/><rect x="58" y="152" width="9" height="26" rx="3" fill="#fff" stroke="' + C.wall + '" stroke-width="2.5"/>';
@@ -68,15 +68,15 @@
   };
   D.nasal = function () { return base(dot(224, 80) + '<path d="M250 100 C238 74 150 44 56 66" fill="none" stroke="#2d6cdf" stroke-width="5" marker-end="url(#ah)"/><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#2d6cdf"/></marker></defs>' + T("气流经鼻腔", 150, 44, { c: "#2d6cdf", a: "middle" }) + LBL_POS.velum + LBL_POS.tongue + T("ng：舌根抵软腭，软腭下垂", 190, 280, { s: 19, c: C.hot, a: "middle" }), { tongues: [{ k: "vel" }], nasal: true, aria: "ng：舌根抵软腭，软腭下垂，气流从鼻腔出" }); };
   D.u = function () { return base(dot(222, 92) + LBL_POS.velum + LBL_POS.tongue + T("u：舌面后部高抬，圆唇前突", 190, 280, { s: 18, c: C.hot, a: "middle" }), { tongues: [{ k: "u" }], lips: { round: true }, aria: "u：高后圆唇元音" }); };
-  D.uu = function () { return base(dot(236, 108) + LBL_POS.velum + LBL_POS.tongue + T("ū：短，舌位略靠后、略低于 u，圆唇", 190, 280, { s: 18, c: C.hot, a: "middle" }), { tongues: [{ k: "uu" }], lips: { round: true }, aria: "ū：比 u 略靠后、略开的短后圆唇元音，介于 o 与 u 之间而更接近 u" }); };
-  D.uuover = function () { return base(dot(222, 92) + dot(236, 108) + LBL_POS.velum + T("蓝虚线 u　　红实线 ū", 190, 280, { s: 18, a: "middle" }), { tongues: [{ k: "u", fill: "#9fc0ff", op: 0.35, line: "#2d6cdf", dash: true }, { k: "uu", op: 0.8 }], lips: { round: true }, aria: "u 与 ū 的舌位叠加比较" }); };
+  D.uu = function () { return base(dot(226, 110) + LBL_POS.velum + LBL_POS.tongue + T("ū：短促，舌位靠后、圆唇较弱", 190, 280, { s: 18, c: C.hot, a: "middle" }), { tongues: [{ k: "uu" }], lips: { round: "weak" }, aria: "ū：短促的后元音，圆唇较弱，介于 o 与 u 之间" }); };
+  D.uuover = function () { return base(dot(222, 92) + dot(226, 110) + LBL_POS.velum + T("蓝虚线 u　　红实线 ū", 190, 280, { s: 18, a: "middle" }), { tongues: [{ k: "u", fill: "#9fc0ff", op: 0.35, line: "#2d6cdf", dash: true }, { k: "uu", op: 0.8 }], lips: { round: true }, aria: "u 与 ū 的舌位叠加比较" }); };
   /* 元音图：梯形，横轴前—后，纵轴高—低；颜色＝元音和谐类 */
   var HC = { m: "#d9822b", f: "#2e8b57", n: "#3f7391" };
   function vpos(b, h) { var xl = 50 + 66 * h, xr = 322 - 18 * h; return [xl + b * (xr - xl), 50 + 200 * h]; }
   g.MPhonSvg = {
     D: D,
     vowelChart: function () {
-      var V = [["i", "i", 0, 0, "n", 0], ["u", "u", 1, 0.02, "n", 1], ["ū", "ʊ", 1, 0.3, "m", 1], ["e", "ə~ɤ", 0.52, 0.55, "f", 0], ["o", "ɔ", 1, 0.68, "m", 1], ["a", "ɑ", 0.97, 1, "m", 0]];
+      var V = [["i", "i", 0, 0, "n", 0], ["u", "u", 1, 0.02, "n", 1], ["ū", "ʊ", 0.9, 0.3, "m", 1], ["e", "ə~ɤ", 0.52, 0.55, "f", 0], ["o", "ɔ", 1, 0.68, "m", 1], ["a", "ɑ", 0.97, 1, "m", 0]];
       var s = '<svg class="psvg" viewBox="0 0 360 346" role="img" aria-label="满语元音图：按元音和谐分色" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,\'PingFang SC\',\'Noto Sans SC\',sans-serif"><rect width="360" height="346" fill="#fbfdff" rx="12"/>';
       var p = [vpos(0, 0), vpos(1, 0), vpos(1, 1), vpos(0, 1)];
       s += '<polygon points="' + p.map(function (q) { return q.join(","); }).join(" ") + '" fill="#f3f7fb" stroke="#9db2c3" stroke-width="3"/><line x1="' + vpos(0.5, 0.5)[0] + '" y1="50" x2="' + vpos(0.5, 1)[0] + '" y2="250" stroke="#d3dde6" stroke-width="2" stroke-dasharray="5 5"/>';
@@ -89,7 +89,7 @@
         s += T("[" + v[1] + "]", lx, q[1] + (v[0] === "e" ? 46 : 7), { s: 18, c: c, a: anc });
       });
       s += '<path d="M' + (vpos(1, 0.02)[0] - 4) + ' ' + (vpos(1, 0.02)[1] + 30) + ' L' + (vpos(0.92, 0.3)[0] - 2) + ' ' + (vpos(0.92, 0.3)[1] - 28) + '" stroke="#d62839" stroke-width="3" fill="none" stroke-dasharray="5 4"/>';
-      s += '<rect x="14" y="304" width="14" height="14" fill="' + HC.m + '"/>' + T("阳性 a o ū", 34, 317, { s: 17 }) + '<rect x="142" y="304" width="14" height="14" fill="' + HC.f + '"/>' + T("阴性 e", 162, 317, { s: 17 }) + '<rect x="240" y="304" width="14" height="14" fill="' + HC.n + '"/>' + T("中性 i u", 260, 317, { s: 17 }) + T("◎ 外圈＝圆唇元音　红虚线：u→ū 略低、略后", 180, 340, { s: 15, a: "middle", w: 600 });
+      s += '<rect x="14" y="304" width="14" height="14" fill="' + HC.m + '"/>' + T("阳性 a o ū", 34, 317, { s: 17 }) + '<rect x="142" y="304" width="14" height="14" fill="' + HC.f + '"/>' + T("阴性 e", 162, 317, { s: 17 }) + '<rect x="240" y="304" width="14" height="14" fill="' + HC.n + '"/>' + T("中性 i u", 260, 317, { s: 17 }) + T("◎ 外圈＝圆唇元音　红虚线：u→ū 略低、略偏内、圆唇较弱", 180, 340, { s: 15, a: "middle", w: 600 });
       return s + "</svg>";
     }
   };
