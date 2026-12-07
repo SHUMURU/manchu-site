@@ -78,6 +78,12 @@
     ["Gabelentz 1832", "Élémens de la grammaire mandchoue，§17–19，pp.16–19", "https://archive.org/details/lmensdelagrammai00gabe"],
     ["Fraser 1924", "Tanggu Meyen，Introduction，p.v", ""],
     ["Wylie 1855", "Translation of the Ts'ing wan k'e mung（清文启蒙），Book I，pp.3、15–24", "https://archive.org/details/translationoftsi00chng"],
+    ["Verbiest 1696", "Elementa linguae tartaricae（载 Thévenot, Relations de divers voyages curieux），Caput IV §39，p.12（-mbi 读 -mi；转译·待核）", "https://archive.org/details/relationsdediver02th"],
+    ["Langlès 1807", "Alphabet mantchou（第 3 版），pp.164–165（转译·待核）", "https://archive.org/details/bub_gb_AUpTAAAAcAAJ"],
+    ["Tawney 2007", "Reading Jakdan’s Poetry（哈佛 A.M. 论文），p.57（转述早期文献；转译·待核）", ""],
+    ["Kubo, Kogura & Zhuang 2011", "Basic Sibe，p.38（ILCAA；口语形 -m）", ""],
+    ["Kim et al. 2008", "Materials of Spoken Manchu（三家子），pp.39–41", ""],
+    ["Norman 2013", "A Guide to Manchu Pronunciation，p.xxiv（朗读式 arambi [arambi]）", ""],
     ["Zakharov 1875", "Полный маньчжурско-русский словарь，序 §7–8，pp.15–18（只谈字形）", "https://archive.org/details/polnyimanchzhurs00zakh"]
   ];
   var ANALYSIS = [
@@ -197,6 +203,16 @@
     FIN.forEach(function (c) { h += card(c[0], c[1], c[2], c[3], c[0]); });
     return h;
   }
+  function mbiSection() {   // -20：词尾 -mbi 读 -mi（规则在 tools/mnc_phon.py 的 mbi_final）
+    var M = (g.PHON && g.PHON.mbi) || { final: [], inner: [] }, ZH = { arambi: "做、写", yabumbi: "走", genembi: "去", gisurembi: "说", amba: "大", embici: "或者" };
+    function rows(a) { return a.map(function (w) { var t = chip(w, "合成"); return t ? '<div class="prow"><div class="pw"><b>' + esc(w) + "</b> " + pm(w, "sm") + ' <span class="pz">' + esc(ZH[w] || "") + '</span></div><div class="audrow">' + t + "</div></div>" : ""; }).join(""); }
+    var h = '<h4 class="ph4">词尾 -mbi：本工具读作 -mi</h4>';
+    h += '<div class="pcard"><div class="pch"><b class="pk lt">-mbi</b><span class="pi2">[-mi]</span></div><p class="pd">动词词尾 <b>-mbi</b>（arambi「做」、yabumbi「走」）本工具的合成音读作 <b>-mi</b>：b 不发音，<b>arambi → arami、yabumbi → yabumi</b>。句末和句中的词尾一样处理。词<b>内部</b>的 mb（amba、embici）不变，照读 m＋b。-mbihe、-mbio 等后面还有音节的形式没有改，仍读 -mbi-。</p>';
+    h += '<div class="pcmp"><div class="pcmph">词尾 -mbi（读 -mi；紫＝机器合成）</div>' + rows(M.final) + "</div>";
+    h += '<div class="pcmp"><div class="pcmph">词内 mb（照读，对照）</div>' + rows(M.inner) + "</div>";
+    h += '<p class="audnote">依据（转译·待核）：Verbiest 1696 p.12 与 Langlès 1807 pp.164–165 都记 -mbi 常读作 -mi；Tawney 2007 p.57 概述早期文献「一致认为动词词尾 -mbi 常读 -mi」；Mini Buleku 锡伯语口语形：以 -mbi 结尾的 1,425 个书面词条里 99.4%（1,417 个）口语读 -m 结尾；Kubo 等 2011《Basic Sibe》p.38；Kim 等 2008《Materials of Spoken Manchu》pp.39–41（三家子满语口语 -m）。另：Norman 2013 描写的朗读式仍读 [arambi]（保留 b），所以这是本工具的取舍，不是唯一读法。页码我只核对了部分原页图像，其余来自转述，待核。</p></div>';
+    return h;
+  }
   function headSection() {
     var S = g.PHON, h = '<h3 class="ph3">十二字头（uju）</h3><p class="pd">字头按音节末尾分 12 类：a、ai、ar、an、ang、ak、as、at、ab、ao、al、am（Wikipedia 引 Wylie 1855 等）。第一字头 a 的 131 个音节按传统顺序列在下面（分号分组＝字形和读音更相近的一组）；每个音节：满文＋紫色合成。</p><div class="pcap">第一字头 a（131 个音节）</div>';
     S.head1.forEach(function (row) {
@@ -222,7 +238,7 @@
     return '<div class="pcard pnote"><p class="pd"><b>怎么读这一栏</b>　<span class="pdot t"></span>紫色按钮＝<b>机器合成</b>（非母语）。本栏只放合成音，不放锡伯语录音。</p><p class="pd">合成音用「满语专用映射」：把音位直接交给 Piper，声库是波兰语男声 <b>pl_PL-mc_speech-medium</b>（<a href="https://huggingface.co/rhasspy/piper-voices/tree/main/pl/pl_PL/mc_speech/medium" target="_blank" rel="noopener">rhasspy/piper-voices</a>，CC0 公共领域）。选它是因为实测：它能发出真正的<b>齿龈颤音 [r]</b>（一条里约 3–6 次脉冲，我们对含 r 的条目多合成几遍、挑颤音最清楚的一遍）、i 是紧元音 [i]、a e i o u ū 六个元音互相可分。映射：a [ɑ]、e [e]、i [i]、o [ɔ]、u [u]（都只比 a 略长，真正的长音 oo 约长一倍）、ū（短促、靠后、圆唇较弱，用一个很短的 [ɯ]→[u] 滑向近似，结尾收得干脆）、r [r]（颤音）；k t p c 读送气音，g d b j 读不送气清音，h 读 [x]；音节末的 b t k 读成「除阻」的（闭塞后有一下轻爆破），并有自动检查保证每一条都听得见；词重音放在最后一个音节。已知不足：软腭／小舌的区别没有单独合成；e 只能读成 [e]（这个声库的 [ə] 与 [ɑ] 太接近）；ū 是用 o 到 u 的滑向近似的，只是机器合成的近似。这是「声库能发出的最近似音」，不能代替母语者。每个音节、每个例词都有紫色按钮。</p><div class="audrow"><button class="abtn" id="phOff">离线保存本栏的全部音频</button></div><p class="audnote" id="phOffMsg"></p></div>';
   }
   function build(box) {
-    var h = voiceNote() + vowelSection() + uuSection() + consonantSection() + headSection() + analysisSection();
+    var h = voiceNote() + vowelSection() + uuSection() + consonantSection() + mbiSection() + headSection() + analysisSection();
     box.innerHTML = h;
     var off = document.getElementById("phOff");
     if (off) off.addEventListener("click", function () {
