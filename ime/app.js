@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var VERSION = "2026.12.08-29";
+  var VERSION = "2026.12.08-30";
   var $ = function (id) { return document.getElementById(id); };
   var LS = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
              set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -8,7 +8,7 @@
   try { Object.assign(opts, JSON.parse(LS.get("mime-opts") || "{}")); } catch (e) {}
   function saveOpts() { LS.set("mime-opts", JSON.stringify(opts)); }
 
-  var E = new MEngine.Engine({ primary: self.DICT_PRIMARY, wikt: self.DICT_WIKT, corpus: self.CORPUS_WORDS, next: self.NEXT, store: LS });
+  var E = new MEngine.Engine({ primary: self.DICT_PRIMARY, wikt: self.DICT_WIKT, corpus: self.CORPUS_WORDS, corpusGloss: self.CORPUS_GLOSS, next: self.NEXT, store: LS });
   var ta = $("ta"), cands = $("cands"), list = $("candlist");
   var current = [];
 
@@ -82,7 +82,7 @@
         if (it.fr) g.push("法：" + esc(it.fr));
         if (!g.length && it.src === "c" && vi && !vi.self) g.push(esc(gloss(it)));
       }
-      var src = it.form ? "点一下：把刚打的词换成这个形式" : it.src === "p" ? "主词典 " + esc(it.ref || "") : it.src === "w" ? "维基词典（CC BY-SA 4.0）" : "语料词：在你的转写文本里出现 " + it.freq + " 次，词典未收";
+      var src = it.form ? "点一下：把刚打的词换成这个形式" : it.src === "p" ? "主词典 " + esc(it.ref || "") : it.src === "w" ? "维基词典（CC BY-SA 4.0）" : "语料词：在你的转写文本里出现 " + it.freq + " 次，词典未收" + (it.glossNote ? " · 释义来源：" + it.glossNote : "");
       if (it.flag) src += " · " + esc(it.flag);
       return '<div class="cirow' + (canV ? " hasv" : "") + '"><button class="ci" data-i="' + i + '"><span class="w">' + esc(it.w) + "</span>" + tags(it, isNext) +
         '<span class="g">' + (g.join("　") || "（无释义）") + '</span><span class="s">' + src + '</span></button>' + (it.form && it.form.all ? "" : '<button class="exbtn" data-i="' + i + '" aria-label="查看' + esc(it.w) + '的例句">例句</button>') + (canV ? '<button class="vbbtn" data-i="' + i + '" aria-label="查看' + esc(it.w) + '的变形">变形</button>' : "") + "</div>";
@@ -602,7 +602,7 @@
     "<h3>副词典（维基词典，" + nW.toLocaleString() + " 个词头，其中 " + nWnew.toLocaleString() + " 个主词典没有）</h3>" +
     "<p>英文版与中文版 Wiktionary 的满语词条，经 <a href='https://kaikki.org/'>kaikki.org</a>（wiktextract）提取，中文释义已繁转简。许可：<a href='https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hans'>CC BY-SA 4.0</a>（并适用 GFDL），作者为维基词典各位编者。候选里显示蓝色「维基」，可在设置里关闭。数据文件 data/dict-wiktionary.js 同样以 CC BY-SA 4.0 发布。</p>" +
     "<h3>语料与联想</h3>" +
-    "<p>词频和「下一个词」联想统计自你自己的逐句对照转写（尸语故事、满蒙消遣、字法举一歌、满汉类书、庸言知旨、算法纂要、翻译效坤诗钞等）。另有 " + nC.toLocaleString() + " 个词典未收、但在这些文本里出现 2 次以上的词形，显示灰色「语料」、没有释义。</p>" +
+    "<p>词频和「下一个词」联想统计自你自己的逐句对照转写（尸语故事、满蒙消遣、字法举一歌、满汉类书、庸言知旨、算法纂要、翻译效坤诗钞等）。另有 " + nC.toLocaleString() + " 个词典未收、但在这些文本里出现 2 次以上的词形，显示灰色「语料」。其中高频词和能靠构词法推出来的（格后缀、-ngge、复数等）已在 data/dict-corpus-gloss.js 里补了释义并注明来源（手工核对/构词推导，带【待核】的是推测）；其余仍无释义。</p>" +
     "<h3>例句（点输入框下方的「查看……的例句」按钮）</h3>" +
     "<p><b>书中例句（真实语料）：</b>只取你自己的逐句对照转写和进阶教程里的清代原句（《清文虚字指南编》《庸言知旨》《算法纂要》《尸语故事》《满蒙消遣》《清文字法举一歌》《清文启蒙》《满洲实录》《翻译效坤诗钞》等），汉译是你自己的稿子，注明书名和位置。拼写照原书；带「待核」的译文保留标记。词典里的词和它的变化形，找得到才显示，找不到就留空，不凑数；长得像的别的词不算（如 goloi 是 golo「路」的属格，goloho 是 golombi「惊」的完成形，各归各的词）。进阶教程里引用的维基文库满文录文按 CC BY-SA 4.0 署名「维基文库」。自拟课文不在其中。</p>" +
     "<p><b>日常例句（自拟·待核）：</b>这些是把<b>日语日常会话里最常见的句型</b>（问候、购物、家人、天气、学校、问路等一般性句子）<b>改写成穆麟德转写的满语</b>，后来又补了用现代人口吻写的日常句子和常用短语（如 buda jembi、uju nimembi、aga nakaha），旁边附日文和汉译。<b>不是满语文献里的原句，也没有母语者审校</b>，请当作造句参考，别当成标准说法。每句只用词典和语料里出现过的词和变化形，并经程序检查。目前覆盖 <span id='exCount'>…</span>。</p>" +

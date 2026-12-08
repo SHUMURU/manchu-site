@@ -34,7 +34,13 @@
       add({ w: r[0], zh: r[1], ja: r[2], en: r[3], eu: !!r[4], flag: r[5], freq: r[6] || 0, ref: r[7], fr: r[8] || "", src: "p" });
     });
     (opts.wikt || []).forEach(function (r) { add({ w: r[0], zh: r[1], ja: "", en: r[2], freq: r[3] || 0, src: "w" }); });
-    (opts.corpus || []).forEach(function (r) { add({ w: r[0], zh: "", ja: "", en: "", freq: r[1] || 0, src: "c" }); });
+    var glossMap = {};
+    (opts.corpusGloss || []).forEach(function (r) { glossMap[r[0]] = r; });
+    this.glossMap = glossMap;
+    (opts.corpus || []).forEach(function (r) {
+      var g = glossMap[r[0]];
+      add({ w: r[0], zh: g ? g[1] : "", ja: "", en: "", freq: r[1] || 0, src: "c", glossNote: g ? g[2] : "" });
+    });
   }
 
   Engine.prototype.save = function () { if (this.store) this.store.set("mime-learn", JSON.stringify(this.learn)); };
@@ -89,7 +95,9 @@
       var ab = k.split("\u0001"); if (ab[0] === prev) sc[ab[1]] = (sc[ab[1]] || 0) + 3 * Math.log(1 + self.learn.b[k]);
     });
     return Object.keys(sc).sort(function (a, b) { return sc[b] - sc[a]; }).slice(0, limit || 12).map(function (w) {
-      return self.byWord[w] || { w: w, zh: "", ja: "", en: "", src: "c", freq: 0 };
+      if (self.byWord[w]) return self.byWord[w];
+      var g = self.glossMap[w];
+      return { w: w, zh: g ? g[1] : "", ja: "", en: "", src: "c", freq: 0, glossNote: g ? g[2] : "" };
     });
   };
 
