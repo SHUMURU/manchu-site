@@ -118,6 +118,76 @@
     var parts = T.plan(text, kind, voice); if (!parts.length || !g.MAudio) return;
     g.MAudio.playUrl(parts[0].url, btn, CACHE);
   };
+  /* 输入框即时朗读（蒙古女声）：满语穆麟德转写先转蒙古西里尔拼写，再用设备自带的蒙古语女声
+   * （speechSynthesis 的 mn-MN 语音，如 Microsoft Yesui）即时合成。设备没有蒙古女声时明确提示，
+   * 不拿其他声音冒充。iPhone 系统没有蒙古语语音；Edge TTS 直连因 Safari 的 UA 没有 Edg 标识会被拒。 */
+  var MN_MAP = { a: "а", b: "б", c: "ч", d: "д", e: "ө", f: "ф", g: "г", h: "х", i: "и", j: "ж",
+    k: "к", l: "л", m: "м", n: "н", o: "о", p: "п", r: "р", s: "с", t: "т", u: "у", "ū": "ү",
+    w: "в", y: "й", z: "з", "š": "ш", "ž": "ж" };
+  T.toMn = function (text) {
+    var t = String(text).normalize("NFC").toLowerCase();
+    t = t.replace(/ts'/g, "ц").replace(/([kgcsj])'/g, "$1");
+    var out = "";
+    for (var i = 0; i < t.length; i++) {
+      var ch = t.charAt(i);
+      if (MN_MAP[ch] || ch === "ц") out += MN_MAP[ch] || ch;
+      else if (" ,.?!;:".indexOf(ch) >= 0) out += ch;
+      else if (ch === "\n") out += ". ";
+    }
+    return out.replace(/\s+/g, " ").replace(/\s+([,.?!;:])/g, "$1").trim();
+  };
+  var mnBtn = null;
+  function restoreMnBtn(btn) {
+    if (!btn) return;
+    btn.dataset.st = ""; btn.classList.remove("busy", "on");
+    btn.textContent = (btn.dataset.ico || "♀") + " " + (btn.dataset.lbl || "蒙古女声朗读");
+    btn.setAttribute("aria-pressed", "false");
+  }
+  function pickMnFemale(voices) {
+    var mn = (voices || []).filter(function (v) { return /^mn/i.test(v.lang || ""); });
+    if (!mn.length) return null;
+    var fem = mn.filter(function (v) { return /yesui|female|woman/i.test(v.name || ""); })[0];
+    if (fem) return fem;
+    var notMale = mn.filter(function (v) { return !/bataa|male|man\b/i.test(v.name || ""); })[0];
+    return notMale || null;
+  }
+  T.pickMnFemale = pickMnFemale;
+  /* notify(msg)：给界面弹提示。再点同一按钮＝停止。 */
+  T.readMn = function (text, btn, notify) {
+    notify = notify || function () {};
+    var ss = g.speechSynthesis;
+    if (btn && btn === mnBtn && btn.dataset.st === "play") {
+      if (ss) ss.cancel(); mnBtn = null; restoreMnBtn(btn); return;
+    }
+    var mn = T.toMn(text);
+    if (!/[а-яөү]/i.test(mn)) { notify("先在输入框里打满语词句，再点朗读"); return; }
+    if (!ss || typeof SpeechSynthesisUtterance === "undefined") {
+      notify("这台设备不支持即时朗读（没有蒙古女声）"); return;
+    }
+    if (g.MAudio) g.MAudio.stop();
+    function speak(voice) {
+      if (!voice) {
+        notify("这台设备没有蒙古女声，无法即时朗读（iPhone 系统无蒙古语语音；可用 Windows Edge 打开本站试 Yesui 女声）");
+        return;
+      }
+      ss.cancel();
+      var u = new SpeechSynthesisUtterance(mn);
+      u.voice = voice; u.lang = voice.lang || "mn-MN"; u.rate = 0.92;
+      mnBtn = btn;
+      if (btn) { btn.dataset.st = "play"; btn.classList.add("on"); btn.textContent = "■ 停止　" + (btn.dataset.lbl || "蒙古女声朗读"); btn.setAttribute("aria-pressed", "true"); }
+      u.onend = u.onerror = function () { if (mnBtn === btn) mnBtn = null; restoreMnBtn(btn); };
+      ss.speak(u);
+    }
+    var voices = ss.getVoices ? ss.getVoices() : [];
+    if (voices && voices.length) { speak(pickMnFemale(voices)); return; }
+    var done = false;
+    var timer = setTimeout(function () { if (!done) { done = true; speak(pickMnFemale(ss.getVoices())); } }, 800);
+    if (ss.addEventListener) ss.addEventListener("voiceschanged", function h() {
+      if (done) return; done = true; clearTimeout(timer);
+      if (ss.removeEventListener) ss.removeEventListener("voiceschanged", h);
+      speak(pickMnFemale(ss.getVoices()));
+    });
+  };
   if (typeof document !== "undefined") document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("button[data-tts]");
     if (b) { e.preventDefault(); T.play(b.dataset.tts, b.dataset.k || "w", b, b.dataset.v || "A"); }

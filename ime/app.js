@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var VERSION = "2026.12.08-31";
+  var VERSION = "2026.12.09-32";
   var $ = function (id) { return document.getElementById(id); };
   var LS = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
              set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -570,6 +570,8 @@
     var fallback = function () { var t = document.createElement("textarea"); t.value = text; t.setAttribute("readonly", ""); t.style.position = "fixed"; t.style.opacity = "0"; document.body.appendChild(t); t.select(); t.setSelectionRange(0, text.length); try { document.execCommand("copy"); done(); } catch (e) { toast("复制失败，请长按文字手动复制"); } t.remove(); };
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
   }
+  /* 输入框即时朗读：蒙古女声（见 tts.js 的 MTts.readMn） */
+  $("readMn").addEventListener("click", function () { MTts.readMn(ta.value, this, toast); });
   $("copyLat").addEventListener("click", function () { copy(ta.value, "拉丁转写"); });
   $("copyMnc").addEventListener("click", function () { copy(Manchu.toManchu(ta.value), "满文"); });
   $("clearBtn").addEventListener("click", function () { if (!ta.value || confirm("清空全部文字？")) { ta.value = ""; persist(); refresh(); ta.focus(); } });
@@ -620,7 +622,7 @@
     "<p><b>要分清：</b>这是<b>锡伯语口语</b>，不是满语读音。「锡伯语口语·同源词」按钮表示：锡伯语里有同一个（同源）词，这是它的锡伯语读法，只能当参考。例如书面写 hojo nio?，锡伯语口语读成 hoX na?。<span id='audCount'>…</span></p>" +
     "<p><b>怎么匹配的：</b>用词典里的转写和 Mini Buleku 的书面罗马字逐词对照，再比较汉语/英语释义；释义一致的直接采用，释义对不上的由人工复核一遍，<b>意思冲突或拿不准的一律不放按钮</b>（这些词就没有「锡伯语口语·同源词」按钮）。复核是我做的，没有母语者审校，可能有漏网的同形异义词，发现请告诉我。</p>" +
     "<h3>机器合成朗读（非母语）</h3>" +
-    "<p><b>这是什么：</b>满语发音栏的紫色按钮（单一声音）、每个词头、每个例句、动词面板里每个变形旁边的紫色 ♂ 男声 / ♀ 女声按钮，是<b>电脑合成的声音</b>，不是任何人读的录音，更不是满语母语者或锡伯语发音人。它和上面的锡伯语真人录音按钮是分开的，也<b>没有把两者拼接</b>。词头有男、女两个按钮；例句只有一个按钮（声音由说话人性别或顺序决定）；动词变形旁是男声。</p>" +
+    "<p><b>这是什么：</b>满语发音栏的紫色按钮（单一声音）、每个词头、每个例句、动词面板里每个变形旁边的紫色 ♂ 男声 / ♀ 女声按钮，是<b>电脑合成的声音</b>，不是任何人读的录音，更不是满语母语者或锡伯语发音人。它和上面的锡伯语真人录音按钮是分开的，也<b>没有把两者拼接</b>。词头有男、女两个按钮；例句只有一个按钮（声音由说话人性别或顺序决定）；动词变形旁是男声。输入框下方的 ♀ 蒙古女声朗读即时朗读框中词句：转写转成蒙古西里尔拼写后，用设备自带的蒙古语女声（如 Microsoft Yesui）合成；设备没有蒙古女声时明确提示，不用其他声音冒充。</p>" +
     "<p><b>声音来源：</b><a href='https://github.com/rhasspy/piper' target='_blank' rel='noopener'>Piper</a> 开源语音合成。<b>男声 ♂</b>：斯洛文尼亚语声库 <b>sl_SI-artur-medium</b>（<a href='https://huggingface.co/rhasspy/piper-voices/tree/main/sl/sl_SI/artur/medium' target='_blank' rel='noopener'>模型页</a>），许可 <a href='https://creativecommons.org/licenses/by/4.0/deed.zh-hans' target='_blank' rel='noopener'>CC BY 4.0</a>（署名）；本站<b>词头和动词变形</b>的男声音频是用它合成的，按 CC BY 4.0 署名。<b>例句的男声</b>与发音栏相同，用波兰语 <b>pl_PL-mc_speech-medium</b>（CC0），不用 artur。<b>女声 ♀</b>：波兰语声库 <b>pl_PL-gosia-medium</b>（<a href='https://huggingface.co/rhasspy/piper-voices/tree/main/pl/pl_PL/gosia/medium' target='_blank' rel='noopener'>模型页</a>），CC0 公共领域；个别女声条目（如例句 ini gisun tašan）已换蒙古女声 <b>oron-tts</b>（喀尔喀蒙古语 F5-TTS 微调，CC-BY-4.0），仍是机器合成、非母语录音。<b>满语发音栏</b>（元音、辅音、十二字头）只有<b>一个声音</b>：波兰语声库 <b>pl_PL-mc_speech-medium</b>（<a href='https://huggingface.co/rhasspy/piper-voices/tree/main/pl/pl_PL/mc_speech/medium' target='_blank' rel='noopener'>模型页</a>），CC0 公共领域，没有男女之分。几个声库都不是满语，是借用它们的发音器官去读满语音位。个别文本（含认不出的词）仍是旧的土耳其语声音（DFKI tr_TR-dfki-medium，CC BY-NC-SA 4.0，非商业）。</p>" +
     "<p><b>怎么读的：</b>用「满语专用音位映射」，把满语转写直接换成音位交给声库（不经过任何别国拼写）：r 是齿龈颤音、k t p c 送气而 g d b j 不送气、h 读 [x]、o 与 u 略长于 a、oo 约两倍长、ū 短而靠后、词尾 b t k 要有除阻、汉语借词的 y（sy ts c'y jy）是舌尖元音；<b>词尾动词词尾 -mbi 读作 -mi</b>（b 不发音，如 arambi→arami；词内的 mb 不变，详见「满语发音」栏的说明）。只有平叙一种语气，没有高兴、失望等变体。每一条都检查过：响度、开头没被吞、词尾辅音、颤音。仍然只是「最近似的音」，不是母语者录音，仅供参考。</p>" +
     "<p><b>音频怎么放的：</b>事先合成好，放在本站的 tts/ 文件夹里（小 mp3，单声道）。不预先下载：点一下才取那一条，存在你这台设备的浏览器缓存里，以后离线也能听。含有不认识的符号的词条不放按钮。播放时调整响度（原文件都没改），让合成音与锡伯语真人录音大致相当。</p>" +
