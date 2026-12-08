@@ -26,6 +26,11 @@
  <span class="badge ok" data-i18n="dict_src_ok"></span><span class="badge ai" data-i18n="dict_src_ai"></span><span class="badge check" data-i18n="dict_src_check"></span><span class="badge soon" data-i18n="dict_src_adv"></span>
  <span>· <span id="count"></span></span></div>
 <p class="small" data-i18n="dict_adv_hint"></p>
+<section class="panel gram-panel" id="grammar">
+ <h2 style="margin-top:0" data-i18n="dict_gram_title"></h2>
+ <p class="small" data-i18n="dict_gram_sub"></p>
+ <div id="gram-list"></div>
+</section>
 <div class="entries" id="list"></div>
 <p id="none" class="panel" hidden data-i18n="dict_none"></p>
 <section class="panel giscus-panel" id="comments">
@@ -43,6 +48,7 @@
 <script src="assets/i18n/ko.js"></script>
 <script src="assets/js/mnc.js"></script>
 <script src="assets/js/dict-data.js"></script>
+<script src="assets/js/dict-grammar.js"></script>
 <script src="assets/js/vocab-advanced.js"></script>
 <script src="assets/js/site.js?v=2026.12.08-1"></script>
 <script src="assets/js/giscus.js"></script>
@@ -55,6 +61,33 @@ var ADV_THEME={};
 if(window.VOCAB&&VOCAB.themes){VOCAB.themes.forEach(function(th){ADV_THEME[th.k]=th.t;});}
 function fold(s){return (s||'').toLowerCase().replace(/ū/g,'u').replace(/š/g,'s').replace(/ž/g,'z').replace(/uu/g,'u').replace(/v/g,'u').replace(/x/g,'s');}
 function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function gramCat(id){return (window.DICT_GRAMMAR||[]).filter(function(c){return c.id===id;})[0];}
+function gramRulesHtml(c){
+  return '<p class="small">'+esc(c.intro[Site.lang()]||c.intro.zh)+'</p><ul class="gram-rules">'+c.rules.map(function(r){
+    return '<li><b>'+esc(r.form)+'</b> '+esc(r.zh)+'<br><span class="rom">'+esc(r.ex)+'</span> '+esc(r.exzh)+
+      ' <span class="small">（'+Site.t('dict_gram_src')+'：'+esc(r.src)+'）</span></li>';}).join('')+'</ul>';
+}
+function renderGrammar(){
+  var L=Site.lang();
+  document.getElementById('gram-list').innerHTML=(window.DICT_GRAMMAR||[]).map(function(c){
+    return '<details class="gram-cat" id="gram-'+c.id+'"><summary>'+esc(c.title[L]||c.title.zh)+'</summary>'+gramRulesHtml(c)+'</details>';
+  }).join('');
+}
+function gramSearchHtml(q){
+  if(!q||!window.DICT_GRAMMAR) return '';
+  var hits=DICT_GRAMMAR.filter(function(c){return c.triggers.some(function(t){return fold(t)===q;});});
+  return hits.map(function(c){
+    return '<article class="entry gram-hit"><div class="info"><div><span class="badge ok">'+Site.t('dict_gram_card')+'</span> '+
+      '<span class="rom">'+esc(c.title[Site.lang()]||c.title.zh)+'</span></div>'+gramRulesHtml(c)+
+      '<div class="foot"><a class="linkbtn" href="#gram-'+c.id+'" onclick="var d=document.getElementById(\'gram-'+c.id+'\');if(d)d.open=true;">'+Site.t('dict_gram_more')+'</a></div></div></article>';
+  }).join('');
+}
+function gramNoteHtml(rom){
+  var n=(window.DICT_GRAMMAR_NOTES||{})[rom]; if(!n) return '';
+  var c=gramCat(n.cat);
+  return '<p class="gram-note"><span class="badge ok">'+Site.t('dict_gram_card')+'</span> '+esc(n.note)+
+    (c?' <a class="linkbtn" href="#gram-'+c.id+'" onclick="var d=document.getElementById(\'gram-'+c.id+'\');if(d)d.open=true;">'+esc(c.title[Site.lang()]||c.title.zh)+'</a>':'')+'</p>';
+}
 function render(){
   var L=Site.lang(), qraw=document.getElementById('q').value.trim(), q=fold(qraw);
   var order=[L].concat(['zh','ja','en'].filter(function(x){return x!==L;}));
@@ -79,6 +112,7 @@ function render(){
       return '<dt>'+lab[l]+'</dt><dd lang="'+lg+'"'+(l===L?' class="cur"':'')+'>'+e[l]+b+'</dd>';}).join('');
     return head+'<article class="entry"><div class="mnc-col"><span data-mnc="'+esc(e.rom)+'"></span></div>'+
       '<div class="info">'+(e.sp?'<div class="thumb" role="img" aria-label="'+esc(e.rom)+'" style="background-size:'+(DICT_SPRITE.cols*100)+'% auto;background-position:'+(e.sp[0]*100/(DICT_SPRITE.cols-1))+'% '+(e.sp[1]*100/(DICT_SPRITE.rows-1))+'%"></div>':'')+'<div><span class="rom">'+esc(e.rom)+'</span><span class="pos">'+Site.t('pos_'+e.pos)+'</span></div><dl>'+dl+'</dl>'+
+      gramNoteHtml(e.rom)+
       '<div class="foot">'+(e.check?'<span class="badge check">'+Site.t('dict_src_check')+'</span>':'<span class="badge ok">'+Site.t('dict_src_ok')+'</span>')+
       '<button class="linkbtn" onclick="toast(Site.t(\'dict_edit_note\'))">'+Site.t('dict_edit')+'</button></div></div>'+'</article>';
   }).join('');
@@ -107,7 +141,8 @@ function render(){
         '<a class="linkbtn" href="https://shumuru.github.io/Manchu-advanced/vocab/index.html" target="_blank" rel="noopener">'+Site.t('dict_adv_more')+'</a></div></div></article>';
     }).join('');
   }
-  document.getElementById('list').innerHTML=html;
+  document.getElementById('list').innerHTML=gramSearchHtml(q)+html;
+  renderGrammar();
   Site.renderMnc(document.getElementById('list'));
   var total=items.length+advShown;
   var msg=Site.t('dict_count',{n:total});

@@ -307,3 +307,11 @@ table.t td.mnccell .mnc{font-size:18px;max-height:150px;overflow:auto}
   .hero .in{margin:150px 10px 12px}
   .sample-line{gap:10px}
 }
+.gram-panel{margin:14px 0}
+.gram-cat{border-top:1px solid var(--line);padding:8px 0}
+.gram-cat summary{cursor:pointer;font-weight:700;color:var(--olive-dark)}
+.gram-rules{margin:6px 0;padding-left:1.2em}
+.gram-rules li{margin:6px 0;line-height:1.55}
+.gram-rules .rom{font-size:.98rem}
+.gram-note{margin:8px 0 0;font-size:.92rem;line-height:1.55}
+.gram-hit{border-color:var(--teal)}
