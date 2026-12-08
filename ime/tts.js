@@ -1,5 +1,5 @@
 /* 机器合成朗读（非母语）：Piper 开源语音合成，两个声音按「满语专用音位映射」读穆麟德转写（不走拼写规则）：
- *   词头/变形的男声 A = sl_SI-artur-medium（斯洛文尼亚语，CC BY 4.0，需署名）；女声 D = pl_PL-gosia-medium（波兰语，CC0）。
+ *   词头/变形的男声 A = sl_SI-artur-medium（斯洛文尼亚语，CC BY 4.0，需署名）；女声 D = pl_PL-gosia-medium（波兰语，CC0）；data/tts-mn-female.js 覆盖层里的条目改用蒙古女声（oron-tts，CC-BY-4.0）。
  *   例句的男声（选 A 时）= 发音栏同一套波兰语 pl_PL-mc_speech-medium（CC0）；例句女声仍是 gosia。只有平叙一种语气。
  * 音频是事先合成好的小 mp3，放在本站 tts/<2位>/<16位>.mp3；文件名＝cyrb64(声音ID + "|" + 类型 + "|" + 文本)，类型 y＝发音栏、w＝词头/变形、s＝例句，所以不需要索引表。
  * 例句的声音：说话人性别明确的（引述句里的国王、姑娘、妻子……）固定男或女；性别不明的按每个词的例句顺序 男、女、男、女……（见 T.pick）。
@@ -110,6 +110,8 @@
   };
   /* 播放清单：[{url}]。词、变形、例句都只播对应的那一条整段音频。 */
   T.plan = function (text, kind, voice) {
+    var ov = g.TTS_MN_F && voice === "D" && g.TTS_MN_F[kind + "|" + norm(text, kind)];
+    if (ov) return [{ url: "data:audio/mpeg;base64," + ov }];
     var pth = T.path(text, kind, voice); return pth ? [{ url: pth }] : [];
   };
   T.play = function (text, kind, btn, voice) {
