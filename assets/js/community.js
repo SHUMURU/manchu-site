@@ -58,10 +58,14 @@
     else if (loaded) render(cache);
   }
   function load() {
-    fetch(API, { headers: { Accept: "application/vnd.github+json" } })
+    var box = document.getElementById("threads");
+    if (box && !loaded) box.innerHTML = '<p class="loading-box">' + esc(Site.t("loading_recent")) + "</p>";
+    var ctl = ("AbortController" in window) ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, 8000) : null;
+    fetch(API, { headers: { Accept: "application/vnd.github+json" }, signal: ctl ? ctl.signal : undefined })
       .then(function (r) { if (!r.ok) throw new Error("http "+r.status); return r.json(); })
-      .then(function (data) { cache = Array.isArray(data) ? data : []; loaded = true; error = false; show(); })
-      .catch(function () { error = true; show(); });
+       .then(function (data) { if (timer) clearTimeout(timer); cache = Array.isArray(data) ? data : []; loaded = true; error = false; show(); })
+      .catch(function () { if (timer) clearTimeout(timer); error = true; show(); });
   }
   document.addEventListener("DOMContentLoaded", load);
   document.addEventListener("langchange", show);

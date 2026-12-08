@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>满语交流社 · Manju Gisun Commons</title>
-<meta name="description" content="满文·满语爱好者社区（原型）/ Manchu language community prototype / 満洲語コミュニティ（試作）">
+<meta name="description" content="满文·满语爱好者社区 / Manchu language community / 満洲語コミュニティ">
 <meta name="theme-color" content="#726D40">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -13,13 +13,13 @@
 <link rel="icon" href="assets/icons/favicon.ico?v=2026.12.07-1" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png?v=2026.12.07-1">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v=2026.12.07-1">
-<link rel="stylesheet" href="assets/css/site.css?v=2026.12.07-1">
+<link rel="stylesheet" href="assets/css/site.css?v=2026.12.08-1">
 </head>
 <body data-page="dictionary" data-title="dict_title">
 <main>
 <section class="page-hero"><img src="assets/img/op05.jpg" alt=""><div class="in"><h1 data-i18n="dict_title"></h1><p data-i18n="dict_sub"></p></div></section>
 <div class="toolbar">
- <div class="search"><input id="q" type="search" data-i18n-ph="dict_search" autocomplete="off"></div>
+ <div class="search"><input id="q" type="search" data-i18n-ph="dict_search" autocomplete="off"></div><button class="btn ghost" id="clearq" type="button" data-i18n="dict_clear"></button>
  <div class="chips" id="chips"></div>
 </div>
 <div class="legend"><b data-i18n="dict_legend"></b>:
@@ -44,7 +44,7 @@
 <script src="assets/js/mnc.js"></script>
 <script src="assets/js/dict-data.js"></script>
 <script src="assets/js/vocab-advanced.js"></script>
-<script src="assets/js/site.js?v=2026.12.07-1"></script>
+<script src="assets/js/site.js?v=2026.12.08-1"></script>
 <script src="assets/js/giscus.js"></script>
 <script>
 function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('on')},2600);}
@@ -58,18 +58,26 @@ function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').
 function render(){
   var L=Site.lang(), qraw=document.getElementById('q').value.trim(), q=fold(qraw);
   var order=[L].concat(['zh','ja','en'].filter(function(x){return x!==L;}));
-  var items=DICT.filter(function(e){
-    if(pos!=='all'&&e.pos!==pos) return false;
-    if(!q) return true;
-    return [e.rom,e.zh,e.ja,e.en].some(function(v){return fold(v).indexOf(q)>=0;});
+  function rank(rom,zh){ if(!q) return 1; var r=fold(rom); if(r===q) return 0; if(r.indexOf(q)===0) return 1; return 2; }
+  var seen={}, items=[];
+  DICT.forEach(function(e){
+    if(pos!=='all'&&e.pos!==pos) return;
+    if(q && ![e.rom,e.zh,e.ja,e.en].some(function(v){return fold(v).indexOf(q)>=0;})) return;
+    var k=fold(e.rom)+'|'+e.pos;
+    if(seen[k]){ ['zh','ja','en'].forEach(function(l){ if(e[l]&&seen[k][l].indexOf(e[l])<0) seen[k][l]+='；'+e[l]; }); return; }
+    var c=Object.assign({},e); seen[k]=c; items.push(c);
   });
+  items.sort(function(a,b){return rank(a.rom)-rank(b.rom);});
   var lab={zh:'中',ja:'日',en:'EN'};
+  var lastRank=-1;
   var html=items.map(function(e){
+    var head='';
+    if(q){ var rk=rank(e.rom); if(rk!==lastRank){ lastRank=rk; head='<h3 class="dict-group">'+Site.t(rk===0?'dict_exact':rk===1?'dict_prefix':'dict_contains')+'</h3>'; } }
     var dl=order.map(function(l){
       var b=e.src[l]==='ai'?' <span class="badge ai">'+Site.t('dict_src_ai')+'</span>':'';
       var lg=l==='zh'?'zh-Hans':l;
       return '<dt>'+lab[l]+'</dt><dd lang="'+lg+'"'+(l===L?' class="cur"':'')+'>'+e[l]+b+'</dd>';}).join('');
-    return '<article class="entry"><div class="mnc-col"><span data-mnc="'+esc(e.rom)+'"></span></div>'+
+    return head+'<article class="entry"><div class="mnc-col"><span data-mnc="'+esc(e.rom)+'"></span></div>'+
       '<div class="info">'+(e.sp?'<div class="thumb" role="img" aria-label="'+esc(e.rom)+'" style="background-size:'+(DICT_SPRITE.cols*100)+'% auto;background-position:'+(e.sp[0]*100/(DICT_SPRITE.cols-1))+'% '+(e.sp[1]*100/(DICT_SPRITE.rows-1))+'%"></div>':'')+'<div><span class="rom">'+esc(e.rom)+'</span><span class="pos">'+Site.t('pos_'+e.pos)+'</span></div><dl>'+dl+'</dl>'+
       '<div class="foot">'+(e.check?'<span class="badge check">'+Site.t('dict_src_check')+'</span>':'<span class="badge ok">'+Site.t('dict_src_ok')+'</span>')+
       '<button class="linkbtn" onclick="toast(Site.t(\'dict_edit_note\'))">'+Site.t('dict_edit')+'</button></div></div>'+'</article>';
@@ -81,9 +89,12 @@ function render(){
       var row=VOCAB.data[i], rom=row[0]||'', zh=row[1]||'';
       if(fold(rom).indexOf(q)>=0 || fold(zh).indexOf(q)>=0){
         advN++;
-        if(adv.length<ADV_MAX) adv.push(row);
+        adv.push(row);
       }
     }
+    adv.sort(function(a,b){return rank(a[0])-rank(b[0]);});
+    var seenA={}; adv=adv.filter(function(r){var k=fold(r[0])+'|'+r[1]; if(seenA[k])return false; seenA[k]=1; return true;});
+    adv=adv.slice(0,ADV_MAX);
     advShown=adv.length;
     html+=adv.map(function(row){
       var rom=row[0]||'', zh=row[1]||'', theme=ADV_THEME[row[2]]||row[2]||'', src=row[4]||'', flag=row[5]||'';
@@ -109,6 +120,7 @@ function render(){
 document.addEventListener('DOMContentLoaded',function(){
   render();
   document.getElementById('q').addEventListener('input',render);
+  document.getElementById('clearq').addEventListener('click',function(){var q=document.getElementById('q');q.value='';render();q.focus();});
   document.getElementById('chips').addEventListener('click',function(e){var p=e.target.getAttribute('data-p');if(p){pos=p;render();}});
 });
 document.addEventListener('langchange',function(){if(document.getElementById('list').innerHTML)render();});

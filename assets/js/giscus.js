@@ -16,7 +16,15 @@
   function mount(el, opts) {
     if (!el) return;
     el.querySelectorAll("script[src*='giscus.app'], .giscus, iframe.giscus-frame").forEach(function (n) { n.remove(); });
-    el.innerHTML = "";
+    var t = (window.Site && Site.t) ? Site.t : function (k) { return k; };
+    el.innerHTML = '<p class="loading-box" role="status">' + t("loading_comments") + '</p>' +
+      '<p class="small giscus-slow" hidden>' + t("comments_slow") +
+      ' <a href="https://github.com/SHUMURU/manchu-site/discussions" target="_blank" rel="noopener">' + t("comm_open_all") + "</a></p>";
+    setTimeout(function () {
+      if (!el.querySelector("iframe.giscus-frame")) {
+        var slow = el.querySelector(".giscus-slow"); if (slow) slow.hidden = false;
+      }
+    }, 6000);
     var s = document.createElement("script");
     s.src = "https://giscus.app/client.js";
     s.async = true;

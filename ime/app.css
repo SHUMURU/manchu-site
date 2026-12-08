@@ -254,3 +254,8 @@ a{color:var(--acc)}
 #phonBody .pf .pm{height:1.7em}
 
 .ex .en{margin-top:2px;font-size:.85em;color:#444}
+
+/* narrow screens: candidate bar scrolls, never covers the editor */
+.candbar{max-width:100%}
+.cands{min-width:0}
+@media (max-width:480px){.candbar{min-height:60px}.top{flex-wrap:wrap}}

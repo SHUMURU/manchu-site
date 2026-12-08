@@ -269,3 +269,41 @@ ol.path li,ul.dots li{margin:.35em 0}
   .texts-table td:first-child{font-size:1.15rem}
   .texts-table td.status{margin-top:6px;font-size:1.02rem}
 }
+
+/* ---------- 2026-12 usability pass ---------- */
+.hdr-inner{flex-wrap:nowrap;gap:8px}
+.mainnav{flex-wrap:nowrap;gap:2px}
+.mainnav a{padding:6px 8px;font-size:.9rem}
+.lang-sw select{max-width:104px}
+.page-hero .in{background:rgba(255,253,246,.9);border-radius:20px;margin:14px;box-shadow:var(--shadow)}
+.page-hero p{color:var(--ink)}
+.loading-box{margin:12px;padding:18px;border:1.5px dashed var(--line);border-radius:16px;color:var(--ink2);background:linear-gradient(100deg,var(--cream) 40%,#fff 50%,var(--cream) 60%);background-size:200% 100%;animation:mgc-load 1.4s infinite}
+@keyframes mgc-load{to{background-position:-200% 0}}
+.dict-group{grid-column:1/-1;margin:14px 0 0;font-size:1rem}
+.dict-group::before{display:none}
+.entries{grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
+.tbl-wrap{max-width:100%}
+.sample-line .mnc-box{max-height:190px;max-width:100%;overflow:auto;align-items:flex-start}
+.sample-line .mnc{font-size:22px;max-height:160px}
+table.t td,table.t th{padding:7px 10px}
+table.t td.mnccell{width:56px;min-width:56px;padding:6px 4px}
+table.t td.mnccell .mnc{font-size:18px;max-height:150px;overflow:auto}
+@media (max-width:480px){
+  main{padding:0 12px 28px}
+  .hdr-inner{padding:8px 10px}
+  .brand-name{font-size:1rem}
+  .brand-av{width:38px;height:38px}
+  .toolbar .search{flex:1 1 100%;min-width:0}
+  .chips{flex-wrap:nowrap;overflow-x:auto;max-width:100%;padding-bottom:4px}
+  .chip{flex:none}
+  .entry{gap:10px;padding:12px}
+  .entry .mnc-col{width:48px;min-height:100px}
+  .entry .mnc-col .mnc{font-size:24px}
+  .entry .thumb{width:54px;height:54px}
+  table.t{font-size:.86rem}
+  table.t td.rom{min-width:11em}
+  table.t td.note{min-width:10em}
+  .page-hero .in{margin:10px;padding:14px}
+  .hero .in{margin:150px 10px 12px}
+  .sample-line{gap:10px}
+}
