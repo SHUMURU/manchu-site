@@ -49,6 +49,7 @@
 <script src="assets/js/mnc.js"></script>
 <script src="assets/js/dict-data.js"></script>
 <script src="assets/js/dict-grammar.js"></script>
+<script src="assets/js/dict-handbook.js?v=2026.12.09-38"></script>
 <script src="assets/js/vocab-advanced.js"></script>
 <script src="assets/js/site.js?v=2026.12.08-1"></script>
 <script src="assets/js/giscus.js"></script>
@@ -116,6 +117,23 @@ function render(){
       '<div class="foot">'+(e.check?'<span class="badge check">'+Site.t('dict_src_check')+'</span>':'<span class="badge ok">'+Site.t('dict_src_ok')+'</span>')+
       '<button class="linkbtn" onclick="toast(Site.t(\'dict_edit_note\'))">'+Site.t('dict_edit')+'</button></div></div>'+'</article>';
   }).join('');
+  var hbShown=0;
+  if(q && window.DICT_HANDBOOK){
+    var posMap={'n':'n.','v':'v.','adj':'a.','adv':'ad.','pron':'pron.','part':''};
+    var hb=DICT_HANDBOOK.filter(function(e){
+      if(pos!=='all'){ var want=posMap[pos]; if(!want || e.pos.indexOf(want)<0) return false; }
+      return [e.rom,e.zh,e.en].some(function(v){return fold(v).indexOf(q)>=0;});
+    });
+    hb.sort(function(a,b){return rank(a.rom)-rank(b.rom);});
+    hbShown=hb.length;
+    html+=hb.map(function(e){
+      return '<article class="entry"><div class="mnc-col"><span data-mnc="'+esc(e.rom)+'"></span></div>'+
+        '<div class="info"><div><span class="rom">'+esc(e.rom)+'</span><span class="pos">'+esc(e.pos)+'</span></div>'+
+        '<dl><dt>中</dt><dd lang="zh-Hans" class="cur">'+esc(e.zh)+'</dd>'+
+        '<dt>EN</dt><dd lang="en">'+esc(e.en)+'</dd></dl>'+
+        '<div class="foot"><span class="badge ok">《精编满汉英三语对照词汇手册》</span></div></div></article>';
+    }).join('');
+  }
   var advN=0, advShown=0;
   if(q && window.VOCAB && VOCAB.data && pos==='all'){
     var adv=[];
@@ -144,7 +162,7 @@ function render(){
   document.getElementById('list').innerHTML=gramSearchHtml(q)+html;
   renderGrammar();
   Site.renderMnc(document.getElementById('list'));
-  var total=items.length+advShown;
+  var total=items.length+hbShown+advShown;
   var msg=Site.t('dict_count',{n:total});
   if(q && advN>advShown) msg+=' · '+Site.t('dict_adv_capped',{n:advN, m:ADV_MAX});
   document.getElementById('count').textContent=msg;
