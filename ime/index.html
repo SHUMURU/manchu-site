@@ -52,7 +52,7 @@
 
 <section class="actions">
   <button class="btn primary" id="convBtn">转成满文 ▼</button>
-  <button class="btn tbtn wide" id="readMn" type="button" data-ico="♀" data-lbl="蒙古女声朗读" aria-label="蒙古女声即时朗读输入框内容" aria-pressed="false">♀ 蒙古女声朗读</button>
+  <button class="btn tbtn wide" id="readMn" type="button" data-ico="♀" data-lbl="朗读" aria-label="朗读输入框内容" aria-pressed="false">♀ 朗读</button>
   <button class="btn" id="copyLat">复制拉丁</button>
   <button class="btn" id="copyMnc">复制满文</button>
   <button class="btn ghost wide" id="clearBtn">清空</button>
@@ -83,7 +83,7 @@
     <li><b>看例句：</b>点输入框下方的「查看……的例句」按钮（打完一个词并空格后，会直接查刚打的那个词），或在「更多」列表里点每个词右边的「例句」，或长按候选词。例句分两种：<b>书中原句</b>（真实语料，注明出处，每个词最多 3 句）和<b>日常句（自拟·待核）</b>。每句上面标着<b>用法角度</b>（如「作宾语」「完成形 -ha」「否定」「疑问句」），下面直接显示满文。</li>
     <li><b>动词变形：</b>打完一个动词（如 <b>jurambi</b>）按空格，候选栏会先列出它的变形（<b>juraka</b>、<b>jurafi</b>、<b>jurara</b>……），点一下就把刚才那个词换成这个形式；点「变形 ›」或候选栏里的「全部变形」打开完整列表：每种形式都有中文类别、日语对应、说明和例句。打了变形（如 <b>juraka</b>）时，输入框下面会提示它是哪个动词的什么形式。</li>
     <li><b>听发音：</b>词的卡片（点「例句」打开）里，如果有 <b>▶ 锡伯语口语·同源词</b> 按钮，点一下就能听。注意这是<b>锡伯语</b>发音人读的同源词，不是满语读音。卡片底部有相关的<b>锡伯语有声例句</b>，下面的「锡伯语有声例句」栏里也能看全部 157 句。书中例句没有真人录音。</li>
-    <li><b>机器合成朗读：</b>每个词头有男声 ♂、女声 ♀ 两个紫色按钮，每个例句有一个按钮（说话人性别明确的句子固定男或女，其余按顺序男、女轮流），动词面板里每个变形旁边是男声按钮（和上面的锡伯语真人录音按钮分开）。这是电脑合成的声音，<b>不是母语者录音</b>，发音接近但不地道，只当参考；只有平叙一种语气。满语发音栏只有一个声音（pl_PL-mc_speech-medium，CC0），没有男女之分。点一下才下载那一条，之后离线也能听；详见下方「关于」。再点一次按钮就停止。词头/变形男声：Piper sl_SI-artur-medium（CC BY 4.0）；例句男声与发音栏相同：pl_PL-mc_speech-medium（CC0）；女声：pl_PL-gosia-medium（CC0），个别条目已换蒙古女声 oron-tts（CC-BY-4.0）。输入框下方的<b>♀ 蒙古女声朗读</b>可即时朗读框里填的词句：转写先转成蒙古西里尔拼写，再用设备自带的蒙古语女声（如 Yesui）合成，再点一次停止。设备没有蒙古女声时会明确提示（iPhone 系统没有蒙古语语音，可用 Windows Edge 打开本站试）。</li>
+    <li><b>机器合成朗读：</b>非动词词头有一个「♀ 朗读」紫色按钮，逐步换蒙古女声（已覆盖 <span id="mnCount">…</span> 个词），未覆盖的暂播旧女声；动词词头有男声 ♂、女声 ♀ 两个按钮，动词面板里每个变形旁边是男声按钮，保持原口音（和上面的锡伯语真人录音按钮分开）；每个例句有一个按钮（说话人性别明确的句子固定男或女，其余按顺序男、女轮流），保持原口音。这是电脑合成的声音，<b>不是母语者录音</b>，发音接近但不地道，只当参考；只有平叙一种语气。满语发音栏只有一个声音（pl_PL-mc_speech-medium，CC0），没有男女之分。点一下才下载那一条，之后离线也能听；详见下方「关于」。再点一次按钮就停止。词头/变形男声：Piper sl_SI-artur-medium（CC BY 4.0）；例句男声与发音栏相同：pl_PL-mc_speech-medium（CC0）；女声：pl_PL-gosia-medium（CC0），非动词词逐步换蒙古女声 oron-tts（CC-BY-4.0）。输入框下方的<b>♀ 朗读</b>逐词拼接朗读框里填的词句：已覆盖的词用蒙古女声、未覆盖的用旧女声，并提示覆盖了几词，再点一次停止；不依赖设备自带的蒙古语音。</li>
     <li>你选过的词会排到前面（只保存在这台手机的浏览器里）。</li>
     <li>英文逗号、句号转满文时变成满文标点 ᠈ ᠉。</li>
     <li>iPhone 自带英文键盘长按 s、u、z 也能直接选 š ū ž。</li>
@@ -144,7 +144,7 @@
 <script src="examples.js"></script>
 <script src="audio.js"></script>
 <script src="data/tts2.js?v=2026.12.08-29"></script>
-<script src="data/tts-mn-female.js?v=2026.12.09-32"></script>
+<script src="data/tts-mn-female.js?v=2026.12.09-33"></script>
 <script src="tts.js"></script>
 <script src="phon-svg.js?v=2026.12.08-29"></script>
 <script src="phon.js?v=2026.12.08-29"></script>

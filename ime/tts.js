@@ -1,5 +1,7 @@
 /* 机器合成朗读（非母语）：Piper 开源语音合成，两个声音按「满语专用音位映射」读穆麟德转写（不走拼写规则）：
- *   词头/变形的男声 A = sl_SI-artur-medium（斯洛文尼亚语，CC BY 4.0，需署名）；女声 D = pl_PL-gosia-medium（波兰语，CC0）；data/tts-mn-female.js 覆盖层里的条目改用蒙古女声（oron-tts，CC-BY-4.0）。
+ *   词头/变形的男声 A = sl_SI-artur-medium（斯洛文尼亚语，CC BY 4.0，需署名）；女声 D = pl_PL-gosia-medium（波兰语，CC0）。
+ *   非动词单词逐步换蒙古女声（oron-tts，CC-BY-4.0）：data/tts-mn-female.js 覆盖层里的 kind w 条目不分男女声请求都优先蒙古女声，未覆盖暂播旧女声；
+ *   动词原形与变形、例句保持旧男女声不变（例句覆盖层条目仍只在女声 D 时生效）。输入框「朗读」逐词拼接（MTts.readWords），不依赖设备蒙古语音。
  *   例句的男声（选 A 时）= 发音栏同一套波兰语 pl_PL-mc_speech-medium（CC0）；例句女声仍是 gosia。只有平叙一种语气。
  * 音频是事先合成好的小 mp3，放在本站 tts/<2位>/<16位>.mp3；文件名＝cyrb64(声音ID + "|" + 类型 + "|" + 文本)，类型 y＝发音栏、w＝词头/变形、s＝例句，所以不需要索引表。
  * 例句的声音：说话人性别明确的（引述句里的国王、姑娘、妻子……）固定男或女；性别不明的按每个词的例句顺序 男、女、男、女……（见 T.pick）。
@@ -108,19 +110,69 @@
     else { v = st && st.n % 2 ? "D" : "A"; if (st) st.n++; if (v === "A" && d2().noA.s[sanitize2(text, "s")]) v = "D"; }
     return v;
   };
-  /* 播放清单：[{url}]。词、变形、例句都只播对应的那一条整段音频。 */
+  /* 蒙古女声覆盖层（data/tts-mn-female.js，键 kind|清洗后文本）：非动词单词（kind w）逐步扩充。 */
+  function mnOverlay(kind, text) {
+    var s = norm(text, kind);
+    return (s && g.TTS_MN_F && g.TTS_MN_F[kind + "|" + s]) || "";
+  }
+  /* 这个词有没有蒙古女声覆盖 */
+  T.hasMn = function (word) { return !!mnOverlay("w", word); };
+  /* 已覆盖的非动词单词数（只数 w| 键，不含例句等其他类型） */
+  T.mnCount = function () {
+    var n = 0, k;
+    if (g.TTS_MN_F) for (k in g.TTS_MN_F) if (k.indexOf("w|") === 0) n++;
+    return n;
+  };
+  /* 播放清单：[{url}]。词、变形、例句都只播对应的那一条整段音频。
+   * kind w 只要进了覆盖层，任意 voice 都优先蒙古女声（非动词只出一个「朗读」按钮）；
+   * 例句（kind s）保持旧口音，覆盖层仍只在女声 D 时生效。 */
   T.plan = function (text, kind, voice) {
-    var ov = g.TTS_MN_F && voice === "D" && g.TTS_MN_F[kind + "|" + norm(text, kind)];
+    var ov = (kind === "w" || voice === "D") && mnOverlay(kind, text);
     if (ov) return [{ url: "data:audio/mpeg;base64," + ov }];
     var pth = T.path(text, kind, voice); return pth ? [{ url: pth }] : [];
+  };
+  /* 输入框逐词拼接的播放清单：切分词，覆盖词用蒙古女声、未覆盖词用旧女声（kind w / D）兜底。
+   * parts = [{url} | {gap}]（audio.js playSeq 格式）：词间停顿 120ms，句末标点（. ? ! 。？！）后 350ms。 */
+  T.wordsPlan = function (text) {
+    var parts = [], covered = 0, total = 0, prevSentEnd = false;
+    String(text == null ? "" : text).split(/\s+/).forEach(function (raw) {
+      if (!raw) return;
+      var sentEnd = /[.!?。？！]["'”’）)]*$/.test(raw);
+      var w = raw.replace(/^[^a-zšūž']+/i, "").replace(/[^a-zšūž']+$/i, "");
+      if (!w || !sanitize2(w, "w")) return;   // 空词、纯标点、含不认识字符的词跳过
+      var ov = mnOverlay("w", w), url = ov ? "data:audio/mpeg;base64," + ov : T.path(w, "w", "D");
+      if (!url) return;
+      total++; if (ov) covered++;
+      if (parts.length) parts.push({ gap: prevSentEnd ? 350 : 120 });
+      parts.push({ url: url }); prevSentEnd = sentEnd;
+    });
+    return { parts: parts, covered: covered, total: total };
+  };
+  /* 输入框即时朗读（主路径）：逐词拼接，MAudio.playSeq 顺序播；再点同一按钮由 playSeq 停止。
+   * notify(msg) 提示覆盖数。空输入（无可读词）只提示、不播放。 */
+  var lastSeqParts = null;
+  T.readWords = function (text, btn, notify) {
+    notify = notify || function () {};
+    if (btn && btn.dataset && btn.dataset.st === "play" && lastSeqParts && g.MAudio && g.MAudio.playSeq) {
+      g.MAudio.playSeq(lastSeqParts, btn, CACHE);   // 同按钮再点＝停止，不重复报覆盖数
+      return;
+    }
+    var r = T.wordsPlan(text);
+    if (!r.total) { notify("先在输入框里打满语词句，再点朗读"); return; }
+    if (!g.MAudio || !g.MAudio.playSeq) { notify("朗读暂时不可用"); return; }
+    if (g.speechSynthesis) g.speechSynthesis.cancel();
+    lastSeqParts = r.parts;
+    notify("蒙古女声 " + r.covered + "/" + r.total + " 词" + (r.covered < r.total ? "，其余旧声" : ""));
+    g.MAudio.playSeq(r.parts, btn, CACHE);
   };
   T.play = function (text, kind, btn, voice) {
     var parts = T.plan(text, kind, voice); if (!parts.length || !g.MAudio) return;
     g.MAudio.playUrl(parts[0].url, btn, CACHE);
   };
-  /* 输入框即时朗读（蒙古女声）：满语穆麟德转写先转蒙古西里尔拼写，再用设备自带的蒙古语女声
-   * （speechSynthesis 的 mn-MN 语音，如 Microsoft Yesui）即时合成。设备没有蒙古女声时明确提示，
-   * 不拿其他声音冒充。iPhone 系统没有蒙古语语音；Edge TTS 直连因 Safari 的 UA 没有 Edg 标识会被拒。 */
+  /* 设备蒙古语音即时朗读（可选保留，主路径是上面的 MTts.readWords 逐词拼接，不依赖系统蒙古语音）：
+   * 满语穆麟德转写先转蒙古西里尔拼写，再用设备自带的蒙古语女声（speechSynthesis 的 mn-MN 语音，
+   * 如 Microsoft Yesui）即时合成。设备没有蒙古女声时明确提示，不拿其他声音冒充。
+   * iPhone 系统没有蒙古语语音；Edge TTS 直连因 Safari 的 UA 没有 Edg 标识会被拒。 */
   var MN_MAP = { a: "а", b: "б", c: "ч", d: "д", e: "ө", f: "ф", g: "г", h: "х", i: "и", j: "ж",
     k: "к", l: "л", m: "м", n: "н", o: "о", p: "п", r: "р", s: "с", t: "т", u: "у", "ū": "ү",
     w: "в", y: "й", z: "з", "š": "ш", "ž": "ж" };
@@ -140,7 +192,7 @@
   function restoreMnBtn(btn) {
     if (!btn) return;
     btn.dataset.st = ""; btn.classList.remove("busy", "on");
-    btn.textContent = (btn.dataset.ico || "♀") + " " + (btn.dataset.lbl || "蒙古女声朗读");
+    btn.textContent = (btn.dataset.ico || "♀") + " " + (btn.dataset.lbl || "朗读");
     btn.setAttribute("aria-pressed", "false");
   }
   function pickMnFemale(voices) {
@@ -174,7 +226,7 @@
       var u = new SpeechSynthesisUtterance(mn);
       u.voice = voice; u.lang = voice.lang || "mn-MN"; u.rate = 0.92;
       mnBtn = btn;
-      if (btn) { btn.dataset.st = "play"; btn.classList.add("on"); btn.textContent = "■ 停止　" + (btn.dataset.lbl || "蒙古女声朗读"); btn.setAttribute("aria-pressed", "true"); }
+      if (btn) { btn.dataset.st = "play"; btn.classList.add("on"); btn.textContent = "■ 停止"; btn.setAttribute("aria-pressed", "true"); }
       u.onend = u.onerror = function () { if (mnBtn === btn) mnBtn = null; restoreMnBtn(btn); };
       ss.speak(u);
     }
