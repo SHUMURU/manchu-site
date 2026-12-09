@@ -132,19 +132,21 @@
     var pth = T.path(text, kind, voice); return pth ? [{ url: pth }] : [];
   };
   /* 输入框逐词拼接的播放清单：切分词，覆盖词用蒙古女声、未覆盖词用旧女声（kind w / D）兜底。
-   * parts = [{url} | {gap}]（audio.js playSeq 格式）：词间停顿 120ms，句末标点（. ? ! 。？！）后 350ms。 */
+   * parts = [{url} | {gap}]（audio.js playSeq 格式）：蒙古女声 clips 已裁首尾静音（约留40ms），
+   * 词间停顿 70ms，逗号/分号/顿号后 180ms，句末标点（. ? ! 。？！）后 300ms。 */
   T.wordsPlan = function (text) {
-    var parts = [], covered = 0, total = 0, prevSentEnd = false;
+    var parts = [], covered = 0, total = 0, prevGap = 70;
     String(text == null ? "" : text).split(/\s+/).forEach(function (raw) {
       if (!raw) return;
       var sentEnd = /[.!?。？！]["'”’）)]*$/.test(raw);
+      var commaEnd = /[,;:，；：、]["'”’）)]*$/.test(raw);
       var w = raw.replace(/^[^a-zšūž']+/i, "").replace(/[^a-zšūž']+$/i, "");
       if (!w || !sanitize2(w, "w")) return;   // 空词、纯标点、含不认识字符的词跳过
       var ov = mnOverlay("w", w), url = ov ? "data:audio/mpeg;base64," + ov : T.path(w, "w", "D");
       if (!url) return;
       total++; if (ov) covered++;
-      if (parts.length) parts.push({ gap: prevSentEnd ? 350 : 120 });
-      parts.push({ url: url }); prevSentEnd = sentEnd;
+      if (parts.length) parts.push({ gap: prevGap });
+      parts.push({ url: url }); prevGap = sentEnd ? 300 : commaEnd ? 180 : 70;
     });
     return { parts: parts, covered: covered, total: total };
   };
