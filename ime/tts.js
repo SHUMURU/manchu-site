@@ -132,7 +132,7 @@
     var pth = T.path(text, kind, voice); return pth ? [{ url: pth }] : [];
   };
   /* 输入框逐词拼接的播放清单：切分词，覆盖词用蒙古女声、未覆盖词用旧女声（kind w / D）兜底。
-   * parts = [{url} | {gap}]（audio.js playSeq 格式）：蒙古女声 clips 已裁首尾静音（约留40ms），
+   * parts = [{url} | {gap}]（audio.js playSeq 格式）：蒙古女声 clips 已裁首尾静音（约留100ms并统一音量），
    * 词间停顿 70ms，逗号/分号/顿号后 180ms，句末标点（. ? ! 。？！）后 300ms。 */
   T.wordsPlan = function (text) {
     var parts = [], covered = 0, total = 0, prevGap = 70;
@@ -156,7 +156,7 @@
   T.readWords = function (text, btn, notify) {
     notify = notify || function () {};
     if (btn && btn.dataset && btn.dataset.st === "play" && lastSeqParts && g.MAudio && g.MAudio.playSeq) {
-      g.MAudio.playSeq(lastSeqParts, btn, CACHE);   // 同按钮再点＝停止，不重复报覆盖数
+      g.MAudio.playSeq(lastSeqParts, btn, CACHE, 0.7);   // 同按钮再点＝停止，不重复报覆盖数
       return;
     }
     var r = T.wordsPlan(text);
@@ -165,11 +165,11 @@
     if (g.speechSynthesis) g.speechSynthesis.cancel();
     lastSeqParts = r.parts;
     notify("蒙古女声 " + r.covered + "/" + r.total + " 词" + (r.covered < r.total ? "，其余旧声" : ""));
-    g.MAudio.playSeq(r.parts, btn, CACHE);
+    g.MAudio.playSeq(r.parts, btn, CACHE, 0.7);   // 整句朗读 0.7 倍速（保音高），停顿不变
   };
   T.play = function (text, kind, btn, voice) {
     var parts = T.plan(text, kind, voice); if (!parts.length || !g.MAudio) return;
-    g.MAudio.playUrl(parts[0].url, btn, CACHE);
+    g.MAudio.playUrl(parts[0].url, btn, CACHE, kind === "w" ? 0.7 : 1);   // 单词按钮同步 0.7 倍速；例句/动词保持原速
   };
   /* 设备蒙古语音即时朗读（可选保留，主路径是上面的 MTts.readWords 逐词拼接，不依赖系统蒙古语音）：
    * 满语穆麟德转写先转蒙古西里尔拼写，再用设备自带的蒙古语女声（speechSynthesis 的 mn-MN 语音，

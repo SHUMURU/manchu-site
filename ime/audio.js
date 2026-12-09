@@ -126,7 +126,7 @@
   }
   function reset() {
     var b = cur; cur = null; token++; seq = null;
-    if (a) { try { a.pause(); } catch (e) {} }
+    if (a) { try { a.pause(); a.playbackRate = 1; } catch (e) {} }
     if (objUrl) { try { URL.revokeObjectURL(objUrl); } catch (e) {} objUrl = null; }
     urls.forEach(function (u) { try { URL.revokeObjectURL(u); } catch (e) {} }); urls = [];
     mark(b, "");
@@ -154,11 +154,12 @@
   Au.cached = function (path) { return g.caches ? caches.open(CACHE_MB).then(function (ca) { return ca.match(Au.url(path)); }).then(function (h) { return !!h; }, function () { return false; }) : Promise.resolve(false); };
 
   /* 通用：播放一个地址（cacheName＝存放缓存的名字）。Mini Buleku 与本站机器合成共用同一个 <audio>。 */
-  Au.playUrl = function (url, btn, cacheName) {
+  Au.playUrl = function (url, btn, cacheName, rate) {
     var x = el(); unlock();                                   // 同步：在用户点击里
     if (cur === btn && btn) { reset(); return; }               // 再点一次＝停止
     reset(); cur = btn; var my = ++token; mark(btn, "load");
     setGain(gainOf(cacheName));
+    try { x.preservesPitch = true; x.playbackRate = rate || 1; } catch (e) {}
     getBlob(url, cacheName).then(function (blob) {
       if (my !== token) return;
       setGain(gainOf(cacheName));
@@ -193,11 +194,12 @@
     else if (st.blob) u = URL.createObjectURL(st.blob);
     else { reset(); return; }                                      // 这一段没取到：到此为止
     urls.push(u); x.src = u;
+    try { x.preservesPitch = true; x.playbackRate = st.gap ? 1 : (seq.rate || 1); } catch (e) {}
     var p = x.play();
     if (p && p.catch) p.catch(function () { if (my === token) reset(); });
   }
   /* parts: [{url}|{gap}]；第一条取到就开播，其余在后台取（取不到只是少放那一段）。 */
-  Au.playSeq = function (parts, btn, cacheName) {
+  Au.playSeq = function (parts, btn, cacheName, rate) {
     var x = el(); unlock();                                   // 同步：在用户点击里
     if (cur === btn && btn) { reset(); return; }               // 再点一次＝停止
     reset(); cur = btn; var my = ++token; mark(btn, "load");
@@ -207,7 +209,7 @@
     steps[0].pr.then(function (b) {
       if (my !== token) return;
       if (!b) { reset(); fail(btn); return; }
-      seq = { steps: steps, i: 0, my: my };
+      seq = { steps: steps, i: 0, my: my, rate: rate || 1 };
       ctxReady().then(function () { if (my === token && seq) { stepPlay(); mark(btn, "play"); } });
     });
   };
