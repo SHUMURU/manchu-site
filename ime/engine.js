@@ -15,6 +15,23 @@
      同词形若在主词典等层有中文释义，仍保留。例句原文不受影响。 */
   var EXCLUDE_UNGLOSSED = {"tung":1,"jong":1,"tsang":1,"tsan":1,"gang":1,"in":1,"seheni":1,"sing":1,"jir":1,"kalang":1,"sung":1,"kin":1,"giyou":1,"miyar":1,"lar":1,"hūnin":1,"dakūla":1,"biyan":1,"ling":1,"tsy":1,"euren":1,"dorhon":1,"fo":1,"iming":1,"surihe":1,"giyoo":1,"liyoo":1,"niyuk":1,"jiyan":1,"kuwecike":1,"jajihi":1,"falha":1,"hiung":1,"fosok":1,"midagan":1,"kakūng":1,"katak":1,"kanggūr":1,"kanggir":1,"kinggir":1,"konggir":1,"hiu":1,"fai":1,"sir":1,"lir":1,"fiyar":1,"daran":1,"niuwari":1,"doulame":1,"liušon":1,"a":1,"deri":1,"jasak":1};
 
+  /* 2026-12-10 全站审计：语料里的变体形/屈折形，本身无释义、0例句，
+     但词干形已补释义（用户所贴条目）。给别名释义，不删词。 */
+  var ALIAS_GLOSS = {
+    "sangge": "＝ sangga（孔、窟窿、小洞）",
+    "lakda": "＝ lakdari（正好，恰好）",
+    "ulga": "＝ ulgambi（蘸，浸湿）",
+    "šurure": "＝ šurumbi 的相关形（镟、钻；削果皮）",
+    "silka": "＝ silkan（油滑的）",
+    "huk": "＝ huktu（棉袍儿）／ hukun（尘垢，垃圾；粪肥）",
+    "dufedeme": "＝ dufedembi（贪淫；过分）的并列副动词形",
+    "miyou": "＝ milahūn（敞口的，叉口的）",
+    "dayahabi": "＝ dayambi（依附、归附；靠近；着火）的已然形",
+    "silmelehe": "＝ silmelembi（阴干，风干）的完成形",
+    "hergen kooli": "文字条例（hergen kooli bithe＝词典）",
+    "šaji": "中国旧聚落（维基英文释义）"
+  };
+
   function Engine(opts) {
     opts = opts || {};
     this.items = []; this.byWord = {};
@@ -23,7 +40,14 @@
     this.learn = { u: {}, b: {} };
     if (this.store) { try { var j = JSON.parse(this.store.get("mime-learn") || "null"); if (j && j.u) this.learn = j; } catch (e) {} }
     var self = this;
+    var glossMap = {};
+    (opts.corpusGloss || []).forEach(function (r) { glossMap[r[0]] = r; });
+    this.glossMap = glossMap;
     function add(it) {
+      /* 补释义层（dict-corpus-gloss）不只给语料词：维基副词典仅英文的词
+         也已在该层译成中文，合并时一并填上，否则详情页仍显无中文释义。 */
+      if (!it.zh && glossMap[it.w] && glossMap[it.w][1]) { it.zh = glossMap[it.w][1]; it.zhSrc = "g"; it.glossNote = glossMap[it.w][2] || it.glossNote || ""; }
+      if (!it.zh && ALIAS_GLOSS[it.w]) { it.zh = ALIAS_GLOSS[it.w]; it.zhSrc = "g"; }
       if (EXCLUDE_UNGLOSSED[it.w] && !it.zh) return;
       it.k = fold(it.w); it.multi = it.w.indexOf(" ") >= 0;
       var old = self.byWord[it.w];
@@ -39,9 +63,6 @@
       add({ w: r[0], zh: r[1], ja: r[2], en: r[3], eu: !!r[4], flag: r[5], freq: r[6] || 0, ref: r[7], fr: r[8] || "", src: "p" });
     });
     (opts.wikt || []).forEach(function (r) { add({ w: r[0], zh: r[1], ja: "", en: r[2], freq: r[3] || 0, src: "w" }); });
-    var glossMap = {};
-    (opts.corpusGloss || []).forEach(function (r) { glossMap[r[0]] = r; });
-    this.glossMap = glossMap;
     (opts.corpus || []).forEach(function (r) {
       var g = glossMap[r[0]];
       add({ w: r[0], zh: g ? g[1] : "", ja: "", en: "", freq: r[1] || 0, src: "c", glossNote: g ? g[2] : "" });
@@ -99,15 +120,14 @@
     Object.keys(this.learn.b).forEach(function (k) {
       var ab = k.split("\u0001"); if (ab[0] === prev) sc[ab[1]] = (sc[ab[1]] || 0) + 3 * Math.log(1 + self.learn.b[k]);
     });
+    /* 只联想词典里有的词：语料双词表里有词典外词形（无释义、0例句），
+       2026-12-10 用户要求这类全部删掉，不再作为候选冒出来。 */
     return Object.keys(sc).sort(function (a, b) { return sc[b] - sc[a]; }).filter(function (w) {
-      return !(EXCLUDE_UNGLOSSED[w] && !self.byWord[w] && !(self.glossMap[w] && self.glossMap[w][1]));
-    }).slice(0, limit || 12).map(function (w) {
-      if (self.byWord[w]) return self.byWord[w];
-      var g = self.glossMap[w];
-      return { w: w, zh: g ? g[1] : "", ja: "", en: "", src: "c", freq: 0, glossNote: g ? g[2] : "" };
-    });
+      return !!self.byWord[w];
+    }).slice(0, limit || 12).map(function (w) { return self.byWord[w]; });
   };
 
-  g.MEngine = { Engine: Engine, fold: fold, shortcuts: shortcuts };
+  g.MEngine = { Engine: Engine, fold: fold, shortcuts: shortcuts,
+    isExcluded: function (w, zh) { return !!EXCLUDE_UNGLOSSED[w] && !zh; } };
   if (typeof module !== "undefined") module.exports = g.MEngine;
 })(typeof window !== "undefined" ? window : globalThis);

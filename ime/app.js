@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var VERSION = "2026.12.10-38";
+  var VERSION = "2026.12.10-42";
   var $ = function (id) { return document.getElementById(id); };
   var LS = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
              set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -158,7 +158,9 @@
       else if (current[0]) w = current[0].w;
     } else if (c.prev) w = c.prev;
     if (!w) return null;
-    return E.byWord[w] || { w: w, zh: "", ja: "", en: "", src: "c", freq: 0 };
+    /* 词典里没有的词（已删的无释义词等）不合成详情页，免得又打开
+       「无释义、0例句」的空卡片。 */
+    return E.byWord[w] || null;
   }
   function updateExBar() {
     var it = exampleTarget(), b = $("exBarBtn");
@@ -308,9 +310,10 @@
   }
   function openDetail(it) {
     if (!it) return;
+    if (MEngine.isExcluded && MEngine.isExcluded(it.w, it.zh)) { toast("这个词已删除"); return; }
     sheetItem = it;
     $("shWord").innerHTML = esc(it.w) + tags(it, false);
-    $("shGloss").textContent = [it.zh, opts.ja && it.ja, it.en && (it.en + (it.eu ? "（英文未核对）" : "")), it.fr && ("法：" + it.fr)].filter(Boolean).join(" · ") || "（无释义）";
+    $("shGloss").textContent = [it.zh, opts.ja && it.ja, it.en && (it.en + (it.eu ? "（英文未核对）" : "")), it.fr && ("法：" + it.fr)].filter(Boolean).join(" · ") || (gloss(it).indexOf("语料词") === 0 ? "" : gloss(it)) || "（无释义）";
     $("shBody").innerHTML = '<p class="exempty">正在加载例句…</p>';
     $("sheetbg").hidden = false; $("sheet").hidden = false; document.body.style.overflow = "hidden";
     var cur = it;
