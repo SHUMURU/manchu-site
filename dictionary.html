@@ -13,7 +13,7 @@
 <link rel="icon" href="assets/icons/favicon.ico?v=2026.12.07-1" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png?v=2026.12.07-1">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v=2026.12.07-1">
-<link rel="stylesheet" href="assets/css/site.css?v=2026.12.08-1">
+<link rel="stylesheet" href="assets/css/site.css?v=2026.12.10-45">
 </head>
 <body data-page="dictionary" data-title="dict_title">
 <main>
@@ -22,6 +22,12 @@
  <div class="search"><input id="q" type="search" data-i18n-ph="dict_search" autocomplete="off"></div><button class="btn ghost" id="clearq" type="button" data-i18n="dict_clear"></button>
  <div class="chips" id="chips"></div>
 </div>
+<section class="panel history-panel" id="word-history-panel">
+ <div class="history-head"><h2><span data-i18n="dict_history_title"></span> <span class="history-count" id="word-history-count"></span></h2>
+ <button class="btn ghost history-clear" id="word-history-clear" type="button" data-i18n="dict_history_clear"></button></div>
+ <p class="small" data-i18n="dict_history_note"></p>
+ <div class="history-list" id="word-history-list"></div>
+</section>
 <div class="legend"><b data-i18n="dict_legend"></b>:
  <span class="badge ok" data-i18n="dict_src_ok"></span><span class="badge ai" data-i18n="dict_src_ai"></span><span class="badge check" data-i18n="dict_src_check"></span><span class="badge soon" data-i18n="dict_src_adv"></span>
  <span>· <span id="count"></span></span></div>
@@ -52,6 +58,7 @@
 <script src="assets/js/dict-handbook.js?v=2026.12.09-38"></script>
 <script src="assets/js/dict-gloss-fix.js?v=2026.12.10-44"></script>
 <script src="assets/js/vocab-advanced.js"></script>
+<script src="assets/js/word-history.js?v=2026.12.10-45"></script>
 <script src="assets/js/site.js?v=2026.12.08-1"></script>
 <script src="assets/js/giscus.js"></script>
 <script>
@@ -94,6 +101,36 @@ function gramNoteHtml(rom){
   return '<p class="gram-note"><span class="badge ok">'+Site.t('dict_gram_card')+'</span> '+esc(n.note)+
     (c?' <a class="linkbtn" href="#gram-'+c.id+'" onclick="var d=document.getElementById(\'gram-'+c.id+'\');if(d)d.open=true;">'+esc(c.title[Site.lang()]||c.title.zh)+'</a>':'')+'</p>';
 }
+function historyTime(t){
+  if(!t) return '';
+  var d=new Date(t), now=new Date(), hm=d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  return d.toDateString()===now.toDateString()?hm:(d.getMonth()+1)+'/'+d.getDate()+' '+hm;
+}
+function renderHistory(){
+  var box=document.getElementById('word-history-list'); if(!box||!window.ManjuWordHistory) return;
+  var arr=ManjuWordHistory.list();
+  document.getElementById('word-history-count').textContent=arr.length?'('+arr.length+')':'';
+  document.getElementById('word-history-clear').disabled=!arr.length;
+  box.innerHTML=arr.length?arr.map(function(e){
+    return '<div class="history-item"><button class="history-word" type="button" data-history-word="'+esc(e.w)+'"><span class="rom">'+esc(e.w)+'</span>'+
+      (e.zh?'<span class="history-zh">'+esc(e.zh)+'</span>':'')+
+      '<span class="history-time">'+esc(historyTime(e.t))+'</span></button>'+
+      '<button class="history-del" type="button" data-history-del="'+esc(e.w)+'" aria-label="'+esc(Site.t('dict_history_delete'))+' '+esc(e.w)+'">×</button></div>';
+  }).join(''):'<p class="small history-empty">'+esc(Site.t('dict_history_empty'))+'</p>';
+}
+function recordExactHistory(){
+  if(!window.ManjuWordHistory) return;
+  var q=fold(document.getElementById('q').value.trim()); if(!q) return;
+  var hit=null;
+  function take(rom,zh){ if(!hit&&rom&&zh&&fold(rom)===q&&!dictExcluded(rom,zh)) hit={rom:rom,zh:zh}; }
+  (window.DICT||[]).forEach(function(e){take(e.rom,e.zh);});
+  (window.DICT_HANDBOOK||[]).forEach(function(e){take(e.rom,e.zh);});
+  (window.DICT_GLOSS_FIX||[]).forEach(function(e){take(e.rom,e.zh);});
+  if(window.VOCAB&&VOCAB.data) VOCAB.data.forEach(function(row){take(row[0],row[1]);});
+  if(hit){ ManjuWordHistory.add(hit.rom,hit.zh,'dictionary'); renderHistory(); }
+}
+var historyTimer=null;
+function scheduleHistory(){ clearTimeout(historyTimer); historyTimer=setTimeout(recordExactHistory,800); }
 function render(){
   var L=Site.lang(), qraw=document.getElementById('q').value.trim(), q=fold(qraw);
   var order=[L].concat(['zh','ja','en'].filter(function(x){return x!==L;}));
@@ -196,12 +233,24 @@ function render(){
   document.querySelector('.page-hero p').textContent=Site.t('dict_sub',{n:DICT.length});
 }
 document.addEventListener('DOMContentLoaded',function(){
-  render();
-  document.getElementById('q').addEventListener('input',render);
+  render(); renderHistory();
+  document.getElementById('q').addEventListener('input',function(){render();scheduleHistory();});
+  document.getElementById('q').addEventListener('change',recordExactHistory);
+  document.getElementById('word-history-list').addEventListener('click',function(e){
+    var del=e.target.closest('[data-history-del]');
+    if(del){ManjuWordHistory.remove(del.getAttribute('data-history-del'));renderHistory();return;}
+    var btn=e.target.closest('[data-history-word]'); if(!btn) return;
+    var q=document.getElementById('q'); q.value=btn.getAttribute('data-history-word'); pos='all'; render(); scheduleHistory();
+    q.scrollIntoView({behavior:'smooth',block:'center'}); q.focus();
+  });
+  document.getElementById('word-history-clear').addEventListener('click',function(){
+    if(confirm(Site.t('dict_history_clear_confirm'))){ManjuWordHistory.clear();renderHistory();}
+  });
+  window.addEventListener('manju-word-history',renderHistory);
   document.getElementById('clearq').addEventListener('click',function(){var q=document.getElementById('q');q.value='';render();q.focus();});
   document.getElementById('chips').addEventListener('click',function(e){var p=e.target.getAttribute('data-p');if(p){pos=p;render();}});
 });
-document.addEventListener('langchange',function(){if(document.getElementById('list').innerHTML)render();});
+document.addEventListener('langchange',function(){if(document.getElementById('list').innerHTML)render();renderHistory();});
 GiscusBoard.bind(document.getElementById('giscus'), { mapping: 'pathname' });
 
 </script>

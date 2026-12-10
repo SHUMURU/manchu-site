@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon.ico?v=2026.12.08-29" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2026.12.08-29">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2026.12.08-29">
-<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="app.css?v=2026.12.10-45">
 <link rel="stylesheet" href="zh-search.css">
 </head>
 <body>
@@ -66,6 +66,13 @@
   <div class="out" id="outbox"><span class="mnc" id="out" lang="mnc"></span></div>
   <p class="hint">满文为 Unicode（U+1800 区），复制后可粘贴到微信、备忘录、Obsidian 等。对方设备要有满文字体才能正确显示。</p>
 </section>
+
+<details class="panel" id="wordHistoryPanel">
+  <summary>单词历史 <span id="wordHistoryCount"></span></summary>
+  <p class="hint">查过或选过的单词会自动留在这里，最多 300 个。记录只保存在这台设备的浏览器里，输入法和词典共用；点单词可重新查看例句。</p>
+  <div class="history-list" id="wordHistoryList"></div>
+  <button class="btn ghost history-clear" id="wordHistoryClear" type="button">清空历史</button>
+</details>
 
 <details class="panel" id="help" open>
   <summary>输入说明 · 快捷键</summary>
@@ -150,7 +157,8 @@
 <script src="tts.js"></script>
 <script src="phon-svg.js?v=2026.12.08-29"></script>
 <script src="phon.js?v=2026.12.08-29"></script>
-<script src="app.js"></script>
+<script src="../assets/js/word-history.js?v=2026.12.10-45"></script>
+<script src="app.js?v=2026.12.10-45"></script>
 <script src="zh-search.js"></script>
 </body>
 </html>

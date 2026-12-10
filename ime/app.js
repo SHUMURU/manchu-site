@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var VERSION = "2026.12.10-43";
+  var VERSION = "2026.12.10-45";
   var $ = function (id) { return document.getElementById(id); };
   var LS = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
              set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -13,6 +13,31 @@
   var current = [];
 
   function toast(m) { var t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove("on"); }, 2200); }
+
+  /* 单词历史：与词典页共用 localStorage，查词/选词后自动留下。 */
+  function historyTime(t) {
+    if (!t) return "";
+    var d = new Date(t), now = new Date(), hm = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    return d.toDateString() === now.toDateString() ? hm : (d.getMonth() + 1) + "/" + d.getDate() + " " + hm;
+  }
+  function renderHistory() {
+    var box = $("wordHistoryList"); if (!box || !window.ManjuWordHistory) return;
+    var arr = ManjuWordHistory.list();
+    $("wordHistoryCount").textContent = arr.length ? "（" + arr.length + "）" : "";
+    $("wordHistoryClear").disabled = !arr.length;
+    box.innerHTML = arr.length ? arr.map(function (e) {
+      return '<div class="history-item"><button class="history-word" type="button" data-history-word="' + esc(e.w) + '"><span class="w">' + esc(e.w) + '</span>' +
+        (e.zh ? '<span class="history-zh">' + esc(e.zh) + '</span>' : '') +
+        '<span class="history-time">' + esc(historyTime(e.t)) + '</span></button>' +
+        '<button class="history-del" type="button" data-history-del="' + esc(e.w) + '" aria-label="删除历史 ' + esc(e.w) + '">×</button></div>';
+    }).join("") : '<p class="hint">还没有记录。查看一个词的例句，或选一个候选词后，这里会留下来。</p>';
+  }
+  function recordHistory(it, src) {
+    if (!it || !it.w || !window.ManjuWordHistory) return;
+    if (MEngine.isExcluded && MEngine.isExcluded(it.w, it.zh)) return;
+    ManjuWordHistory.add(it.w, it.zh || gloss(it), src || "ime");
+    renderHistory();
+  }
 
   /* 拿到光标前正在打的词、以及前一个词 */
   var WORD = /[a-zšūžA-ZŠŪŽ']+$/;
@@ -100,6 +125,7 @@
   function pickItem(it) {
     if (!it) return;
     if (it.form && it.form.all) { openVerb(it.form.lemma); return; }
+    recordHistory(it, "ime-pick");
     var c = context();
     if (it.form && !c.cur && c.prev && c.endsSpace) { replacePrev(it.w); persist(); refresh(); keepFocus(); return; }
     var after = ta.value.slice(ta.selectionEnd);
@@ -311,6 +337,7 @@
   function openDetail(it) {
     if (!it) return;
     if (MEngine.isExcluded && MEngine.isExcluded(it.w, it.zh)) { toast("这个词已删除"); return; }
+    recordHistory(it, "ime-detail");
     sheetItem = it;
     $("shWord").innerHTML = esc(it.w) + tags(it, false);
     $("shGloss").textContent = [it.zh, opts.ja && it.ja, it.en && (it.en + (it.eu ? "（英文未核对）" : "")), it.fr && ("法：" + it.fr)].filter(Boolean).join(" · ") || (gloss(it).indexOf("语料词") === 0 ? "" : gloss(it)) || "（无释义）";
@@ -608,6 +635,18 @@
   });
   function learnInfo() { $("learnInfo").textContent = "已记住你选过的 " + E.learnCount() + " 个词（只存在本机浏览器）。"; }
   $("resetLearn").addEventListener("click", function () { if (confirm("清除学习记录？")) { E.reset(); learnInfo(); refresh(); toast("已清除"); } });
+  $("wordHistoryList").addEventListener("click", function (e) {
+    var del = e.target.closest("[data-history-del]");
+    if (del) { ManjuWordHistory.remove(del.getAttribute("data-history-del")); renderHistory(); return; }
+    var btn = e.target.closest("[data-history-word]"); if (!btn) return;
+    var w = btn.getAttribute("data-history-word"), it = E.byWord[w.toLowerCase()];
+    if (it) openDetail(it); else toast("这个词现在不在词典里");
+  });
+  $("wordHistoryClear").addEventListener("click", function () {
+    if (confirm("清空全部单词历史？")) { ManjuWordHistory.clear(); renderHistory(); }
+  });
+  window.addEventListener("manju-word-history", renderHistory);
+  renderHistory();
 
   function persist() { LS.set("mime-text", ta.value); }
 

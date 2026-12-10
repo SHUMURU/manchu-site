@@ -315,3 +315,17 @@ table.t td.mnccell .mnc{font-size:18px;max-height:150px;overflow:auto}
 .gram-rules .rom{font-size:.98rem}
 .gram-note{margin:8px 0 0;font-size:.92rem;line-height:1.55}
 .gram-hit{border-color:var(--teal)}
+.history-panel{margin:14px 0;padding:16px}
+.history-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.history-head h2{margin:0;font-size:1.15rem}
+.history-count{color:var(--ink2);font-size:.9rem}
+.history-clear{flex:none;padding:7px 13px}
+.history-clear[disabled]{opacity:.45;cursor:default}
+.history-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:8px;margin-top:10px}
+.history-item{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
+.history-word{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;text-align:left;background:none;border:0;padding:10px 12px;font:inherit;cursor:pointer;color:var(--ink)}
+.history-word .rom{font-weight:800;color:var(--terra2);overflow-wrap:anywhere}
+.history-zh{flex:1;min-width:0;color:var(--ink2);font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.history-time{flex:none;color:var(--ink2);font-size:.78rem}
+.history-del{flex:none;width:42px;border:0;border-left:1px solid var(--line);background:#fff;color:var(--ink2);font-size:1.2rem;cursor:pointer}
+.history-empty{margin:8px 0 0}
