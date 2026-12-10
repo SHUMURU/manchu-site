@@ -58,6 +58,10 @@
 function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('on')},2600);}
 
 var POS=['all','n','v','adj','adv','pron','part'], pos='all';
+/* 2026-12-10 用户确认删除：53个无中文释义待核词。只排除无中文释义条目，
+   同词形有中文释义的合法条目保留。 */
+var DICT_EXCLUDE_UNGLOSSED={"tung":1,"jong":1,"tsang":1,"tsan":1,"gang":1,"in":1,"seheni":1,"sing":1,"jir":1,"kalang":1,"sung":1,"kin":1,"giyou":1,"miyar":1,"lar":1,"hūnin":1,"dakūla":1,"biyan":1,"ling":1,"tsy":1,"euren":1,"dorhon":1,"fo":1,"iming":1,"surihe":1,"giyoo":1,"liyoo":1,"niyuk":1,"jiyan":1,"kuwecike":1,"jajihi":1,"falha":1,"hiung":1,"fosok":1,"midagan":1,"kakūng":1,"katak":1,"kanggūr":1,"kanggir":1,"kinggir":1,"konggir":1,"hiu":1,"fai":1,"sir":1,"lir":1,"fiyar":1,"daran":1,"niuwari":1,"doulame":1,"liušon":1,"a":1,"deri":1,"jasak":1};
+function dictExcluded(rom,zh){return !!DICT_EXCLUDE_UNGLOSSED[rom]&&!zh;}
 var ADV_MAX=80;
 var ADV_THEME={};
 if(window.VOCAB&&VOCAB.themes){VOCAB.themes.forEach(function(th){ADV_THEME[th.k]=th.t;});}
@@ -96,6 +100,7 @@ function render(){
   function rank(rom,zh){ if(!q) return 1; var r=fold(rom); if(r===q) return 0; if(r.indexOf(q)===0) return 1; return 2; }
   var seen={}, items=[];
   DICT.forEach(function(e){
+    if(dictExcluded(e.rom,e.zh)) return;
     if(pos!=='all'&&e.pos!==pos) return;
     if(q && ![e.rom,e.zh,e.ja,e.en].some(function(v){return fold(v).indexOf(q)>=0;})) return;
     var k=fold(e.rom)+'|'+e.pos;
@@ -122,6 +127,7 @@ function render(){
   if(q && window.DICT_HANDBOOK){
     var posMap={'n':'n.','v':'v.','adj':'a.','adv':'ad.','pron':'pron.','part':''};
     var hb=DICT_HANDBOOK.filter(function(e){
+      if(dictExcluded(e.rom,e.zh)) return false;
       if(pos!=='all'){ var want=posMap[pos]; if(!want || e.pos.indexOf(want)<0) return false; }
       return [e.rom,e.zh,e.en].some(function(v){return fold(v).indexOf(q)>=0;});
     });
@@ -138,6 +144,7 @@ function render(){
   var gfShown=0;
   if(q && window.DICT_GLOSS_FIX && pos==='all'){
     var gf=DICT_GLOSS_FIX.filter(function(e){
+      if(dictExcluded(e.rom,e.zh)) return false;
       return [e.rom,e.zh,e.en].some(function(v){return fold(v).indexOf(q)>=0;});
     });
     gf.sort(function(a,b){return rank(a.rom)-rank(b.rom);});
@@ -156,6 +163,7 @@ function render(){
     var adv=[];
     for(var i=0;i<VOCAB.data.length;i++){
       var row=VOCAB.data[i], rom=row[0]||'', zh=row[1]||'';
+      if(dictExcluded(rom,zh)) continue;
       if(fold(rom).indexOf(q)>=0 || fold(zh).indexOf(q)>=0){
         advN++;
         adv.push(row);

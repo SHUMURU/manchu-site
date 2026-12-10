@@ -11,6 +11,10 @@
       .replace(/(^|[^dD])z/g, function (m, p) { return p + "ž"; });
   }
 
+  /* 2026-12-10 用户确认删除：53个无中文释义待核词。只排除无中文释义条目；
+     同词形若在主词典等层有中文释义，仍保留。例句原文不受影响。 */
+  var EXCLUDE_UNGLOSSED = {"tung":1,"jong":1,"tsang":1,"tsan":1,"gang":1,"in":1,"seheni":1,"sing":1,"jir":1,"kalang":1,"sung":1,"kin":1,"giyou":1,"miyar":1,"lar":1,"hūnin":1,"dakūla":1,"biyan":1,"ling":1,"tsy":1,"euren":1,"dorhon":1,"fo":1,"iming":1,"surihe":1,"giyoo":1,"liyoo":1,"niyuk":1,"jiyan":1,"kuwecike":1,"jajihi":1,"falha":1,"hiung":1,"fosok":1,"midagan":1,"kakūng":1,"katak":1,"kanggūr":1,"kanggir":1,"kinggir":1,"konggir":1,"hiu":1,"fai":1,"sir":1,"lir":1,"fiyar":1,"daran":1,"niuwari":1,"doulame":1,"liušon":1,"a":1,"deri":1,"jasak":1};
+
   function Engine(opts) {
     opts = opts || {};
     this.items = []; this.byWord = {};
@@ -20,6 +24,7 @@
     if (this.store) { try { var j = JSON.parse(this.store.get("mime-learn") || "null"); if (j && j.u) this.learn = j; } catch (e) {} }
     var self = this;
     function add(it) {
+      if (EXCLUDE_UNGLOSSED[it.w] && !it.zh) return;
       it.k = fold(it.w); it.multi = it.w.indexOf(" ") >= 0;
       var old = self.byWord[it.w];
       if (old) {   // 同一个词：主词典优先，副词典释义只做补充
@@ -94,7 +99,9 @@
     Object.keys(this.learn.b).forEach(function (k) {
       var ab = k.split("\u0001"); if (ab[0] === prev) sc[ab[1]] = (sc[ab[1]] || 0) + 3 * Math.log(1 + self.learn.b[k]);
     });
-    return Object.keys(sc).sort(function (a, b) { return sc[b] - sc[a]; }).slice(0, limit || 12).map(function (w) {
+    return Object.keys(sc).sort(function (a, b) { return sc[b] - sc[a]; }).filter(function (w) {
+      return !(EXCLUDE_UNGLOSSED[w] && !self.byWord[w] && !(self.glossMap[w] && self.glossMap[w][1]));
+    }).slice(0, limit || 12).map(function (w) {
       if (self.byWord[w]) return self.byWord[w];
       var g = self.glossMap[w];
       return { w: w, zh: g ? g[1] : "", ja: "", en: "", src: "c", freq: 0, glossNote: g ? g[2] : "" };
