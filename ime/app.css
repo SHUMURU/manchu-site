@@ -11,7 +11,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs)/1.5 -apple-sy
 .ibtn{min-width:52px;min-height:44px;border:1px solid rgba(255,255,255,.6);border-radius:10px;background:transparent;color:#fff;font-size:.95em;font-weight:700}
 main{padding:10px 10px 30px;max-width:760px;margin:0 auto}
 .tawrap{position:relative}
-textarea{display:block;width:100%;font:inherit;font-size:1.15em;line-height:1.45;padding:10px 12px 54px;border:2px solid var(--line);border-radius:14px;background:var(--card);resize:vertical;min-height:5.2em;color:var(--ink)}
+textarea{display:block;width:100%;font:inherit;font-size:1.15em;line-height:1.45;padding:10px 12px 54px;border:2px solid var(--line);border-radius:14px;background:var(--card);resize:none;height:8.8em;overflow-y:auto;color:var(--ink)}
 textarea:focus{outline:none;border-color:var(--acc)}
 .clear-in{position:absolute;right:8px;bottom:8px;z-index:2;min-height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--acc2);color:var(--mute);font:inherit;font-size:.8em;font-weight:700}
 .clear-in:active{transform:translateY(1px);filter:brightness(.95)}

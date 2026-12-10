@@ -492,9 +492,9 @@ panel.innerHTML = '<div class="tr-head"><b>及时翻译</b>' +
 '<span class="tr-dir" id="trDir">满→汉</span>' +
 '<span class="tr-sub">词典 · 例句 · 语法参考，待核</span></div>' +
 '<div id="trBody"></div>';
-var editor = document.querySelector("main.editor");
+var editor = document.querySelector("section.editor");
 if (editor && editor.parentNode) editor.parentNode.insertBefore(panel, editor.nextSibling);
-else ta.parentNode.appendChild(panel);
+else { var wrap = ta.closest(".tawrap") || ta; wrap.parentNode.insertBefore(panel, wrap.nextSibling); }
 body = document.getElementById("trBody");
 dirBadge = document.getElementById("trDir");
 ta.addEventListener("compositionstart", function () { composing = true;});
