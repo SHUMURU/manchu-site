@@ -46,7 +46,9 @@
     function add(it) {
       /* 补释义层（dict-corpus-gloss）不只给语料词：维基副词典仅英文的词
          也已在该层译成中文，合并时一并填上，否则详情页仍显无中文释义。 */
-      if (!it.zh && glossMap[it.w] && glossMap[it.w][1]) { it.zh = glossMap[it.w][1]; it.zhSrc = "g"; it.glossNote = glossMap[it.w][2] || it.glossNote || ""; }
+      /* 用户所贴条目（现代新词/新满汉大词典概括）的多义项释义优先于主/副词典的短释义。 */
+      var gm = glossMap[it.w];
+      if (gm && gm[1] && (!it.zh || /现代新词|新满汉大词典.*条目概括|御制增订清文鉴/.test(gm[2] || ""))) { it.zh = gm[1]; it.zhSrc = "g"; it.glossNote = gm[2] || it.glossNote || ""; }
       if (!it.zh && ALIAS_GLOSS[it.w]) { it.zh = ALIAS_GLOSS[it.w]; it.zhSrc = "g"; }
       if (EXCLUDE_UNGLOSSED[it.w] && !it.zh) return;
       it.k = fold(it.w); it.multi = it.w.indexOf(" ") >= 0;
@@ -67,6 +69,11 @@
       var g = glossMap[r[0]];
       add({ w: r[0], zh: g ? g[1] : "", ja: "", en: "", freq: r[1] || 0, src: "c", glossNote: g ? g[2] : "" });
     });
+    /* 补释义层独有的词（如现代新词 bulembi、benen）主/副/语料三层都没有，
+       也要成为候选，否则释义同步了却打不出来、详情页也打不开。 */
+    (opts.corpusGloss || []).forEach(function (r) {
+      if (!self.byWord[r[0]] && r[1]) add({ w: r[0], zh: r[1], ja: "", en: "", freq: 0, src: "g", glossNote: r[2] || "" });
+    });
   }
 
   Engine.prototype.save = function () { if (this.store) this.store.set("mime-learn", JSON.stringify(this.learn)); };
@@ -78,7 +85,7 @@
   Engine.prototype.reset = function () { this.learn = { u: {}, b: {} }; this.save(); };
   Engine.prototype.learnCount = function () { return Object.keys(this.learn.u).length; };
 
-  var SRCW = { p: 1.0, w: 0.7, c: 0.45 };
+  var SRCW = { p: 1.0, w: 0.7, c: 0.45, g: 0.9 };
   Engine.prototype.score = function (it, prefix, prev) {
     var s = Math.log(1 + it.freq) * SRCW[it.src];
     s += SRCW[it.src] * 2;
