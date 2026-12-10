@@ -177,18 +177,31 @@
       });
     });
   }
-  /* 整句拼接时裁 clip 首尾静音（2026.12.10-55，正常语速）：clip 自带首部静音约80–120ms、尾部0–55ms，
-   * 不裁的话词间感知静音达185ms以上。按 |x|>0.01 找首末有声帧，各留30ms 余量防吃弱词头/词尾；
-   * 只裁播放副本，文件本身不动；单词播放（withLead）不裁。 */
+  /* 整句拼接时裁 clip 首尾静音（2026.12.10-55 正常语速；2026.12.11-58 连贯性改善）：
+   * clip 自带首部静音约80–120ms（旧女声约290ms）、尾部0–55ms，不裁的话词间感知静音达185ms以上。
+   * 按 |x|>0.01 找首末有声帧，各留20ms 余量防吃弱词头/词尾（umesi 教训：余量不能再小）；
+   * 只裁播放副本，文件本身不动；单词播放（withLead）不裁。
+   * -58 起拼接改为浮点混音：相邻 clip 重叠10ms 交叉淡化（段首/段尾各12ms 升余弦淡入淡出，
+   * 淡化区落在20ms 静音余量内，不吃有声部分），消除接缝咔哒/开关感；逐 clip 按有声段 RMS
+   * 归一到约0.17（增益限幅0.65–1.6 且峰值不超0.95），实测词间 RMS 原差可达约8dB，
+   * 归一后词与词之间不再忽大忽小。感知词间静音约40ms（20+10+20−10重叠），逗号后约110ms。 */
   function trimRange(buf) {
-    var pre = Math.round(buf.sampleRate * 0.03), chans = [], c, f, first = -1, last = -1;
+    var pre = Math.round(buf.sampleRate * 0.02), chans = [], c, f, first = -1, last = -1, peak = 0, sum = 0, n = 0;
     for (c = 0; c < buf.numberOfChannels; c++) chans.push(buf.getChannelData(c));
     for (f = 0; f < buf.length; f++) {
       for (c = 0; c < chans.length; c++) if (Math.abs(chans[c][f]) > 0.01) { if (first < 0) first = f; last = f; break; }
     }
-    if (first < 0) return { start: 0, end: buf.length };
-    // end 可超出 buf.length：尾部静音不足30ms的 clip（如 sini 尾部为0）由拼接处补零到30ms
-    return { start: Math.max(0, first - pre), end: last + 1 + pre };
+    if (first < 0) return { start: 0, end: buf.length, gain: 1 };
+    for (f = first; f <= last; f++) {
+      var x = chans[0][f];
+      if (Math.abs(x) > peak) peak = Math.abs(x);
+      sum += x * x; n++;
+    }
+    var rms = n ? Math.sqrt(sum / n) : 0, gain = rms > 0.001 ? 0.17 / rms : 1;
+    gain = Math.max(0.65, Math.min(1.6, gain));
+    if (peak > 0 && peak * gain > 0.95) gain = 0.95 / peak;
+    // end 可超出 buf.length：尾部静音不足20ms的 clip（如 sini 尾部为0）由拼接处补零到20ms
+    return { start: Math.max(0, first - pre), end: last + 1 + pre, gain: gain };
   }
   function wavBlob(items, rate, trim) {
     // items: [{buf:AudioBuffer}|{gap:ms}]；gap 是源时间轴毫秒，播放倍速会一并作用于停顿，
@@ -200,30 +213,63 @@
       ranges.push(it.buf && trim ? trimRange(it.buf) : null);
     }
     var leadFrames = Math.round(sr * LEAD_MS * (rate || 1) / 1000);
-    total += leadFrames;
+    // trim（整句拼接）：先算每段落点，相邻 clip 重叠10ms 做交叉淡化；gap 仍按源时长计。
+    var overlap = trim ? Math.round(sr * 0.01) : 0, starts = [], cursor = leadFrames, prevBuf = false;
     for (i = 0; i < items.length; i++) {
       it = items[i];
-      total += it.buf ? (ranges[i] ? ranges[i].end - ranges[i].start : it.buf.length) : Math.round(sr * it.gap * (rate || 1) / 1000);
+      if (it.buf) {
+        if (prevBuf) cursor -= overlap;
+        starts.push(cursor);
+        cursor += ranges[i] ? ranges[i].end - ranges[i].start : it.buf.length;
+        prevBuf = true;
+      } else {
+        starts.push(cursor);
+        cursor += Math.round(sr * it.gap * (rate || 1) / 1000);
+      }
     }
+    total = cursor;
     var bytes = 44 + total * ch * 2, ab = new ArrayBuffer(bytes), v = new DataView(ab), pos = 0;
     function wstr(t) { for (var k = 0; k < t.length; k++) v.setUint8(pos++, t.charCodeAt(k)); }
     function u32(n) { v.setUint32(pos, n, true); pos += 4; }
     function u16(n) { v.setUint16(pos, n, true); pos += 2; }
     wstr("RIFF"); u32(bytes - 8); wstr("WAVE"); wstr("fmt "); u32(16); u16(1); u16(ch);
     u32(sr); u32(sr * ch * 2); u16(ch * 2); u16(16); wstr("data"); u32(total * ch * 2);
-    pos += leadFrames * ch * 2; // 前置静音（ArrayBuffer 初值即 0）
-    for (i = 0; i < items.length; i++) {
-      it = items[i];
-      if (!it.buf) { pos += Math.round(sr * it.gap * (rate || 1) / 1000) * ch * 2; continue; }
-      var chans = [];
-      for (var c = 0; c < ch; c++) chans.push(it.buf.getChannelData(Math.min(c, it.buf.numberOfChannels - 1)));
-      var f0 = ranges[i] ? ranges[i].start : 0, f1 = ranges[i] ? ranges[i].end : it.buf.length;
-      for (var f = f0; f < f1; f++) {
-        for (c = 0; c < ch; c++) {
-          var x = Math.max(-1, Math.min(1, chans[c][f] || 0));
-          v.setInt16(pos, x < 0 ? x * 32768 : x * 32767, true); pos += 2;
+    if (!trim) {
+      pos += leadFrames * ch * 2; // 前置静音（ArrayBuffer 初值即 0）
+      for (i = 0; i < items.length; i++) {
+        it = items[i];
+        if (!it.buf) { pos += Math.round(sr * it.gap * (rate || 1) / 1000) * ch * 2; continue; }
+        var chans0 = [];
+        for (var c0 = 0; c0 < ch; c0++) chans0.push(it.buf.getChannelData(Math.min(c0, it.buf.numberOfChannels - 1)));
+        for (var f0 = 0; f0 < it.buf.length; f0++) {
+          for (c0 = 0; c0 < ch; c0++) {
+            var x0 = Math.max(-1, Math.min(1, chans0[c0][f0] || 0));
+            v.setInt16(pos, x0 < 0 ? x0 * 32768 : x0 * 32767, true); pos += 2;
+          }
         }
       }
+      return new Blob([ab], { type: "audio/wav" });
+    }
+    // trim：浮点混音（重叠区两段相加、各自淡入淡出），最后统一量化。
+    var mix = new Float32Array(total * ch), fade = Math.round(sr * 0.012);
+    for (i = 0; i < items.length; i++) {
+      it = items[i];
+      if (!it.buf) continue;
+      var chans = [];
+      for (var c = 0; c < ch; c++) chans.push(it.buf.getChannelData(Math.min(c, it.buf.numberOfChannels - 1)));
+      var r0 = ranges[i].start, r1 = ranges[i].end, len = r1 - r0, gain = ranges[i].gain || 1, base = starts[i];
+      for (var f = 0; f < len; f++) {
+        var env = 1;
+        if (f < fade) env = Math.min(env, 0.5 - 0.5 * Math.cos(Math.PI * f / fade));
+        if (f >= len - fade) env = Math.min(env, 0.5 - 0.5 * Math.cos(Math.PI * (len - 1 - f) / fade));
+        var src = r0 + f;
+        for (c = 0; c < ch; c++) mix[(base + f) * ch + c] += (src < it.buf.length ? chans[c][src] : 0) * gain * env;
+      }
+    }
+    pos = 44;
+    for (i = 0; i < mix.length; i++) {
+      var x = Math.max(-1, Math.min(1, mix[i]));
+      v.setInt16(pos, x < 0 ? x * 32768 : x * 32767, true); pos += 2;
     }
     return new Blob([ab], { type: "audio/wav" });
   }
@@ -309,7 +355,7 @@
         if (!hasBuf) throw new Error("decode unavailable");
         // 某个词解码失败时保留其余词；若首词失败则退回旧路径，避免整句缺头。
         if (!items[steps.indexOf(first)] || !items[steps.indexOf(first)].buf) throw new Error("first clip decode failed");
-        objUrl = URL.createObjectURL(wavBlob(usable, rate || 1, true));   // 整句拼接裁首尾静音，词间感知间隔约70ms
+        objUrl = URL.createObjectURL(wavBlob(usable, rate || 1, true));   // 整句拼接裁首尾静音+交叉淡化+响度归一，词间感知间隔约40ms
         setGain(gainOf(cacheName));
         try { x.preservesPitch = true; x.playbackRate = rate || 1; } catch (e) {}
         return ctxReady().then(function () {

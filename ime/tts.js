@@ -133,9 +133,9 @@
   };
   /* 输入框逐词拼接的播放清单：切分词，覆盖词用蒙古女声、未覆盖词用旧女声（kind w / D）兜底。
    * parts = [{url} | {gap}]（audio.js playSeq 格式）：整句正常语速（2026.12.10-55，用户说逐词间隔太长）。
-   * clip 自带首部静音约80–120ms、尾部0–55ms，拼接时 audio.js 按阈值裁到各留约30ms，
-   * 这里再插入词间 10ms，感知词间静音约70ms；逗号/分号/顿号后插入 80ms（感知约140ms），
-   * 句末标点（. ? ! 。？！）后插入 200ms（感知约260ms）。 */
+   * clip 自带首部静音约80–120ms、尾部0–55ms，拼接时 audio.js 按阈值裁到各留约20ms 并重叠10ms 交叉淡化、
+   * 逐 clip 响度归一；这里再插入词间 10ms，感知词间静音约40ms；逗号/分号/顿号后插入 80ms（感知约110ms），
+   * 句末标点（. ? ! 。？！）后插入 200ms（感知约230ms）。 */
   T.wordsPlan = function (text) {
     var parts = [], covered = 0, total = 0, prevGap = 10;
     String(text == null ? "" : text).split(/\s+/).forEach(function (raw) {
