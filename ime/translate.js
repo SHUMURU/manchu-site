@@ -1,0 +1,443 @@
+/* 及时翻译：主输入框内容变化时即时给出满→汉 / 汉→满参考。
+* 依据站内词典、动词变形、格助词与例句库做规则分析；不是机器翻译，
+* 结果按「例句原译 / 规则参考 / 逐词对照·待核」标明可信程度。 */
+(function (g) {
+"use strict";
+
+var CJK = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/;
+var PARTICLES = {
+i: "的（属格）", be: "把／宾格", de: "在／到／对（与格·位格）",
+ci: "从／比（从格）", ni: "呢／啊（语气）", kai: "啊（强调）",
+seme: "说／以为", jakade: "因为／之后", manggi: "之后",
+onggolo: "之前", akū: "没有／不", ume: "别／不要",
+ai: "什么", we: "谁", udu: "多少／几个", atanggi: "何时",
+aibide: "哪里", ainu: "为什么", inu: "是／对／也",
+uthai: "就／正是", teni: "才", geli: "又／还", ineku: "仍然／还是"
+};
+var PRONOUNS = { bi: "我", si: "你", i: "他／她", be: "我们", suwe: "你们", ce: "他们"};
+var PHRASES = {
+"manju gisun": "满语", "nikan gisun": "汉语", "manju hergen": "满文",
+"etuku i jiha": "衣服的价钱"
+};
+var CLASSIFIERS = { etuku: "件", bithe: "本", morin: "匹", niyalma: "位"};
+
+function esc(s) {
+return String(s == null? "": s).replace(/[&<>"]/g, function (c) {
+return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c];
+});
+}
+function fold(s) {
+return String(s || "").toLowerCase().replace(/š/g, "s").replace(/ū/g, "u")
+.replace(/ž/g, "z").replace(/'/g, "");
+}
+function tokensOf(text) {
+return String(text || "").toLowerCase().match(/[a-zšūž']+/g) || [];
+}
+function cleanGloss(zh) {
+var s = String(zh || "")
+.replace(/〔[^〕]*〕/g, "")
+.replace(/[（(\]]*[）)】\]]/g, "")
+.replace(/^[①②③④⑤⑥⑦⑧⑨⑩\s]+/, "")
+.split(/[；;]/)[0].split(/[，,、\/]/)[0]
+.replace(/^[＝=]\s*/, "").trim();
+if (s.length > 18) s = s.slice(0, 18) + "…";
+return s;
+}
+function itemGloss(it) {
+if (!it) return "";
+return cleanGloss(it.zh) || cleanGloss(it.en) || "";
+}
+function editDistance(a, b) {
+var i, j, prev = [], cur = [];
+for (j = 0; j <= b.length; j++) prev[j] = j;
+for (i = 1; i <= a.length; i++) {
+cur[0] = i;
+for (j = 1; j <= b.length; j++) {
+cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1,
+prev[j - 1] + (a.charAt(i - 1) === b.charAt(j - 1)? 0: 1));
+}
+var t = prev; prev = cur; cur = t;
+}
+return prev[b.length];
+}
+
+function mime() { return g.__mime || null;}
+function engine() { var m = mime(); return m && m.E;}
+
+function lookupToken(tok) {
+var E = engine(), m = mime();
+var out = { token: tok, word: tok, gloss: "", kind: "unknown", note: "", item: null};
+if (PARTICLES[tok] && tok!== "i") {
+out.gloss = PARTICLES[tok]; out.kind = "particle";
+out.item = E && E.byWord[tok] || null;
+return out;
+}
+if (!E) { out.gloss = PARTICLES[tok] || ""; return out;}
+var it = E.byWord[tok];
+if (it && itemGloss(it)) {
+out.item = it; out.gloss = tok === "i"? PARTICLES.i: itemGloss(it);
+out.kind = tok === "i"? "particle": "word";
+return out;
+}
+/* 折叠特殊字母后完全相同，如 sun→šun */
+var sug = E.suggest? E.suggest(tok, "", 30, {}): [];
+var folded = sug.filter(function (x) { return fold(x.w) === fold(tok) && itemGloss(x);})[0];
+if (folded) {
+out.word = folded.w; out.item = folded; out.gloss = itemGloss(folded);
+out.kind = "folded"; out.note = "按 " + folded.w + " 理解";
+return out;
+}
+/* 动词变形 */
+var vi = m && m.verbInfo? m.verbInfo(tok): null;
+if (vi && vi.lemma) {
+var lemmaItem = E.byWord[vi.lemma];
+out.word = vi.lemma; out.item = lemmaItem || it || null;
+out.gloss = itemGloss(lemmaItem) || tok;
+out.kind = "verb";
+out.note = vi.self? "动词原形": vi.lemma + " 的" + String(vi.label || "变形").split("（")[0];
+out.verb = vi;
+return out;
+}
+if (it) { out.item = it; out.kind = "word"; return out;}
+/* 拼写近似，如 etuke→etuku；只作提示，不悄悄改原文 */
+if (tok.length >= 4 && E.suggest) {
+var cands = E.suggest(tok.slice(0, Math.min(4, tok.length)), "", 60, {});
+var best = null;
+cands.forEach(function (x) {
+if (x.w.indexOf(" ") >= 0 ||!itemGloss(x)) return;
+var d = editDistance(fold(tok), fold(x.w));
+if (d > 0 && d <= 2 && (!best || d < best.d || (d === best.d && (x.freq || 0) > (best.it.freq || 0))))
+best = { it: x, d: d};
+});
+if (best) {
+out.word = best.it.w; out.item = best.it; out.gloss = itemGloss(best.it);
+out.kind = "fuzzy"; out.note = "疑似 " + best.it.w;
+return out;
+}
+}
+if (PARTICLES[tok]) { out.gloss = PARTICLES[tok]; out.kind = "particle";}
+return out;
+}
+
+function analyzeManchu(text) {
+var toks = tokensOf(text), parts = [], i = 0, E = engine();
+while (i < toks.length) {
+var matched = null;
+if (E) {
+for (var len = Math.min(4, toks.length - i); len >= 2; len--) {
+var phrase = toks.slice(i, i + len).join(" ");
+var it = E.byWord[phrase];
+if (it && itemGloss(it)) { matched = { phrase: phrase, len: len, item: it}; break;}
+if (PHRASES[phrase]) { matched = { phrase: phrase, len: len, item: null}; break;}
+}
+}
+if (matched) {
+parts.push({ token: matched.phrase, word: matched.phrase,
+gloss: PHRASES[matched.phrase] || itemGloss(matched.item),
+kind: "phrase", note: "", item: matched.item});
+i += matched.len;
+} else {
+parts.push(lookupToken(toks[i]));
+i++;
+}
+}
+return { tokens: toks, parts: parts, question: /[?？]\s*$/.test(String(text || "").trim())};
+}
+
+function glossOfPart(p) { return p? (p.gloss || p.token): "";}
+function nounPhrase(parts) {
+return parts.map(function (p) {
+if (p.kind === "particle") return "";
+return glossOfPart(p).split("／")[0];
+}).join("").replace(/的$/, "");
+}
+
+function ruleTranslation(text, a) {
+var toks = a.tokens, parts = a.parts;
+if (!toks.length) return null;
+var words = parts.map(function (p) { return p.word;});
+/* ere/tere X i jiha udu? */
+if ((toks[0] === "ere" || toks[0] === "tere") && toks[toks.length - 1] === "udu" &&
+words.indexOf("jiha") >= 0) {
+var nounParts = parts.slice(1, words.indexOf("jiha")).filter(function (p) {
+return p.token!== "i";
+});
+var nounWord = nounParts.length? nounParts[nounParts.length - 1].word: "";
+var cls = CLASSIFIERS[nounWord] || "个";
+return (toks[0] === "ere"? "这": "那") + cls + nounPhrase(nounParts) + "多少钱？";
+}
+if (toks.length === 2 && (toks[0] === "ere" || toks[0] === "tere") && toks[1] === "ai")
+return toks[0] === "ere"? "这是什么？": "那是什么？";
+/* 主语 + 宾语 be + 动词 */
+if (parts.length >= 3 && PRONOUNS[toks[0]] && toks.indexOf("be") > 0) {
+var beAt = toks.indexOf("be");
+var verb = parts[parts.length - 1];
+if (verb && (verb.kind === "verb" || /mbi$/.test(verb.word))) {
+var obj = nounPhrase(parts.slice(1, beAt));
+var vg = glossOfPart(verb).split("／")[0];
+var suffix = "";
+if (verb.verb &&!verb.verb.self) {
+if (verb.verb.id === "ki") suffix = "想";
+else if (/perf|habi/.test(verb.verb.id)) suffix = "了";
+else if (/rakū|hakū/.test(verb.verb.id)) suffix = "不";
+}
+if (suffix === "想") return PRONOUNS[toks[0]] + "想" + vg + obj + "。";
+if (suffix === "不") return PRONOUNS[toks[0]] + "不" + vg + obj + "。";
+return PRONOUNS[toks[0]] + vg + obj + suffix + "。";
+}
+}
+/* 主语 + 地点 de + 去/来 */
+if (parts.length >= 3 && PRONOUNS[toks[0]] && toks.indexOf("de") > 0) {
+var last = parts[parts.length - 1];
+if (last.word === "genembi" || last.word === "jimbi") {
+var place = nounPhrase(parts.slice(1, toks.indexOf("de")));
+return PRONOUNS[toks[0]] + (last.word === "genembi"? "去": "来") + place + "。";
+}
+}
+if (toks[toks.length - 1] === "udu" && !parts.some(function (p) { return p.kind === "unknown"; })) {
+var before = nounPhrase(parts.slice(0, -1));
+if (before) return before + "多少？";
+}
+if (toks[toks.length - 1] === "ai") {
+var b2 = nounPhrase(parts.slice(0, -1));
+if (b2) return b2 + "是什么？";
+}
+return null;
+}
+
+function draftTranslation(a) {
+var out = [];
+a.parts.forEach(function (p) {
+if (p.kind === "particle") {
+if (p.token === "i") out.push("的");
+else if (p.token === "akū") out.push("没有／不");
+else if (p.token === "ume") out.push("别");
+return;
+}
+out.push(glossOfPart(p).split("／")[0]);
+});
+var s = out.join("").replace(/的$/, "");
+return s? s + (a.question? "？": "。"): "";
+}
+
+/* ---------- 例句匹配 ---------- */
+var exampleCache = {}, examplesState = "idle"; /* idle|loading|ready|failed */
+function collectExamples(a) {
+if (!g.MExamples ||!g.MExamples.loaded ||!g.MExamples.loaded()) return [];
+var seen = {}, out = [];
+var keys = [];
+a.parts.forEach(function (p) {
+[p.token, p.word].forEach(function (w) {
+if (w && w.indexOf(" ") < 0 && keys.indexOf(w) < 0) keys.push(w);
+});
+});
+keys.slice(0, 10).forEach(function (w) {
+(g.MExamples.books(w) || []).concat(g.MExamples.modern(w) || []).forEach(function (e) {
+if (!e ||!e.rom || seen[e.rom]) return;
+seen[e.rom] = 1;
+var et = tokensOf(e.rom), hit = 0;
+a.tokens.forEach(function (t) { if (et.indexOf(t) >= 0) hit++;});
+/* 拼写修正后的词也算命中，如 etuke/etuku */
+a.parts.forEach(function (p) {
+if (p.word!== p.token && et.indexOf(p.word) >= 0) hit += 0.8;
+});
+var coverage = a.tokens.length? hit / a.tokens.length: 0;
+var exact = et.join(" ") === a.tokens.join(" ");
+out.push({ rom: e.rom, zh: e.zh || "", src: e.src || e.cat || "",
+exact: exact, coverage: coverage,
+score: (exact? 100: 0) + coverage * 10 - Math.abs(et.length - a.tokens.length) * 0.35});
+});
+});
+out.sort(function (x, y) { return y.score - x.score;});
+return out.slice(0, 3);
+}
+
+/* ---------- 汉→满 ---------- */
+function chineseSegments(text) {
+var ix = g.__mimeZh && g.__mimeZh.index;
+if (g.MZh && ix && g.MZh.segment) return g.MZh.segment(ix, text);
+return null;
+}
+function analyzeChinese(text) {
+var raw = String(text || "").trim();
+var segs = chineseSegments(raw) || [];
+var draft = null, note = "";
+var m;
+if (/^(这|那)(件|个|本|匹)?(.+?)多少钱[?？]?$/.test(raw)) {
+m = raw.match(/^(这|那)(件|个|本|匹)?(.+?)多少钱[?？]?$/);
+var nounSegs = chineseSegments(m[3]) || [];
+var noun = nounSegs.map(function (s) { return s.hits[0]? s.hits[0].w: "…";}).join(" ");
+draft = (m[1] === "这"? "ere": "tere") + " " + noun + " i jiha udu?";
+note = "问价钱句型";
+} else if (/^我想学习满语[。！!]?$/.test(raw)) {
+draft = "bi manju gisun be taciki.";
+note = "taciki＝想学习（愿望形）";
+} else if (/^我学习满语[。！!]?$/.test(raw)) {
+draft = "bi manju gisun be tacimbi.";
+} else if (/^(这|那)是什么[?？]?$/.test(raw)) {
+draft = (raw.charAt(0) === "这"? "ere": "tere") + " ai?";
+} else if (segs.length) {
+var words = segs.map(function (s) { return s.hits[0]? s.hits[0].w: "…";});
+/* 简单 SOV 调整：动词原形移到句末，宾语前加 be */
+var vi = -1;
+words.forEach(function (w, idx) { if (/mbi$/.test(w)) vi = idx;});
+if (vi > 0 && vi < words.length - 1) {
+var verb = words.splice(vi, 1)[0];
+if (words.length >= 2 && words[words.length - 1]!== "be") words.push("be");
+words.push(verb);
+note = "已按满语“宾语＋be＋动词”词序粗排";
+}
+draft = words.join(" ") + (/[?？]$/.test(raw)? "?": ".");
+}
+return { segments: segs, draft: draft, note: note};
+}
+
+var core = { analyzeManchu: analyzeManchu, analyzeChinese: analyzeChinese,
+ruleTranslation: ruleTranslation, draftTranslation: draftTranslation,
+collectExamples: collectExamples, tokensOf: tokensOf};
+g.MTranslate = core;
+if (typeof module!== "undefined") module.exports = core;
+if (typeof document === "undefined") return;
+
+/* ---------- 界面 ---------- */
+var ta = null, panel = null, body = null, dirBadge = null;
+var timer = null, lastValue = null, composing = false, currentDraft = "";
+
+function chipHTML(p) {
+var unknown = p.kind === "unknown" ||!p.gloss;
+var label = p.token + (p.gloss? " · " + p.gloss: " · 未知词");
+if (p.note) label += "（" + p.note + "）";
+return '<button type="button" class="tr-chip' + (unknown? " unknown": "") +
+'" data-tr-word="' + esc(p.word) + '"' + (unknown? " disabled": "") + ">" +
+esc(label) + "</button>";
+}
+
+function renderManchu(text) {
+var a = analyzeManchu(text);
+var examples = collectExamples(a);
+var exact = examples.filter(function (e) { return e.exact;})[0];
+var rule = ruleTranslation(text, a);
+var draft = draftTranslation(a);
+var h = "";
+if (exact && exact.zh) {
+h += '<div class="tr-main"><span class="tr-badge exact">例句原译</span>' + esc(exact.zh) + "</div>";
+} else if (rule) {
+h += '<div class="tr-main"><span class="tr-badge rule">规则参考</span>' + esc(rule) + "</div>";
+} else if (draft) {
+h += '<div class="tr-main"><span class="tr-badge draft">逐词顺译·待核</span>' + esc(draft) + "</div>";
+}
+h += '<div class="tr-chips">' + a.parts.map(chipHTML).join("") + "</div>";
+var similar = examples.filter(function (e) {
+return!e.exact && e.coverage >= 0.6 && e.zh;
+}).slice(0, 2);
+if (similar.length) {
+h += '<div class="tr-examples"><b>相似例句</b>' + similar.map(function (e) {
+return '<div class="tr-ex"><span class="tr-rom">' + esc(e.rom) + '</span> ' +
+esc(e.zh) + (e.src? '<span class="tr-src">' + esc(e.src) + "</span>": "") + "</div>";
+}).join("") + "</div>";
+} else if (examplesState === "loading") {
+h += '<p class="tr-note">例句库加载中，加载后会自动补充相似例句。</p>';
+} else if (examplesState === "failed") {
+h += '<p class="tr-note">例句库未下载（可能离线）；上面的词典逐词对照仍可用。</p>';
+}
+var unknown = a.parts.filter(function (p) { return p.kind === "unknown" ||!p.gloss;});
+if (unknown.length)
+h += '<p class="tr-note">未知词：' + esc(unknown.map(function (p) { return p.token;}).join("、")) + "</p>";
+body.innerHTML = h;
+dirBadge.textContent = "满→汉";
+/* 例句懒加载：只启动一次，回来后若输入未变再刷新 */
+if (examplesState === "idle" && g.MExamples && g.MExamples.ready && a.tokens.length >= 2) {
+examplesState = "loading";
+var snapshot = text;
+g.MExamples.ready().then(function () {
+examplesState = "ready";
+if (ta.value === snapshot) render();
+}, function () {
+examplesState = "failed";
+if (ta.value === snapshot) render();
+});
+}
+}
+
+function renderChinese(text) {
+var a = analyzeChinese(text);
+currentDraft = a.draft || "";
+var h = "";
+if (a.draft) {
+h += '<div class="tr-main"><span class="tr-badge draft">满语参考·待核</span>' +
+'<span class="tr-rom">' + esc(a.draft) + "</span></div>";
+if (a.note) h += '<p class="tr-note">' + esc(a.note) + "</p>";
+h += '<button type="button" class="btn tr-fill" id="trFill">填入输入框</button>';
+}
+if (a.segments.length) {
+h += '<div class="tr-segs">' + a.segments.map(function (s) {
+var chips = s.hits.slice(0, 3).map(function (hit) {
+var it = engine() && engine().byWord[hit.w];
+return '<button type="button" class="tr-chip" data-tr-word="' + esc(hit.w) + '">' +
+esc(hit.w + (it && itemGloss(it)? " · " + itemGloss(it): "")) + "</button>";
+}).join("");
+return '<div class="tr-seg"><span class="tr-seg-zh">「' + esc(s.seg) + "」</span>" +
+(chips || '<span class="tr-note">没有找到</span>') + "</div>";
+}).join("") + "</div>";
+} else {
+h += '<p class="tr-note">反向词典还没准备好，稍后再试。</p>';
+}
+body.innerHTML = h;
+dirBadge.textContent = "汉→满";
+var fill = document.getElementById("trFill");
+if (fill) fill.addEventListener("click", function () {
+ta.value = currentDraft;
+ta.dispatchEvent(new Event("input", { bubbles: true}));
+ta.focus();
+});
+}
+
+function render() {
+if (!ta ||!panel) return;
+var text = ta.value.trim();
+lastValue = ta.value;
+if (!text) { panel.hidden = true; body.innerHTML = ""; return;}
+panel.hidden = false;
+if (CJK.test(text)) renderChinese(text);
+else renderManchu(text);
+}
+function schedule() {
+clearTimeout(timer);
+timer = setTimeout(render, 280);
+}
+
+function init() {
+ta = document.getElementById("ta");
+if (!ta || document.getElementById("translatePanel")) return;
+panel = document.createElement("section");
+panel.className = "tr-panel";
+panel.id = "translatePanel";
+panel.hidden = true;
+panel.setAttribute("aria-live", "polite");
+panel.innerHTML = '<div class="tr-head"><b>及时翻译</b>' +
+'<span class="tr-dir" id="trDir">满→汉</span>' +
+'<span class="tr-sub">词典 · 例句 · 语法参考，待核</span></div>' +
+'<div id="trBody"></div>';
+var editor = document.querySelector("main.editor");
+if (editor && editor.parentNode) editor.parentNode.insertBefore(panel, editor.nextSibling);
+else ta.parentNode.appendChild(panel);
+body = document.getElementById("trBody");
+dirBadge = document.getElementById("trDir");
+ta.addEventListener("compositionstart", function () { composing = true;});
+ta.addEventListener("compositionend", function () { composing = false; schedule();});
+ta.addEventListener("input", function () { if (!composing) schedule();});
+panel.addEventListener("click", function (e) {
+var b = e.target.closest("[data-tr-word]");
+if (!b || b.disabled) return;
+var m = mime(), it = engine() && engine().byWord[b.getAttribute("data-tr-word")];
+if (m && m.openDetail && it) m.openDetail(it);
+});
+/* 候选选词等程序改值不触发 input 事件，轻量轮询补上 */
+setInterval(function () {
+if (!composing && ta.value!== lastValue) schedule();
+}, 450);
+render();
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+else init();
+})(typeof window!== "undefined"? window: globalThis);
