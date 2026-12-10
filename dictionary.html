@@ -50,6 +50,7 @@
 <script src="assets/js/dict-data.js"></script>
 <script src="assets/js/dict-grammar.js"></script>
 <script src="assets/js/dict-handbook.js?v=2026.12.09-38"></script>
+<script src="assets/js/dict-gloss-fix.js?v=2026.12.10-39"></script>
 <script src="assets/js/vocab-advanced.js"></script>
 <script src="assets/js/site.js?v=2026.12.08-1"></script>
 <script src="assets/js/giscus.js"></script>
@@ -134,6 +135,22 @@ function render(){
         '<div class="foot"><span class="badge ok">《精编满汉英三语对照词汇手册》</span></div></div></article>';
     }).join('');
   }
+  var gfShown=0;
+  if(q && window.DICT_GLOSS_FIX && pos==='all'){
+    var gf=DICT_GLOSS_FIX.filter(function(e){
+      return [e.rom,e.zh,e.en].some(function(v){return fold(v).indexOf(q)>=0;});
+    });
+    gf.sort(function(a,b){return rank(a.rom)-rank(b.rom);});
+    gfShown=gf.length;
+    html+=gf.map(function(e){
+      return '<article class="entry"><div class="mnc-col"><span data-mnc="'+esc(e.rom)+'"></span></div>'+
+        '<div class="info"><div><span class="rom">'+esc(e.rom)+'</span></div>'+
+        '<dl><dt>中</dt><dd lang="zh-Hans" class="cur">'+esc(e.zh)+'</dd>'+
+        (e.en?'<dt>EN</dt><dd lang="en">'+esc(e.en)+'</dd>':'')+'</dl>'+
+        '<div class="foot"><span class="badge ok">'+esc(e.src)+'</span>'+
+        (e.note?'<span class="small">'+esc(e.note)+'</span>':'')+'</div></div></article>';
+    }).join('');
+  }
   var advN=0, advShown=0;
   if(q && window.VOCAB && VOCAB.data && pos==='all'){
     var adv=[];
@@ -162,7 +179,7 @@ function render(){
   document.getElementById('list').innerHTML=gramSearchHtml(q)+html;
   renderGrammar();
   Site.renderMnc(document.getElementById('list'));
-  var total=items.length+hbShown+advShown;
+  var total=items.length+hbShown+gfShown+advShown;
   var msg=Site.t('dict_count',{n:total});
   if(q && advN>advShown) msg+=' · '+Site.t('dict_adv_capped',{n:advN, m:ADV_MAX});
   document.getElementById('count').textContent=msg;
