@@ -1,8 +1,8 @@
 /* 离线缓存。改文件后把 VERSION 加一。核心文件预缓存；例句数据首次打开例句时再缓存（太大，放进 addAll 会导致更新安装失败，旧版会一直卡住）。
  * HTML/JS/CSS 走网络优先，这样打开页面就能拿到新版本；字体和词典走缓存优先。 */
-var VERSION = "mime-2026.12.10-51";
+var VERSION = "mime-2026.12.10-52";
 var CORE = ["./index.html", "./", "app.css", "app.js", "zh-search.js", "translate.js", "zh-search.css", "engine.js", "examples.js", "audio.js", "tts.js", "mnc.js", "verbs.js", "phon.js", "phon-svg.js", "data/phon.js", "data/tts2.js",
-  "data/dict-primary.js", "data/dict-wiktionary.js", "data/ngram.js", "data/dict-corpus-gloss.js", "data/tts-mn-female.js", "data/tts-mn-female2.js", "data/tts-mn-new.js", "../assets/js/word-history.js", "data/verb-prof.js",
+  "data/dict-primary.js", "data/dict-wiktionary.js", "data/ngram.js", "data/dict-corpus-gloss.js", "data/tts-mn-female.js", "data/tts-mn-female2.js", "data/tts-mn-female3.js", "data/tts-mn-new.js", "../assets/js/word-history.js", "data/verb-prof.js",
   "fonts/NotoSansMongolian-Regular.woff2", "fonts/OFL.txt",
   "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-512-maskable.png", "icons/apple-touch-icon.png", "icons/favicon-32.png", "icons/favicon.ico"];
 var NETFIRST = /(?:\/ime\/?$|\/index\.html$|\/app\.js$|\/app\.css$|\/zh-search\.(?:js|css)$|\/engine\.js$|\/examples\.js$|\/audio\.js$|\/tts\.js$|\/phon(?:-svg)?\.js$|\/data\/phon\.js$|\/mnc\.js$|\/verbs\.js$|\/sw\.js$|\/manifest\.webmanifest$|\/word-history\.js$|\/translate\.js$)/;
