@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var VERSION = "2026.12.10-45";
+  var VERSION = "2026.12.10-48";
   var $ = function (id) { return document.getElementById(id); };
   var LS = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
              set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -71,6 +71,7 @@
     if (it.ref && it.ref.indexOf("Harlez 1884") === 0) t += '<span class="tag tr">转译·待核</span>';
     if (it.src === "w") t += '<span class="tag wk">维基</span>';
     if (it.src === "c") t += '<span class="tag cp">语料</span>';
+    if (it.src === "g") t += '<span class="tag cp">补词</span>';
     return t;
   }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -107,7 +108,7 @@
         if (it.fr) g.push("法：" + esc(it.fr));
         if (!g.length && it.src === "c" && vi && !vi.self) g.push(esc(gloss(it)));
       }
-      var src = it.form ? "点一下：把刚打的词换成这个形式" : it.src === "p" ? "主词典 " + esc(it.ref || "") : it.src === "w" ? "维基词典（CC BY-SA 4.0）" : "语料词：在你的转写文本里出现 " + it.freq + " 次，词典未收" + (it.glossNote ? " · 释义来源：" + it.glossNote : "");
+      var src = it.form ? "点一下：把刚打的词换成这个形式" : it.src === "p" ? "主词典 " + esc(it.ref || "") + (it.zhSrc === "g" && it.glossNote ? " · 释义来源：" + it.glossNote : "") : it.src === "w" ? "维基词典（CC BY-SA 4.0）" + (it.zhSrc === "g" && it.glossNote ? " · 释义来源：" + it.glossNote : "") : it.src === "g" ? "补释义层新词" + (it.glossNote ? " · 释义来源：" + it.glossNote : "") : "语料词：在你的转写文本里出现 " + it.freq + " 次，词典未收" + (it.glossNote ? " · 释义来源：" + it.glossNote : "");
       if (it.flag) src += " · " + esc(it.flag);
       return '<div class="cirow' + (canV ? " hasv" : "") + '"><button class="ci" data-i="' + i + '"><span class="w">' + esc(it.w) + "</span>" + tags(it, isNext) +
         '<span class="g">' + (g.join("　") || "（无释义）") + '</span><span class="s">' + src + '</span></button>' + (it.form && it.form.all ? "" : '<button class="exbtn" data-i="' + i + '" aria-label="查看' + esc(it.w) + '的例句">例句</button>') + (canV ? '<button class="vbbtn" data-i="' + i + '" aria-label="查看' + esc(it.w) + '的变形">变形</button>' : "") + "</div>";
