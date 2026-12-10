@@ -12,7 +12,8 @@ seme: "说／以为", jakade: "因为／之后", manggi: "之后",
 onggolo: "之前", akū: "没有／不", ume: "别／不要",
 ai: "什么", we: "谁", udu: "多少／几个", atanggi: "何时",
 aibide: "哪里", ainu: "为什么", inu: "是／对／也",
-uthai: "就／正是", teni: "才", geli: "又／还", ineku: "仍然／还是"
+uthai: "就／正是", teni: "才", geli: "又／还", ineku: "仍然／还是",
+aisa: "难道…吗／恐怕…吧（句末语气）"
 };
 var PRONOUNS = { bi: "我", si: "你", i: "他／她", be: "我们", suwe: "你们", ce: "他们"};
 var PHRASES = {
@@ -101,6 +102,7 @@ var E = engine(), m = mime();
 var out = { token: tok, word: tok, gloss: "", kind: "unknown", note: "", item: null};
 if (PARTICLES[tok] && tok!== "i") {
 out.gloss = PARTICLES[tok]; out.kind = "particle";
+if (tok === "aisa") out.note = "句末语气：反问或委婉推测";
 out.item = E && E.byWord[tok] || null;
 return out;
 }
@@ -193,6 +195,17 @@ function ruleTranslation(text, a) {
 var toks = a.tokens, parts = a.parts;
 if (!toks.length) return null;
 var words = parts.map(function (p) { return p.word;});
+/* 句末 aisa：反问（疑问）或委婉推测 */
+if (toks[toks.length - 1] === "aisa" && parts.length >= 2) {
+var inner = parts.slice(0, -1).map(function (p) {
+if (p.kind === "particle") return p.token === "i"? "的": p.token === "akū"? "没有": "";
+var g0 = glossOfPart(p).split("／")[0];
+if (p.verb && /rakū/.test(p.verb.id)) return "不" + g0;
+if (p.verb && /hakū/.test(p.verb.id)) return "没" + g0;
+return g0;
+}).join("").replace(/的$/, "");
+if (inner) return a.question? "难道" + inner + "吗？": "恐怕" + inner + "吧。";
+}
 /* ere/tere X i jiha udu? */
 var jihaAt = -1;
 words.forEach(function (w, idx) { if (w === "jiha" || / i jiha$/.test(w)) jihaAt = idx;});
