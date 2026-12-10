@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var VERSION = "2026.12.09-37";
+  var VERSION = "2026.12.10-38";
   var $ = function (id) { return document.getElementById(id); };
   var LS = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
              set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
