@@ -64,7 +64,25 @@ return prev[b.length];
 function mime() { return g.__mime || null;}
 function engine() { var m = mime(); return m && m.E;}
 
-function lookupToken(tok) {
+function fuzzyCandidate(tok) {
+var E = engine();
+if (!E || tok.length < 4 ||!E.suggest) return null;
+var cands = E.suggest(tok.slice(0, Math.min(4, tok.length)), "", 60, {});
+var best = null;
+cands.forEach(function (x) {
+if (x.w.indexOf(" ") >= 0 ||!itemGloss(x) || /mbi$/.test(x.w)) return;
+var d = editDistance(fold(tok), fold(x.w));
+if (d > 0 && d <= 2 && (!best || d < best.d || (d === best.d && (x.freq || 0) > (best.it.freq || 0))))
+best = { it: x, d: d};
+});
+return best;
+}
+function fuzzyPart(tok, best) {
+return { token: tok, word: best.it.w, gloss: itemGloss(best.it),
+kind: "fuzzy", note: "疑似 " + best.it.w, item: best.it};
+}
+
+function lookupToken(tok, context) {
 var E = engine(), m = mime();
 var out = { token: tok, word: tok, gloss: "", kind: "unknown", note: "", item: null};
 if (PARTICLES[tok] && tok!== "i") {
@@ -87,6 +105,17 @@ out.word = folded.w; out.item = folded; out.gloss = itemGloss(folded);
 out.kind = "folded"; out.note = "按 " + folded.w + " 理解";
 return out;
 }
+/* 名词位置优先近形名词：ere/tere X i jiha udu? 中 X 是被问价的名词。
+线上 verbInfo 会把 etuke 识别成 etumbi 的完成形；若不看上下文，
+就会误译“这个穿多少钱”。这里只在明确的名词槽位改按疑似 etuku 理解，
+不改用户原文；bi etuke、etuke niyalma 等真正动词形语境仍走下面。 */
+context = context || {};
+var nominalSlot = context.next === "i" &&
+((context.prev === "ere" || context.prev === "tere") || context.next2 === "jiha");
+if (nominalSlot) {
+var nearNoun = fuzzyCandidate(tok);
+if (nearNoun && nearNoun.d <= 1) return fuzzyPart(tok, nearNoun);
+}
 /* 动词变形 */
 var vi = m && m.verbInfo? m.verbInfo(tok): null;
 if (vi && vi.lemma) {
@@ -100,21 +129,8 @@ return out;
 }
 if (it) { out.item = it; out.kind = "word"; return out;}
 /* 拼写近似，如 etuke→etuku；只作提示，不悄悄改原文 */
-if (tok.length >= 4 && E.suggest) {
-var cands = E.suggest(tok.slice(0, Math.min(4, tok.length)), "", 60, {});
-var best = null;
-cands.forEach(function (x) {
-if (x.w.indexOf(" ") >= 0 ||!itemGloss(x)) return;
-var d = editDistance(fold(tok), fold(x.w));
-if (d > 0 && d <= 2 && (!best || d < best.d || (d === best.d && (x.freq || 0) > (best.it.freq || 0))))
-best = { it: x, d: d};
-});
-if (best) {
-out.word = best.it.w; out.item = best.it; out.gloss = itemGloss(best.it);
-out.kind = "fuzzy"; out.note = "疑似 " + best.it.w;
-return out;
-}
-}
+var best = fuzzyCandidate(tok);
+if (best) return fuzzyPart(tok, best);
 if (PARTICLES[tok]) { out.gloss = PARTICLES[tok]; out.kind = "particle";}
 return out;
 }
@@ -137,7 +153,9 @@ gloss: PHRASES[matched.phrase] || itemGloss(matched.item),
 kind: "phrase", note: "", item: matched.item});
 i += matched.len;
 } else {
-parts.push(lookupToken(toks[i]));
+parts.push(lookupToken(toks[i], {
+prev: toks[i - 1] || "", next: toks[i + 1] || "", next2: toks[i + 2] || ""
+}));
 i++;
 }
 }
@@ -157,12 +175,21 @@ var toks = a.tokens, parts = a.parts;
 if (!toks.length) return null;
 var words = parts.map(function (p) { return p.word;});
 /* ere/tere X i jiha udu? */
-if ((toks[0] === "ere" || toks[0] === "tere") && toks[toks.length - 1] === "udu" &&
-words.indexOf("jiha") >= 0) {
-var nounParts = parts.slice(1, words.indexOf("jiha")).filter(function (p) {
+var jihaAt = -1;
+words.forEach(function (w, idx) { if (w === "jiha" || / i jiha$/.test(w)) jihaAt = idx;});
+if ((toks[0] === "ere" || toks[0] === "tere") && toks[toks.length - 1] === "udu" && jihaAt >= 0) {
+var nounParts = parts.slice(1, jihaAt + (/ i jiha$/.test(words[jihaAt])? 1: 0)).filter(function (p) {
 return p.token!== "i";
 });
-var nounWord = nounParts.length? nounParts[nounParts.length - 1].word: "";
+/* 正确拼写 etuku i jiha 会先命中短语“衣服的价钱”，问价句型里只取名词部分 */
+nounParts = nounParts.map(function (p) {
+if (p.kind === "phrase" && / i jiha$/.test(p.token)) {
+var nw = p.token.replace(/ i jiha$/, "");
+return { token: nw, word: nw, gloss: p.gloss.replace(/的价钱$/, ""), kind: "word", note: p.note || ""};
+}
+return p;
+});
+var nounWord = nounParts.length? nounParts[nounParts.length - 1].word.split(" ").pop(): "";
 var cls = CLASSIFIERS[nounWord] || "个";
 return (toks[0] === "ere"? "这": "那") + cls + nounPhrase(nounParts) + "多少钱？";
 }
