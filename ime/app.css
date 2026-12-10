@@ -294,3 +294,7 @@ a{color:var(--acc)}
 .tr-segs{display:grid;gap:8px}
 .tr-seg{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .tr-seg-zh{font-weight:700;flex:none}
+.tr-corrections{border:1px solid #e3c878;background:#fff8df;border-radius:10px;padding:9px 10px;margin:0 0 10px}
+.tr-correction{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px;line-height:1.45}
+.tr-corr-reason{display:block;color:var(--mute);font-size:.82em}
+.tr-fix{flex:none;min-height:40px}

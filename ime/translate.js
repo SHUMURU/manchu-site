@@ -33,6 +33,11 @@ return String(s || "").toLowerCase().replace(/š/g, "s").replace(/ū/g, "u")
 function tokensOf(text) {
 return String(text || "").toLowerCase().match(/[a-zšūž']+/g) || [];
 }
+function tokenSpans(text) {
+var out = [], re = /[a-zšūž']+/gi, m;
+while ((m = re.exec(String(text || "")))) out.push({ token: m[0].toLowerCase(), start: m.index, end: m.index + m[0].length});
+return out;
+}
 function cleanGloss(zh) {
 var s = String(zh || "")
 .replace(/〔[^〕]*〕/g, "")
@@ -66,20 +71,29 @@ function engine() { var m = mime(); return m && m.E;}
 
 function fuzzyCandidate(tok) {
 var E = engine();
-if (!E || tok.length < 4 ||!E.suggest) return null;
-var cands = E.suggest(tok.slice(0, Math.min(4, tok.length)), "", 60, {});
-var best = null;
+if (!E || tok.length < 3) return null;
+var maxD = tok.length <= 5? 1: 2, ft = fold(tok), best = null;
+var cands = E.items && E.items.length? E.items:
+(E.suggest? E.suggest(tok.slice(0, Math.min(4, tok.length)), "", 60, {}): []);
 cands.forEach(function (x) {
-if (x.w.indexOf(" ") >= 0 ||!itemGloss(x) || /mbi$/.test(x.w)) return;
-var d = editDistance(fold(tok), fold(x.w));
-if (d > 0 && d <= 2 && (!best || d < best.d || (d === best.d && (x.freq || 0) > (best.it.freq || 0))))
-best = { it: x, d: d};
+if (!x || x.w.indexOf(" ") >= 0 ||!itemGloss(x)) return;
+var fw = fold(x.w);
+if (Math.abs(fw.length - ft.length) > maxD) return;
+var d = editDistance(ft, fw);
+if (d === 0 || d > maxD) return;
+var verbPenalty = /mbi$/.test(x.w)? 0.25: 0;
+var score = d + verbPenalty - Math.min(0.2, Math.log(1 + (x.freq || 0)) / 50);
+if (!best || score < best.score) best = { it: x, d: d, score: score};
 });
 return best;
 }
-function fuzzyPart(tok, best) {
+function correctionOf(tok, item, reason) {
+return { from: tok, to: item.w, gloss: itemGloss(item), reason: reason || "词典未收，近形词·待核"};
+}
+function fuzzyPart(tok, best, reason) {
 return { token: tok, word: best.it.w, gloss: itemGloss(best.it),
-kind: "fuzzy", note: "疑似 " + best.it.w, item: best.it};
+kind: "fuzzy", note: "疑似 " + best.it.w, item: best.it,
+correction: correctionOf(tok, best.it, reason)};
 }
 
 function lookupToken(tok, context) {
@@ -103,6 +117,7 @@ var folded = sug.filter(function (x) { return fold(x.w) === fold(tok) && itemGlo
 if (folded) {
 out.word = folded.w; out.item = folded; out.gloss = itemGloss(folded);
 out.kind = "folded"; out.note = "按 " + folded.w + " 理解";
+out.correction = correctionOf(tok, folded, "特殊字母写法·待核");
 return out;
 }
 /* 名词位置优先近形名词：ere/tere X i jiha udu? 中 X 是被问价的名词。
@@ -114,7 +129,7 @@ var nominalSlot = context.next === "i" &&
 ((context.prev === "ere" || context.prev === "tere") || context.next2 === "jiha");
 if (nominalSlot) {
 var nearNoun = fuzzyCandidate(tok);
-if (nearNoun && nearNoun.d <= 1) return fuzzyPart(tok, nearNoun);
+if (nearNoun && nearNoun.d <= 1) return fuzzyPart(tok, nearNoun, "句型里这里应是名词，近形词·待核");
 }
 /* 动词变形 */
 var vi = m && m.verbInfo? m.verbInfo(tok): null;
@@ -136,7 +151,7 @@ return out;
 }
 
 function analyzeManchu(text) {
-var toks = tokensOf(text), parts = [], i = 0, E = engine();
+var spans = tokenSpans(text), toks = spans.map(function (x) { return x.token;}), parts = [], i = 0, E = engine();
 while (i < toks.length) {
 var matched = null;
 if (E) {
@@ -150,12 +165,16 @@ if (PHRASES[phrase]) { matched = { phrase: phrase, len: len, item: null}; break;
 if (matched) {
 parts.push({ token: matched.phrase, word: matched.phrase,
 gloss: PHRASES[matched.phrase] || itemGloss(matched.item),
-kind: "phrase", note: "", item: matched.item});
+kind: "phrase", note: "", item: matched.item,
+start: spans[i].start, end: spans[i + matched.len - 1].end});
 i += matched.len;
 } else {
-parts.push(lookupToken(toks[i], {
+var part = lookupToken(toks[i], {
 prev: toks[i - 1] || "", next: toks[i + 1] || "", next2: toks[i + 2] || ""
-}));
+});
+part.start = spans[i].start; part.end = spans[i].end;
+if (part.correction) { part.correction.start = part.start; part.correction.end = part.end;}
+parts.push(part);
 i++;
 }
 }
@@ -319,7 +338,11 @@ draft = words.join(" ") + (/[?？]$/.test(raw)? "?": ".");
 return { segments: segs, draft: draft, note: note};
 }
 
-var core = { analyzeManchu: analyzeManchu, analyzeChinese: analyzeChinese,
+function correctionsOf(a) {
+return (a.parts || []).filter(function (p) { return p.correction;})
+.map(function (p) { return p.correction;});
+}
+var core = { analyzeManchu: analyzeManchu, analyzeChinese: analyzeChinese, correctionsOf: correctionsOf,
 ruleTranslation: ruleTranslation, draftTranslation: draftTranslation,
 collectExamples: collectExamples, tokensOf: tokensOf};
 g.MTranslate = core;
@@ -352,6 +375,17 @@ h += '<div class="tr-main"><span class="tr-badge exact">例句原译</span>' + e
 h += '<div class="tr-main"><span class="tr-badge rule">规则参考</span>' + esc(rule) + "</div>";
 } else if (draft) {
 h += '<div class="tr-main"><span class="tr-badge draft">逐词顺译·待核</span>' + esc(draft) + "</div>";
+}
+var corrections = correctionsOf(a);
+if (corrections.length) {
+h += '<div class="tr-corrections"><b>疑似写错·待核</b>' + corrections.map(function (c) {
+return '<div class="tr-correction"><span><b>' + esc(c.from) + '</b> → <b>' + esc(c.to) + '</b>' +
+(c.gloss? '（' + esc(c.gloss) + '）': '') +
+'<span class="tr-corr-reason">' + esc(c.reason) + '</span></span>' +
+'<button type="button" class="btn tr-fix" data-tr-fix-from="' + esc(c.from) +
+'" data-tr-fix-to="' + esc(c.to) + '" data-tr-fix-start="' + c.start +
+'" data-tr-fix-end="' + c.end + '">改正</button></div>';
+}).join("") + "</div>";
 }
 h += '<div class="tr-chips">' + a.parts.map(chipHTML).join("") + "</div>";
 var similar = examples.filter(function (e) {
@@ -454,6 +488,24 @@ ta.addEventListener("compositionstart", function () { composing = true;});
 ta.addEventListener("compositionend", function () { composing = false; schedule();});
 ta.addEventListener("input", function () { if (!composing) schedule();});
 panel.addEventListener("click", function (e) {
+var fix = e.target.closest("[data-tr-fix-to]");
+if (fix) {
+var start = Number(fix.getAttribute("data-tr-fix-start")),
+end = Number(fix.getAttribute("data-tr-fix-end")),
+from = fix.getAttribute("data-tr-fix-from"),
+to = fix.getAttribute("data-tr-fix-to");
+/* 只在用户点“改正”后替换这一处；位置对不上就不动原文 */
+if (ta.value.slice(start, end).toLowerCase() === from) {
+var original = ta.value.slice(start, end);
+if (/^[A-ZŠŪŽ]/.test(original)) to = to.charAt(0).toUpperCase() + to.slice(1);
+ta.value = ta.value.slice(0, start) + to + ta.value.slice(end);
+ta.dispatchEvent(new Event("input", { bubbles: true}));
+ta.focus();
+try { ta.setSelectionRange(start + to.length, start + to.length);} catch (err) {}
+render();
+}
+return;
+}
 var b = e.target.closest("[data-tr-word]");
 if (!b || b.disabled) return;
 var m = mime(), it = engine() && engine().byWord[b.getAttribute("data-tr-word")];
