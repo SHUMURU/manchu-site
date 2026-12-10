@@ -16,7 +16,7 @@
 (function (g) {
   "use strict";
   var CACHE_MB = "mbaudio-v1", loadP = null, a = null, unlocked = false, cur = null, objUrl = null, token = 0, seq = null, gapUrl = null, urls = [];
-  var TTS_GAIN = 0.86, SIBE_GAIN = 1.26, ctx = null, mediaSrc = null, gainNode = null, limiter = null, wa = false;   // 0.86 ＝ −1.3 dB，1.26 ＝ +2 dB；wa＝Web Audio 已接通
+  var TTS_GAIN = 0.86, SIBE_GAIN = 1.26, LEAD_MS = 220, ctx = null, mediaSrc = null, gainNode = null, limiter = null, wa = false;   // 0.86 ＝ −1.3 dB，1.26 ＝ +2 dB；wa＝Web Audio 已接通
   var SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
   var Au = { onError: null };
 
@@ -151,6 +151,73 @@
     var p = g.caches ? caches.open(CACHE).then(function (ca) { return ca.match(url); }).then(function (hit) { return hit ? hit.arrayBuffer() : net(); }).catch(net) : net();
     return p.then(function (ab) { return new Blob([ab], { type: "audio/mpeg" }); });
   }
+
+  /* 开头 head time（2026.12.10-51，用户反馈“前面断半截、只听见后边”）：
+   * 蒙古女声 clip 本身首部静音实测约 78–100ms（umesi 78ms、sembi/te 约100ms，-45dB），
+   * 但 iOS/AudioContext 起播与逐词换 src 仍可能吃掉这一小段。机器合成音统一在播放副本前加
+   * 约220ms（实际听感时长；0.7倍速时按比例缩短源时长）静音，词间原有停顿不变。
+   * 整句朗读先把各词解码拼成一条 WAV 再播，避免每个词换 src 时词头被吃；解码失败退回旧顺序播放并前置静音段。
+   * 锡伯语原声不拼接、不改动，仍按原文件播放。 */
+  function decodeCtx() {
+    if (ctx && ctx.decodeAudioData) return ctx;
+    var AC = g.AudioContext || g.webkitAudioContext;
+    if (AC) { try { if (!ctx) ctx = new AC(); return ctx; } catch (e) {} }
+    var OC = g.OfflineAudioContext || g.webkitOfflineAudioContext;
+    if (OC) { try { return new OC(1, 1, 24000); } catch (e) {} }
+    return null;
+  }
+  function decodeBlob(blob) {
+    var dc = decodeCtx();
+    if (!dc || !blob || !blob.arrayBuffer) return Promise.reject(new Error("decode unavailable"));
+    return blob.arrayBuffer().then(function (ab) {
+      return new Promise(function (res, rej) {
+        var p;
+        try { p = dc.decodeAudioData(ab.slice(0), res, rej); } catch (e) { rej(e); return; }
+        if (p && p.then) p.then(res, rej);
+      });
+    });
+  }
+  function wavBlob(items, rate) {
+    // items: [{buf:AudioBuffer}|{gap:ms}]；gap 是源时间轴毫秒，播放倍速会一并作用于停顿，
+    // 因此整句拼接时把调用方给的实际停顿换算回源时长，保持原语流。
+    var sr = 24000, ch = 1, total = 0, i, it;
+    for (i = 0; i < items.length; i++) {
+      it = items[i];
+      if (it.buf) { sr = it.buf.sampleRate; ch = Math.max(ch, Math.min(2, it.buf.numberOfChannels)); }
+    }
+    var leadFrames = Math.round(sr * LEAD_MS * (rate || 1) / 1000);
+    total += leadFrames;
+    for (i = 0; i < items.length; i++) {
+      it = items[i];
+      total += it.buf ? it.buf.length : Math.round(sr * it.gap * (rate || 1) / 1000);
+    }
+    var bytes = 44 + total * ch * 2, ab = new ArrayBuffer(bytes), v = new DataView(ab), pos = 0;
+    function wstr(t) { for (var k = 0; k < t.length; k++) v.setUint8(pos++, t.charCodeAt(k)); }
+    function u32(n) { v.setUint32(pos, n, true); pos += 4; }
+    function u16(n) { v.setUint16(pos, n, true); pos += 2; }
+    wstr("RIFF"); u32(bytes - 8); wstr("WAVE"); wstr("fmt "); u32(16); u16(1); u16(ch);
+    u32(sr); u32(sr * ch * 2); u16(ch * 2); u16(16); wstr("data"); u32(total * ch * 2);
+    pos += leadFrames * ch * 2; // 前置静音（ArrayBuffer 初值即 0）
+    for (i = 0; i < items.length; i++) {
+      it = items[i];
+      if (!it.buf) { pos += Math.round(sr * it.gap * (rate || 1) / 1000) * ch * 2; continue; }
+      var chans = [];
+      for (var c = 0; c < ch; c++) chans.push(it.buf.getChannelData(Math.min(c, it.buf.numberOfChannels - 1)));
+      for (var f = 0; f < it.buf.length; f++) {
+        for (c = 0; c < ch; c++) {
+          var x = Math.max(-1, Math.min(1, chans[c][f] || 0));
+          v.setInt16(pos, x < 0 ? x * 32768 : x * 32767, true); pos += 2;
+        }
+      }
+    }
+    return new Blob([ab], { type: "audio/wav" });
+  }
+  function withLead(blob, rate) {
+    return decodeBlob(blob).then(function (buf) { return wavBlob([{ buf: buf }], rate || 1); });
+  }
+  Au.LEAD_MS = LEAD_MS;
+  Au._withLead = withLead;
+  Au._wavBlob = wavBlob;
   Au.cached = function (path) { return g.caches ? caches.open(CACHE_MB).then(function (ca) { return ca.match(Au.url(path)); }).then(function (h) { return !!h; }, function () { return false; }) : Promise.resolve(false); };
 
   /* 通用：播放一个地址（cacheName＝存放缓存的名字）。Mini Buleku 与本站机器合成共用同一个 <audio>。 */
@@ -162,13 +229,18 @@
     try { x.preservesPitch = true; x.playbackRate = rate || 1; } catch (e) {}
     getBlob(url, cacheName).then(function (blob) {
       if (my !== token) return;
+      // 机器合成音加开头静音；锡伯语原声（CACHE_MB）不改动。解码失败用原文件。
+      var prep = cacheName === CACHE_MB ? Promise.resolve(blob) : withLead(blob, rate || 1).catch(function () { return blob; });
+      return prep.then(function (playBlob) {
+      if (my !== token) return;
       setGain(gainOf(cacheName));
-      objUrl = URL.createObjectURL(blob);
+      objUrl = URL.createObjectURL(playBlob);
       var u = objUrl;
       return ctxReady().then(function () {
         if (my !== token) return;
         var p = loadThenPlay(x, u);
         return (p && p.then ? p : Promise.resolve()).then(function () { if (my === token) mark(btn, "play"); });
+      });
       });
     }).catch(function () {
       if (my !== token) return;
@@ -206,11 +278,36 @@
     setGain(gainOf(cacheName));
     var steps = parts.map(function (p) { return p.gap ? { gap: p.gap } : { url: p.url, blob: null, done: false, pr: null }; });
     steps.forEach(function (s) { if (s.url) s.pr = getBlob(s.url, cacheName).then(function (b) { s.blob = b; s.done = true; return b; }, function () { s.done = true; return null; }); });
-    steps[0].pr.then(function (b) {
+    Promise.all(steps.map(function (s) { return s.pr || Promise.resolve(null); })).then(function () {
       if (my !== token) return;
-      if (!b) { reset(); fail(btn); return; }
-      seq = { steps: steps, i: 0, my: my, rate: rate || 1 };
-      ctxReady().then(function () { if (my === token && seq) { stepPlay(); mark(btn, "play"); } });
+      var first = steps.filter(function (s) { return s.url; })[0];
+      if (!first || !first.blob) { reset(); fail(btn); return; }
+      // 优先解码拼成一条带前置静音的 WAV：整句只起播一次，每个词头都不再经历换 src。
+      var itemsP = Promise.all(steps.map(function (s) {
+        if (s.gap) return Promise.resolve({ gap: s.gap });
+        if (!s.blob) return Promise.resolve(null);
+        return decodeBlob(s.blob).then(function (buf) { return { buf: buf }; }, function () { return null; });
+      }));
+      return itemsP.then(function (items) {
+        if (my !== token) return;
+        var usable = items.filter(Boolean), hasBuf = usable.some(function (it) { return !!it.buf; });
+        if (!hasBuf) throw new Error("decode unavailable");
+        // 某个词解码失败时保留其余词；若首词失败则退回旧路径，避免整句缺头。
+        if (!items[steps.indexOf(first)] || !items[steps.indexOf(first)].buf) throw new Error("first clip decode failed");
+        objUrl = URL.createObjectURL(wavBlob(usable, rate || 1));
+        setGain(gainOf(cacheName));
+        try { x.preservesPitch = true; x.playbackRate = rate || 1; } catch (e) {}
+        return ctxReady().then(function () {
+          if (my !== token) return;
+          var p = loadThenPlay(x, objUrl);
+          return (p && p.then ? p : Promise.resolve()).then(function () { if (my === token) mark(btn, "play"); });
+        });
+      }).catch(function () {
+        if (my !== token) return;
+        // 退路：旧顺序播放，但先播一段静音给播放器预热；词间停顿仍按原 parts。
+        seq = { steps: [{ gap: LEAD_MS }].concat(steps), i: 0, my: my, rate: rate || 1 };
+        ctxReady().then(function () { if (my === token && seq) { stepPlay(); mark(btn, "play"); } });
+      });
     });
   };
   Au.play = function (path, btn) { Au.playUrl(Au.url(path), btn, CACHE_MB); };
