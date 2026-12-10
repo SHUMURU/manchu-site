@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon.ico?v=2026.12.08-29" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2026.12.08-29">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2026.12.08-29">
-<link rel="stylesheet" href="app.css?v=2026.12.10-54">
+<link rel="stylesheet" href="app.css?v=2026.12.11-56">
 <link rel="stylesheet" href="zh-search.css?v=2026.12.10-47">
 </head>
 <body>
@@ -30,7 +30,7 @@
 <main>
 <section class="editor">
   <label for="ta" class="sr">拉丁满文（穆麟德夫转写）</label>
-  <textarea id="ta" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="在这里打穆麟德夫转写，例如 bi manju gisun be tacimbi"></textarea>
+  <div class="tawrap"><textarea id="ta" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="在这里打穆麟德夫转写，例如 bi manju gisun be tacimbi"></textarea><button class="clear-in" id="clearBtn" type="button">清空</button></div>
 
   <div class="candbar" id="candbar" aria-label="候选词">
     <div class="cands" id="cands" role="listbox"></div>
@@ -55,7 +55,6 @@
   <button class="btn tbtn wide" id="readMn" type="button" data-ico="♀" data-lbl="朗读" aria-label="朗读输入框内容" aria-pressed="false">♀ 朗读</button>
   <button class="btn" id="copyLat">复制拉丁</button>
   <button class="btn" id="copyMnc">复制满文</button>
-  <button class="btn ghost wide" id="clearBtn">清空</button>
 </section>
 
 <section class="outwrap" id="outwrap">
@@ -160,7 +159,7 @@
 <script src="phon-svg.js?v=2026.12.08-29"></script>
 <script src="phon.js?v=2026.12.08-29"></script>
 <script src="../assets/js/word-history.js?v=2026.12.10-45"></script>
-<script src="app.js?v=2026.12.10-54"></script>
+<script src="app.js?v=2026.12.11-56"></script>
 <script src="zh-search.js?v=2026.12.10-47"></script>
 <script src="translate.js?v=2026.12.10-54"></script>
 </body>
