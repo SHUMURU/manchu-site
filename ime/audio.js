@@ -177,19 +177,33 @@
       });
     });
   }
-  function wavBlob(items, rate) {
+  /* 整句拼接时裁 clip 首尾静音（2026.12.10-55，正常语速）：clip 自带首部静音约80–120ms、尾部0–55ms，
+   * 不裁的话词间感知静音达185ms以上。按 |x|>0.01 找首末有声帧，各留30ms 余量防吃弱词头/词尾；
+   * 只裁播放副本，文件本身不动；单词播放（withLead）不裁。 */
+  function trimRange(buf) {
+    var pre = Math.round(buf.sampleRate * 0.03), chans = [], c, f, first = -1, last = -1;
+    for (c = 0; c < buf.numberOfChannels; c++) chans.push(buf.getChannelData(c));
+    for (f = 0; f < buf.length; f++) {
+      for (c = 0; c < chans.length; c++) if (Math.abs(chans[c][f]) > 0.01) { if (first < 0) first = f; last = f; break; }
+    }
+    if (first < 0) return { start: 0, end: buf.length };
+    // end 可超出 buf.length：尾部静音不足30ms的 clip（如 sini 尾部为0）由拼接处补零到30ms
+    return { start: Math.max(0, first - pre), end: last + 1 + pre };
+  }
+  function wavBlob(items, rate, trim) {
     // items: [{buf:AudioBuffer}|{gap:ms}]；gap 是源时间轴毫秒，播放倍速会一并作用于停顿，
-    // 因此整句拼接时把调用方给的实际停顿换算回源时长，保持原语流。
-    var sr = 24000, ch = 1, total = 0, i, it;
+    // 因此整句拼接时把调用方给的实际停顿换算回源时长，保持原语流。trim＝整句拼接裁首尾静音。
+    var sr = 24000, ch = 1, total = 0, i, it, ranges = [];
     for (i = 0; i < items.length; i++) {
       it = items[i];
       if (it.buf) { sr = it.buf.sampleRate; ch = Math.max(ch, Math.min(2, it.buf.numberOfChannels)); }
+      ranges.push(it.buf && trim ? trimRange(it.buf) : null);
     }
     var leadFrames = Math.round(sr * LEAD_MS * (rate || 1) / 1000);
     total += leadFrames;
     for (i = 0; i < items.length; i++) {
       it = items[i];
-      total += it.buf ? it.buf.length : Math.round(sr * it.gap * (rate || 1) / 1000);
+      total += it.buf ? (ranges[i] ? ranges[i].end - ranges[i].start : it.buf.length) : Math.round(sr * it.gap * (rate || 1) / 1000);
     }
     var bytes = 44 + total * ch * 2, ab = new ArrayBuffer(bytes), v = new DataView(ab), pos = 0;
     function wstr(t) { for (var k = 0; k < t.length; k++) v.setUint8(pos++, t.charCodeAt(k)); }
@@ -203,7 +217,8 @@
       if (!it.buf) { pos += Math.round(sr * it.gap * (rate || 1) / 1000) * ch * 2; continue; }
       var chans = [];
       for (var c = 0; c < ch; c++) chans.push(it.buf.getChannelData(Math.min(c, it.buf.numberOfChannels - 1)));
-      for (var f = 0; f < it.buf.length; f++) {
+      var f0 = ranges[i] ? ranges[i].start : 0, f1 = ranges[i] ? ranges[i].end : it.buf.length;
+      for (var f = f0; f < f1; f++) {
         for (c = 0; c < ch; c++) {
           var x = Math.max(-1, Math.min(1, chans[c][f] || 0));
           v.setInt16(pos, x < 0 ? x * 32768 : x * 32767, true); pos += 2;
@@ -294,7 +309,7 @@
         if (!hasBuf) throw new Error("decode unavailable");
         // 某个词解码失败时保留其余词；若首词失败则退回旧路径，避免整句缺头。
         if (!items[steps.indexOf(first)] || !items[steps.indexOf(first)].buf) throw new Error("first clip decode failed");
-        objUrl = URL.createObjectURL(wavBlob(usable, rate || 1));
+        objUrl = URL.createObjectURL(wavBlob(usable, rate || 1, true));   // 整句拼接裁首尾静音，词间感知间隔约70ms
         setGain(gainOf(cacheName));
         try { x.preservesPitch = true; x.playbackRate = rate || 1; } catch (e) {}
         return ctxReady().then(function () {

@@ -132,10 +132,12 @@
     var pth = T.path(text, kind, voice); return pth ? [{ url: pth }] : [];
   };
   /* 输入框逐词拼接的播放清单：切分词，覆盖词用蒙古女声、未覆盖词用旧女声（kind w / D）兜底。
-   * parts = [{url} | {gap}]（audio.js playSeq 格式）：蒙古女声 clips 已裁首尾静音（约留100ms并统一音量），
-   * 词间停顿 70ms，逗号/分号/顿号后 180ms，句末标点（. ? ! 。？！）后 300ms。 */
+   * parts = [{url} | {gap}]（audio.js playSeq 格式）：整句正常语速（2026.12.10-55，用户说逐词间隔太长）。
+   * clip 自带首部静音约80–120ms、尾部0–55ms，拼接时 audio.js 按阈值裁到各留约30ms，
+   * 这里再插入词间 10ms，感知词间静音约70ms；逗号/分号/顿号后插入 80ms（感知约140ms），
+   * 句末标点（. ? ! 。？！）后插入 200ms（感知约260ms）。 */
   T.wordsPlan = function (text) {
-    var parts = [], covered = 0, total = 0, prevGap = 70;
+    var parts = [], covered = 0, total = 0, prevGap = 10;
     String(text == null ? "" : text).split(/\s+/).forEach(function (raw) {
       if (!raw) return;
       var sentEnd = /[.!?。？！]["'”’）)]*$/.test(raw);
@@ -146,7 +148,7 @@
       if (!url) return;
       total++; if (ov) covered++;
       if (parts.length) parts.push({ gap: prevGap });
-      parts.push({ url: url }); prevGap = sentEnd ? 300 : commaEnd ? 180 : 70;
+      parts.push({ url: url }); prevGap = sentEnd ? 200 : commaEnd ? 80 : 10;
     });
     return { parts: parts, covered: covered, total: total };
   };
@@ -156,7 +158,7 @@
   T.readWords = function (text, btn, notify) {
     notify = notify || function () {};
     if (btn && btn.dataset && btn.dataset.st === "play" && lastSeqParts && g.MAudio && g.MAudio.playSeq) {
-      g.MAudio.playSeq(lastSeqParts, btn, CACHE, 0.7);   // 同按钮再点＝停止，不重复报覆盖数
+      g.MAudio.playSeq(lastSeqParts, btn, CACHE, 1);   // 同按钮再点＝停止，不重复报覆盖数
       return;
     }
     var r = T.wordsPlan(text);
@@ -165,7 +167,7 @@
     if (g.speechSynthesis) g.speechSynthesis.cancel();
     lastSeqParts = r.parts;
     notify("蒙古女声 " + r.covered + "/" + r.total + " 词" + (r.covered < r.total ? "，其余旧声" : ""));
-    g.MAudio.playSeq(r.parts, btn, CACHE, 0.7);   // 整句朗读 0.7 倍速（保音高），停顿不变
+    g.MAudio.playSeq(r.parts, btn, CACHE, 1);   // 整句朗读正常语速 1.0（2026.12.10-55 起，不再0.7慢速）；单词按钮仍0.7
   };
   T.play = function (text, kind, btn, voice) {
     var parts = T.plan(text, kind, voice); if (!parts.length || !g.MAudio) return;
