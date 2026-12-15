@@ -58,6 +58,7 @@
 <script src="assets/js/dict-handbook.js?v=2026.12.09-38"></script>
 <script src="assets/js/dict-gloss-fix.js?v=2026.12.14-60"></script>
 <script src="assets/js/vocab-advanced.js"></script>
+<script src="assets/js/dict-examples.js?v=2026.12.15-61"></script>
 <script src="assets/js/word-history.js?v=2026.12.10-46"></script>
 <script src="assets/js/site.js?v=2026.12.08-1"></script>
 <script src="assets/js/giscus.js"></script>
@@ -94,6 +95,14 @@ function gramSearchHtml(q){
       '<span class="rom">'+esc(c.title[Site.lang()]||c.title.zh)+'</span></div>'+gramRulesHtml(c)+
       '<div class="foot"><a class="linkbtn" href="#gram-'+c.id+'" onclick="var d=document.getElementById(\'gram-'+c.id+'\');if(d)d.open=true;">'+Site.t('dict_gram_more')+'</a></div></div></article>';
   }).join('');
+}
+
+function examplesHtml(rom){
+  var e=(window.DICT_EXAMPLES||{})[rom]; if(!e) return '';
+  var h='<div class="dict-ex">';
+  if(e.b) h+='<p class="small"><span class="badge ok">书中例句</span> <span class="rom">'+esc(e.b[0])+'</span> '+esc(e.b[1])+(e.b[2]?' <span class="small">（'+esc(e.b[2])+'）</span>':'')+'</p>';
+  if(e.m) h+='<p class="small"><span class="badge check">新拟·待校订</span> <span class="rom">'+esc(e.m[0])+'</span> '+esc(e.m[1])+'</p>';
+  return h+'</div>';
 }
 function gramNoteHtml(rom){
   var n=(window.DICT_GRAMMAR_NOTES||{})[rom]; if(!n) return '';
@@ -156,7 +165,7 @@ function render(){
       return '<dt>'+lab[l]+'</dt><dd lang="'+lg+'"'+(l===L?' class="cur"':'')+'>'+e[l]+b+'</dd>';}).join('');
     return head+'<article class="entry"><div class="mnc-col"><span data-mnc="'+esc(e.rom)+'"></span></div>'+
       '<div class="info">'+(e.sp?'<div class="thumb" role="img" aria-label="'+esc(e.rom)+'" style="background-size:'+(DICT_SPRITE.cols*100)+'% auto;background-position:'+(e.sp[0]*100/(DICT_SPRITE.cols-1))+'% '+(e.sp[1]*100/(DICT_SPRITE.rows-1))+'%"></div>':'')+'<div><span class="rom">'+esc(e.rom)+'</span><span class="pos">'+Site.t('pos_'+e.pos)+'</span></div><dl>'+dl+'</dl>'+
-      gramNoteHtml(e.rom)+
+      gramNoteHtml(e.rom)+examplesHtml(e.rom)+
       '<div class="foot">'+(e.check?'<span class="badge check">'+Site.t('dict_src_check')+'</span>':'<span class="badge ok">'+Site.t('dict_src_ok')+'</span>')+
       '<button class="linkbtn" onclick="toast(Site.t(\'dict_edit_note\'))">'+Site.t('dict_edit')+'</button></div></div>'+'</article>';
   }).join('');
@@ -175,7 +184,7 @@ function render(){
         '<div class="info"><div><span class="rom">'+esc(e.rom)+'</span><span class="pos">'+esc(e.pos)+'</span></div>'+
         '<dl><dt>中</dt><dd lang="zh-Hans" class="cur">'+esc(e.zh)+'</dd>'+
         '<dt>EN</dt><dd lang="en">'+esc(e.en)+'</dd></dl>'+
-        '<div class="foot"><span class="badge ok">《精编满汉英三语对照词汇手册》</span></div></div></article>';
+        examplesHtml(e.rom)+'<div class="foot"><span class="badge ok">《精编满汉英三语对照词汇手册》</span></div></div></article>';
     }).join('');
   }
   var gfShown=0;
@@ -191,7 +200,7 @@ function render(){
         '<div class="info"><div><span class="rom">'+esc(e.rom)+'</span></div>'+
         '<dl><dt>中</dt><dd lang="zh-Hans" class="cur">'+esc(e.zh)+'</dd>'+
         (e.en?'<dt>EN</dt><dd lang="en">'+esc(e.en)+'</dd>':'')+'</dl>'+
-        '<div class="foot"><span class="badge ok">'+esc(e.src)+'</span>'+
+        examplesHtml(e.rom)+'<div class="foot"><span class="badge ok">'+esc(e.src)+'</span>'+
         (e.note?'<span class="small">'+esc(e.note)+'</span>':'')+'</div></div></article>';
     }).join('');
   }
@@ -215,7 +224,7 @@ function render(){
       return '<article class="entry"><div class="mnc-col"><span data-mnc="'+esc(rom)+'"></span></div>'+
         '<div class="info"><div><span class="rom">'+esc(rom)+'</span><span class="pos">'+esc(theme)+'</span></div>'+
         '<dl><dt>中</dt><dd lang="zh-Hans" class="cur">'+esc(zh)+'</dd></dl>'+
-        '<div class="foot"><span class="badge soon">'+Site.t('dict_src_adv')+'</span>'+
+        examplesHtml(rom)+'<div class="foot"><span class="badge soon">'+Site.t('dict_src_adv')+'</span>'+
         (flag?'<span class="badge check">'+Site.t('dict_src_check')+'</span>':'')+
         (src?'<span class="small">'+esc(src)+'</span>':'')+
         '<a class="linkbtn" href="https://shumuru.github.io/Manchu-advanced/vocab/index.html" target="_blank" rel="noopener">'+Site.t('dict_adv_more')+'</a></div></div></article>';
