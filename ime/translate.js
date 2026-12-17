@@ -1,6 +1,31 @@
 /* 及时翻译：主输入框内容变化时即时给出满→汉 / 汉→满参考。
 * 依据站内词典、动词变形、格助词与例句库做规则分析；不是机器翻译，
 * 结果按「例句原译 / 规则参考 / 逐词对照·待核」标明可信程度。 */
+/* ===== 汉译满易错点清单（固定规则，2026-12-17 用户要求；每条在
+* test-translate-zh.js 有对应断言防回归，改规则先看此清单）=====
+* 1 时间状语提前到句首/主语前，不得甩到句尾；早晨=erde，
+*   只有明天早上=cimari erde、今天早上=enenggi erde。
+* 2 季节状语（juwari/tuweri/niyengniyeri/bolori）同样提前，不甩到动词后。
+* 3 动词永远句末；连动先行动词用 -me，去/来+地点用 genefi/jifi。
+* 4 领属代词 mini/sini/ini（不是 bi/si/i）；X家整体 mini boo/mafa i boo。
+* 5 地点后加 de 且不加 be；宾语后加 be 且只加一次。
+* 6 时长用 inenggi（udu inenggi/ilan inenggi），不用 abka，不加 be。
+* 7 「V了…后（再）…」用过去式+manggi（jeke manggi），不用 -me…amala be；
+*   再=teni（不用 geli）；吩咐句祈使形 ji/gene，不用过去式 jihe。
+* 8 愿望形 -ki 只用于第一人称；问对方 -ci ombio，他想 -ki sembi。
+* 9 存在句 X de Y bi（有=bimbi 句末 bi），裸 bi 是代词「我」不能当「有」。
+* 10 一些/几个只用 udu，不叠 emu（emu udu 是错的）。
+* 11 疑问词（aibide/ai/we/atanggi/ainu/udu/adarame）在动词前，不加 be/de；
+*    哪里=aibide 不是 aibi。
+* 12 否定 -rakū、了过去式 -ha/-he/-ho、吗 -mbio、别 ume+-re、
+*    正在 -me bi、过 -ha bihe；不能 -me muterakū 不可译成肯定。
+* 13 从句在前主句在后：因为 -ra jakade/-rakū ofi、如果 aika+-ci、
+*    虽然 ocibe/-cibe、的时候 -ra de、以后 -ha manggi、以前 -ra onggolo。
+* 14 把=宾语+be、被=受事+be+施事+过去式、比=B ci 形容词、
+*    的=领属 mini bithe/名词 i 名词/动词过去式+名词。
+* 15 亲属/常用词整句层覆盖防分词首选错词：爷爷 mafa（ama 是父亲）、
+*    奶奶 mama、我们 be、他们 ce、来 jimbi、见 acambi；词典没有的词标未知不编。
+* ================================================================ */
 (function (g) {
 "use strict";
 
