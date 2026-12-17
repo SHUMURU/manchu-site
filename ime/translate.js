@@ -495,7 +495,7 @@ var ZH_LEX = {
 "两个": "juwe", "一": "emu", "二": "juwe", "三": "ilan", "四": "duin",
 "五": "sunja", "六": "ninggun", "七": "nadan", "八": "jakūn", "九": "uyun",
 "十": "juwan", "百": "tanggū", "千": "minggan", "万": "tumen", "两": "juwe",
-"俩": "juwe", "些": "udu", "点": "majige", "一下": "majige", "一阵": "majige",
+"俩": "juwe", "些": "udu", "一些": "udu", "几个": "udu", "点": "majige", "一下": "majige", "一阵": "majige",
 "一分": "majige", "半": "hontoho", "一半": "hontoho", "全部": "gemu",
 "所有": "gemu", "每": "tome", "各": "tome", "别的": "gūwa", "其他": "gūwa",
 "这样": "uttu", "那样": "tuttu", "这么": "uttu", "那么": "tuttu",
@@ -636,6 +636,38 @@ prev.w = verbForm(prev.w, "past"); prev.rel = true;
 notes.push("定语从句用动词过去式+名词·待核");
 } else if (prev) { items.splice(di, 0, { seg: "i", w: "i"}); di++;}
 items.splice(di, 1); di--;
+}
+/* 一些/几个只用 udu，不叠 emu（emu 一 + udu 几是错的） */
+items = items.filter(function (it, i) {
+return !(it.w === "emu" && items[i + 1] && items[i + 1].w === "udu");
+});
+/* 存在句：「X里/上有Y」「我有Y」-> X de Y bi / minde Y bi。
+裸 bi 是代词「我」，不能当「有」用；「有」是 bimbi，句末作 bi。
+语料：minde emu bithe bi（我有一本书）、gala de jafambi（手里拿着）——
+「手里」用 gala de，不用 gala dolo。领属主语用 mini/sini/ini。 */
+var existIdx = -1;
+items.forEach(function (it, idx) { if (it.exist && it.w === "bi") existIdx = idx;});
+if (existIdx >= 0 && !items.some(function (it) { return it.w && /mbi$/.test(it.w) && !it.rel;})) {
+var beforeE = items.slice(0, existIdx), afterE = items.slice(existIdx + 1);
+var postpE = beforeE.length &&
+["里", "里头", "上", "上头", "中", "下", "下头"].indexOf(beforeE[beforeE.length - 1].seg) >= 0;
+if (postpE) beforeE = beforeE.slice(0, -1);
+var locWords = [];
+if (beforeE.length === 1 && ZH_DAT[beforeE[0].seg] && !postpE) {
+locWords = [ZH_DAT[beforeE[0].seg]];
+} else if (beforeE.length >= 2 && ZH_POSS[beforeE[0].seg]) {
+locWords = [ZH_POSS[beforeE[0].seg]];
+beforeE.slice(1).forEach(function (it) { locWords.push(it.w || "…");});
+locWords.push("de");
+} else if (beforeE.length) {
+beforeE.forEach(function (it) { locWords.push(it.w || "…");});
+locWords.push("de");
+}
+var existWords = locWords.concat(afterE.map(function (it) { return it.w || "…";}));
+existWords.push("bi");
+notes.push("存在句用 X de Y bi（有=bimbi 句末 bi，不是代词 bi）");
+if (afterE.some(function (it) { return it.w === "udu";})) notes.push("一些用 udu，不加 emu");
+return { words: existWords, verb: "bimbi", notes: notes, question: f.question, items: items};
 }
 /* 介词短语：在/从/跟/对/给 + 名词 */
 for (var pi = 0; pi < items.length - 1; pi++) {
@@ -810,6 +842,16 @@ form = verbForm(verb.w, "pastbi"); notes.push("已经用过去式+bi");
 form = verbForm(verb.w, "past") + " nio"; notes.push("了吗用过去式+nio");
 } else if (f.perfect) {
 form = verbForm(verb.w, "past"); notes.push("了用过去式 -ha/-he/-ho（元音和谐）·待核");
+} else if (f.vol && subj.length && ["我", "我们", "咱们"].indexOf(subj[0].seg) < 0 &&
+(f.ma || f.question)) {
+/* -ki 是第一人称愿望形（bi seoleme tuwaki 我想看），问对方不能 si tuwaki；
+问「你想…吗」用 -ci ombio（语料 jeci ombio/geneci ombio）·待核 */
+form = verbForm(verb.w, "cond") + " ombio";
+notes.push("问对方想…吗用 -ci ombio（-ki 是第一人称愿望形）·待核");
+} else if (f.vol && subj.length && ["我", "我们", "咱们"].indexOf(subj[0].seg) < 0 && !f.neg) {
+/* 第二/第三人称「想…」陈述用 -ki sembi（语料 kunduleki sembi）·待核 */
+form = verbForm(verb.w, "vol") + " sembi";
+notes.push("他/你想…用 -ki sembi（-ki 单用是第一人称）·待核");
 } else if (f.neg && f.vol) {
 form = verbForm(verb.w, "neg"); notes.push("否定用 -rakū；「不想」组合待核");
 } else if (f.neg) {
