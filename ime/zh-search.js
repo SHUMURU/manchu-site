@@ -1,6 +1,6 @@
 /* 汉→满 / 日→满 反向查词，以及 满→汉 正向查词的小面板。
  * 独立模块：从主词典（DICT_PRIMARY 的汉、日释义）和维基副词典（DICT_WIKT 的汉释义）在浏览器里现建反向索引（约 9 千词条，几毫秒）。
- * 排序：整条释义完全相同 > 释义以查询开头 > 释义包含查询；都没有时按词逐段对照、再退到单字。
+ * 排序：整条释义完全相同 > 释义以查询开头 > 释义包含查询；整句输入时直接呈现满语句子（复用 translate.js），逐词只折叠备查。
  * 结果点开后复用主程序的词卡（window.__mime.openDetail）。浏览器与 node 共用核心函数（node 里用于测试）。 */
 (function (g) {
   "use strict";
@@ -85,7 +85,7 @@
     return out;
   }
 
-  /* 没有整条匹配时：按词逐段对照（最长匹配），不认识的字退到单字。返回 [{seg, hits:[…前几个]}] */
+  /* 分词（最长匹配），不认识的字退到单字，供整句翻译与折叠备查。返回 [{seg, hits:[…前几个]}] */
   function segment(ix, q) {
     q = norm(q);
     var chars = Array.from(q), i = 0, segs = [], MAXL = 8;
@@ -142,6 +142,49 @@
   }
   var TIERS = ["完全相同", "开头相同", "包含"];
 
+  /* 整句汉→满：直接呈现语法正确的满语句子，逐词是内部过程，默认隐藏，
+   * 只折叠在「查看逐词」里。整句翻译复用 translate.js 的 analyzeChinese
+   * （例句原译优先、满语语序、动词词尾）；它在本文件之后加载，运行时判空。 */
+  var exState = "idle";
+  function sentenceHTML(qv, segs) {
+    var a = (g.MTranslate && g.MTranslate.analyzeChinese) ? g.MTranslate.analyzeChinese(qv) : null;
+    var h = "";
+    if (a && a.draft) {
+      h += '<div class="zsent"><span class="zbadge ' + (a.exactExample ? "exact" : "draft") + '">' +
+        (a.exactExample ? "例句原译" : "满语参考·待核") + '</span>' +
+        '<span class="zsent-rom">' + esc(a.draft) + "</span></div>";
+      if (a.note) h += '<p class="zhint">' + esc(a.note) + "</p>";
+    } else {
+      h += '<p class="zhint">没有找到整句译法，可以换个说法，或者用更短的词再试。</p>';
+    }
+    var real = segs.filter(function (s) { return s.hits.length; });
+    if (real.length) {
+      h += '<details class="zfold"><summary>查看逐词</summary>';
+      segs.forEach(function (s) {
+        h += '<div class="zseg">「' + esc(s.seg) + "」" + (s.exact ? "" : '<span class="zwarn">（没有整条释义，按包含查）</span>') + "</div>";
+        if (!s.hits.length) h += '<p class="zhint">没有找到。</p>';
+        s.hits.forEach(function (x) { h += rowHTML(itemOf(x.w), s.seg, x, null); });
+      });
+      h += "</details>";
+    }
+    /* 例句库就绪后重渲染，规则句可升级为例句原译；只触发一次，输入变了不刷新 */
+    if (exState === "idle" && g.MExamples && g.MExamples.ready && !g.EX_M && !g.EX_B_S) {
+      exState = "loading";
+      var snapshot = qv;
+      g.MExamples.ready().then(function () {
+        exState = "ready";
+        if (mode === "zh" && $("zhIn").value.trim() === snapshot) render();
+      }, function () { exState = "failed"; });
+    }
+    return h;
+  }
+  function isSentence(qv, res, segs) {
+    if (/[\u3040-\u30ff]/.test(qv)) return false; /* 日文输入保持查词行为 */
+    if (/[。！？?；;]$/.test(qv)) return true;
+    var hasExact = res.some(function (r) { return r.tier === 0; });
+    return !hasExact && segs.length >= 2;
+  }
+
   function render() {
     var box = $("zhRes"), qv = $("zhIn").value.trim();
     if (!qv) { box.innerHTML = '<p class="zhint">' + (mode === "zh" ? "输入中文或日文，例如：水、马、学习、说话、人" : "输入穆麟德夫拉丁转写，例如：muke、tacimbi") + "</p>"; lastRes = null; return; }
@@ -149,24 +192,18 @@
     if (mode === "zh") {
       var res = search(IX, qv);
       lastRes = res;
-      if (res.length) {
+      var segs = segment(IX, qv);
+      if (isSentence(qv, res, segs)) {
+        h += sentenceHTML(qv, segs);
+      } else if (res.length) {
         var n = Math.min(shown || STEP, res.length);
         h += '<p class="zcount">找到 ' + res.length + " 个词" + (res.length > n ? "，先显示 " + n + " 个" : "") + "</p>";
         for (var i = 0; i < n; i++) h += rowHTML(itemOf(res[i].w), qv, res[i], TIERS);
         if (res.length > n) h += '<button class="btn zmore" type="button" id="zhMore">再显示 ' + Math.min(STEP, res.length - n) + " 个</button>";
       } else {
-        var segs = segment(IX, qv), real = segs.filter(function (s) { return s.hits.length; });
+        var real = segs.filter(function (s) { return s.hits.length; });
         if (!real.length) h += '<p class="zhint">没有找到「' + esc(qv) + "」。可以换个说法，或者用更短的词再试。</p>";
-        else {
-          h += '<p class="zhint">没有整条匹配「' + esc(qv) + "」，按词、按字逐段对照：</p>";
-          var line = segs.map(function (s) { return s.hits[0] && s.exact ? s.hits[0].w : "…"; }).join(" ");
-          h += '<div class="zline"><b>逐词对应</b>：' + esc(line) + '<span class="zwarn">只是把每段的第一个词摆在一起，不是语法正确的句子。</span></div>';
-          segs.forEach(function (s) {
-            h += '<div class="zseg">「' + esc(s.seg) + "」" + (s.exact ? "" : '<span class="zwarn">（没有整条释义，按包含查）</span>') + "</div>";
-            if (!s.hits.length) h += '<p class="zhint">没有找到。</p>';
-            s.hits.forEach(function (x) { h += rowHTML(itemOf(x.w), s.seg, x, null); });
-          });
-        }
+        else h += sentenceHTML(qv, segs);
       }
     } else {
       var q = g.MEngine ? MEngine.shortcuts(qv) : qv, items = M.E.suggest(q, "", 40, {});

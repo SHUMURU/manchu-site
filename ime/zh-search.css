@@ -19,6 +19,12 @@
 .zt.t0{background:#d9ead0;color:#1f5a2a}.zt.t1{background:#e4eefb;color:#2456a0}.zt.t2{background:#eee;color:#555}
 .zrow .tag{font-size:.6em;padding:0 4px;border-radius:4px;margin-left:4px;vertical-align:middle;font-weight:400}
 .zmore{width:100%;margin-top:8px}
-.zline{background:var(--acc2);border-radius:10px;padding:8px 10px;font-size:.9em;margin:6px 0}
 .zwarn{display:block;font-size:.72em;color:var(--mute);font-weight:400}
 .zseg{font-weight:700;margin-top:8px;font-size:.95em}
+/* 整句汉→满：直接呈现满语句子，逐词折叠隐藏 */
+.zsent{background:var(--acc2);border-radius:10px;padding:10px;margin:6px 0;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.zbadge{font-size:.72em;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap;background:#eee;color:#555}
+.zbadge.exact{background:#d9ead0;color:#1f5a2a}
+.zsent-rom{font-size:1.25em;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.zfold{margin-top:8px}
+.zfold summary{cursor:pointer;color:var(--mute);font-size:.85em;padding:6px 2px;min-height:40px}

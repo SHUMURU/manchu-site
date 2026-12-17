@@ -387,6 +387,12 @@ return lemma;
 var ZH_TIME = { "今天": 1, "明天": 1, "昨天": 1, "后天": 1, "前天": 1, "现在": 1,
 "早上": 1, "上午": 1, "中午": 1, "下午": 1, "晚上": 1, "今年": 1, "明年": 1, "去年": 1};
 var ZH_PRON = { "我": 1, "你": 1, "他": 1, "她": 1, "我们": 1, "你们": 1, "他们": 1, "她们": 1};
+/* 疑问词整句层映射（语料可证）：哪里 aibide（aibide genembi 有例，不是 aibi）、
+什么 ai、谁 we、什么时候 atanggi、为什么 ainu、多少 udu、怎么 adarame。
+疑问词放在动词前、不加 be、不当宾语处理。 */
+var ZH_Q = { "哪里": "aibide", "哪儿": "aibide", "何处": "aibide",
+"什么": "ai", "谁": "we", "什么时候": "atanggi", "何时": "atanggi",
+"为什么": "ainu", "多少": "udu", "怎么": "adarame", "怎样": "adarame"};
 function analyzeChinese(text) {
 var raw = String(text || "").trim();
 var segs = chineseSegments(raw) || [];
@@ -413,13 +419,24 @@ draft = (raw.charAt(0) === "这"? "ere": "tere") + " ai?";
 var question = /[?？]$/.test(raw);
 var neg = false, vol = false, perfect = false, unhandled = [];
 var items = [];
-segs.forEach(function (s) {
+/* 分词可能把「什么时候」切成「什么+时候」，先合并疑问词 */
+var mergedSegs = [];
+for (var si = 0; si < segs.length; si++) {
+var joined = null;
+for (var sj = Math.min(3, segs.length - si); sj >= 2; sj--) {
+var cand = segs.slice(si, si + sj).map(function (x) { return x.seg;}).join("");
+if (ZH_Q[cand]) { joined = cand; si += sj - 1; break;}
+}
+mergedSegs.push(joined? { seg: joined, hits: []}: segs[si]);
+}
+mergedSegs.forEach(function (s) {
 var seg = s.seg;
 if (seg === "不" || seg === "没" || seg === "没有") { neg = true; return;}
 if (seg === "想" || seg === "要") { vol = true; return;}
 if (seg === "吗" || seg === "呢") { question = true; return;}
 if (seg === "了") { perfect = true; return;}
 if (seg === "把" || seg === "被" || seg === "的") { unhandled.push(seg); return;}
+if (ZH_Q[seg]) { question = true; items.push({ seg: seg, w: ZH_Q[seg], q: true}); return;}
 items.push({ seg: seg, w: s.hits[0]? s.hits[0].w: null});
 });
 var vi = -1;
@@ -439,15 +456,22 @@ function pushItems(list) {
 list.forEach(function (it) { words.push(it.w || "…");});
 }
 pushItems(time); pushItems(subj); pushItems(rest);
+/* 动词后的疑问词（你去哪里）提到动词前，不加 be、不当地点/宾语 */
+var postQ = post.filter(function (it) { return it.q;});
+var postRest = post.filter(function (it) { return !it.q;});
 var motion = verb && (verb.w === "genembi" || verb.w === "jimbi");
-if (post.length && motion) {
+if (postRest.length && motion) {
 /* 地点＋de＋去/来，如 tacikū de genembi；地点不加 be */
-pushItems(post);
+pushItems(postRest);
 words.push("de");
 notes.push("地点后加 de");
-} else if (post.length) {
-pushItems(post);
+} else if (postRest.length) {
+pushItems(postRest);
 if (verb) { words.push("be"); notes.push("宾语后加 be");}
+}
+if (postQ.length) {
+pushItems(postQ);
+notes.push("疑问词在动词前");
 }
 if (verb) {
 var form = verb.w;
