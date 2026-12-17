@@ -35,6 +35,15 @@
 *    儿媳 urun、小姑子 berhu；伯母/弟媳/妹夫/孙女（单数）语料无专词，
 *    外甥 eyun i jui 仅见本表，均待核不编新词。
 *    我们 be、他们 ce、来 jimbi、见 acambi；词典没有的词标未知不编。
+* 16 X年前=X aniya i onggolo 整体时间状语提前（不拆 amargi/julergi）；
+*    北京=gemun hecen；见一面/一次=emu mudan（面作量词不用 ufa）；
+*    V了之后=过去式+manggi（不用 amala be）；再也没/再也不=geli+否定过去。
+* 17 打算/计划用 -ki sembi（不用 bireme dabume 误选）；月份 ninggun biya de
+*    作时间状语提前；明年 ishun aniya；我爷爷家 mini mafa i boo de
+*    领属与 de 不丢；些日子=udu inenggi 时长不加 be。
+* 18 一名/一位量词不出词（不用 gebungge bithei niyalma）；想当X=X oki sembi
+*    （分句 oki seme），X不加 be；保卫/保护 tuwakiyambi；家乡 boo·待核；
+*    来+V 目的结构不译 de jimbi；未知词拼音残留（wei šo 类）不输出，标…待核。
 * ================================================================ */
 (function (g) {
 "use strict";
@@ -469,7 +478,7 @@ var ZH_ACC = { "我": "mimbe", "你": "simbe", "他": "imbe", "她": "imbe", "�
 var ZH_MERGE = { "什么时候": 1, "的时候": 1, "不但": 1, "而且": 1, "一边": 1, "因为": 1,
 "所以": 1, "如果": 1, "虽然": 1, "但是": 1, "正在": 1, "已经": 1, "还没有": 1, "还没": 1,
 "不要": 1, "不能": 1, "不可": 1, "不得": 1, "不必": 1, "不用": 1,
-"不曾": 1, "未曾": 1, "使不得": 1, "倘然": 1, "这等": 1, "那等": 1, "何等": 1, "一起": 1, "以后": 1, "以前": 1, "应该": 1, "可以": 1, "为什么": 1, "哪里": 1, "怎么": 1};
+"不曾": 1, "未曾": 1, "再也": 1, "打算": 1, "计划": 1, "些日子": 1, "家乡": 1, "故乡": 1, "保卫": 1, "保护": 1, "士兵": 1, "北京": 1, "明年": 1, "去年": 1, "今年": 1, "使不得": 1, "倘然": 1, "这等": 1, "那等": 1, "何等": 1, "一起": 1, "以后": 1, "以前": 1, "应该": 1, "可以": 1, "为什么": 1, "哪里": 1, "怎么": 1};
 /* 整句层常用词覆盖：《儿女英雄传》40 句实测（2026-12-17）发现真实分词首选
 常把功能词/常用词选错（我们 me、他们 tese、来 jio、见 to、在 bisu、把 jafakū…）。
 下表形式均在 ex-modern/ex-book 语料或主词典核实；词典没有的词不编造、仍标未知。
@@ -583,6 +592,9 @@ var ZH_LEX = {
 "干女儿": "gege", "干儿子": "jui", "顶": "sindambi", "弄": "arambi",
 "方才": "teni", "只管": "damu", "依然": "kemuni", "竟": "uthai",
 "断断": "urunakū", "头一句": "uju emu gisun",
+"北京": "gemun hecen", "明年": "ishun aniya", "去年": "duleke aniya",
+"今年": "ere aniya", "士兵": "cooha", "保卫": "tuwakiyambi", "保护": "tuwakiyambi",
+"家乡": "boo", "故乡": "boo", "些日子": "udu inenggi", "日子": "inenggi",
 "没有": "akū", "无": "akū", "未": "akū", "非": "waka"
 };
 /* 功能词/量词/后缀：不单独出词（着/得/地/儿/子/们/个/件/本/张/位/句/场/包/条/根/扇/间/座…） */
@@ -590,6 +602,10 @@ var ZH_DROP = { "着": 1, "得": 1, "地": 1, "儿": 1, "子": 1, "们": 1, "个
 "件": 1, "本": 1, "张": 1, "位": 1, "名": 1, "口": 1, "句": 1, "场": 1,
 "包": 1, "条": 1, "根": 1, "扇": 1, "间": 1, "座": 1, "匹": 1, "么": 1,
 "啊": 1, "呀": 1, "哇": 1, "嘛": 1, "啦": 1, "咧": 1, "道": 1 };
+var KNOWN_PHRASE = { "manju gisun": 1, "nikan gisun": 1, "manju hergen": 1,
+"aga agambi": 1, "buda bujumbi": 1, "cara aniya": 1, "ere aniya": 1,
+"ishun aniya": 1, "duleke aniya": 1, "gemun hecen": 1 };
+Object.keys(ZH_LEX).forEach(function (k) { KNOWN_PHRASE[ZH_LEX[k]] = 1; });
 function mergeSegs(segs) {
 var out = [];
 for (var i = 0; i < segs.length; i++) {
@@ -602,21 +618,70 @@ out.push(joined? { seg: joined, hits: []}: segs[i]);
 }
 return out;
 }
+/* 时间/量词短语预合并：X年前、X月、一面/一次、些日子整体处理，
+防分词拆成 amargi/julergi/ufa 等错词。形式语料核实：gemun hecen、
+emu mudan、ishun aniya、ninggun biya 均见 ex-modern。 */
+var ZH_NUMW = { "一": "emu", "二": "juwe", "两": "juwe", "三": "ilan", "四": "duin",
+"五": "sunja", "六": "ninggun", "七": "nadan", "八": "jakūn", "九": "uyun",
+"十": "juwan", "几": "udu" };
+function presetSegs(segs) {
+var out = [], i = 0;
+function numOf(seg) {
+var m = String(seg).match(/^([一二两三四五六七八九十几])年?$/);
+return m? ZH_NUMW[m[1]]: null;
+}
+while (i < segs.length) {
+var a = segs[i].seg, b = segs[i + 1]? segs[i + 1].seg: "", c = segs[i + 2]? segs[i + 2].seg: "";
+var n;
+if ((n = numOf(a)) && ((b === "年" && c === "前") || b === "年前")) {
+out.push({ seg: a + b + (b === "年"? c: ""), hits: [{ w: n + " aniya i onggolo" }], preset: "time" });
+i += b === "年"? 3: 2; continue;
+}
+if ((n = numOf(a.replace(/年$/, ""))) && /年$/.test(a) && b === "前") {
+out.push({ seg: a + b, hits: [{ w: n + " aniya i onggolo" }], preset: "time" });
+i += 2; continue;
+}
+if ((n = ZH_NUMW[a]) && b === "月") {
+out.push({ seg: a + b, hits: [{ w: n + " biya de" }], preset: "time" });
+i += 2; continue;
+}
+if (/^[一二两三四五六七八九十几]月$/.test(a)) {
+out.push({ seg: a, hits: [{ w: ZH_NUMW[a.charAt(0)] + " biya de" }], preset: "time" });
+i++; continue;
+}
+if ((a === "一" && (b === "面" || b === "次")) || a === "一面" || a === "一次") {
+out.push({ seg: a + (a.length === 1? b: ""), hits: [{ w: "emu mudan" }], preset: "dur" });
+i += a.length === 1? 2: 1; continue;
+}
+if (a === "些日子" || (a === "些" && b === "日子")) {
+out.push({ seg: "些日子", hits: [{ w: "udu inenggi" }], preset: "dur" });
+i += a === "些"? 2: 1; continue;
+}
+out.push(segs[i]); i++;
+}
+return out;
+}
 /* 单分句组装：kind 决定分句动词形式（main/cause/cond/when/conv/seq/after/before/conc）。
 返回 {words, verb, notes, question}。满语语序：时间→主语→地点/状语→宾语+be→与格→副词→动词句末。 */
 function buildClause(text, kind) {
 kind = kind || "main";
 var raw = String(text || "").replace(/[。！？?；;]+$/, "").trim();
 var segs = mergeSegs(chineseSegments(raw) || []);
+segs = presetSegs(segs);
 var notes = [], items = [];
 var f = { neg: false, vol: false, perfect: false, exp: false, prog: false, already: false,
-notyet: false, prohib: false, modal: "", negpast: false, condMark: false, locative: false, notonly: false, concMark: false, ma: false, ba: false, question: /[?？]$/.test(String(text || ""))};
+notyet: false, prohib: false, modal: "", negpast: false, plan: false, become: false, condMark: false, locative: false, notonly: false, concMark: false, ma: false, ba: false, question: /[?？]$/.test(String(text || ""))};
 var adv = [];
 var skipSeg = {};
 segs.forEach(function (s, idx) {
 if (skipSeg[idx]) return;
 var seg = s.seg, w = s.hits[0]? s.hits[0].w: null;
+if (s.preset) { items.push({ seg: seg, w: w, time: s.preset === "time", dur: s.preset === "dur" }); return; }
 if (ZH_LEX[seg] !== undefined) w = ZH_LEX[seg];
+else if (w && w.indexOf(" ") >= 0 && seg.length >= 2 &&
+w.split(" ").length === seg.length && !KNOWN_PHRASE[w] &&
+!(engine() && engine().byWord && engine().byWord[w]))
+w = null; /* 拼音残留 wei šo 类不输出，标未知；真短语 manju gisun 等放行 */
 /* 叠词：见见/看看/说说…只出一次；妈妈/生生/痛痛…同理 */
 if (idx > 0 && seg === segs[idx - 1].seg && seg.length === 1 &&
 ((w && /mbi$/.test(w)) || "妈爸爷奶生痛特断".indexOf(seg) >= 0)) return;
@@ -646,6 +711,10 @@ if (seg === "一" && segs[idx + 1] && ZH_LEX[segs[idx + 1].seg] &&
 /mbi$/.test(ZH_LEX[segs[idx + 1].seg])) return;
 if (seg === "不") { f.neg = true; return;}
 if (seg === "想" || seg === "要") { f.vol = true; return;}
+if (seg === "打算" || seg === "计划") { f.plan = true; return;}
+if (seg === "当") { f.become = true; return;}
+if (seg === "再也") { adv.push("geli"); return;}
+if (/^一[名位]$/.test(seg)) { items.push({ seg: seg, w: "emu" }); return;}
 if (seg === "吗" || seg === "呢") { f.ma = true; f.question = true; return;}
 if (seg === "吧") { f.ba = true; return;}
 if (seg === "了") { f.perfect = true; return;}
@@ -690,6 +759,9 @@ if (seg === "的") { items.push({ seg: seg, w: "", de: true}); return;}
 if (ZH_Q[seg]) { f.question = true; items.push({ seg: seg, w: ZH_Q[seg], q: true}); return;}
 items.push({ seg: seg, w: w});
 });
+/* 没/没有+动词：否定过去式已表达，akū 存在词不出（再也没去过） */
+if (items.some(function (it) { return it.w && /mbi$/.test(it.w); }))
+items = items.filter(function (it) { return !(it.exist && it.w === "akū"); });
 /* 的：领属（我的书 mini bithe）/ 名词+i+名词 / 动词过去式+名词（我买的书 udaha bithe） */
 for (var di = 0; di < items.length; di++) {
 if (!items[di].de) continue;
@@ -720,6 +792,12 @@ if (!pronHome && ZH_POSS[hp.seg] && !hp.poss) continue;
 hp.w = hp.poss? hp.w + " boo": ZH_POSS[hp.seg]? ZH_POSS[hp.seg] + " boo": hp.w + " i boo";
 hp.seg = hp.seg + "家"; hp.home = true;
 items.splice(hi, 1); hi--;
+/* 我爷爷家 mini mafa i boo：领属代词并入，不另作主语 bi */
+if (hi >= 1 && ZH_POSS[items[hi - 1].seg] && !items[hi - 1].poss) {
+hp.w = ZH_POSS[items[hi - 1].seg] + " " + hp.w;
+hp.seg = items[hi - 1].seg + hp.seg;
+items.splice(hi - 1, 1); hi--;
+}
 notes.push("X家用领属整体（mini boo / mafa i boo）");
 }
 /* 时长：几天 udu inenggi、三天 ilan inenggi（语料 udu inenggi/ilan inenggi）。
@@ -777,6 +855,15 @@ else if (pseg === "给" && (ZH_DAT[nxt.seg] || nxt.w)) {
 nxt.w = ZH_DAT[nxt.seg] || nxt.w; nxt.dat = true; items.splice(pi, 1); pi--;
 }
 }
+/* 来+V 目的结构：来保卫/来学习不译 de jimbi，jimbi 不出词 */
+items = items.filter(function (it, idx) {
+return !(kind === "volmain" && it.seg === "来" && it.w === "jimbi" && items[idx + 1] &&
+items[idx + 1].w && /mbi$/.test(items[idx + 1].w));
+});
+/* 当/成为：无其他动词时补 ombi（想当士兵 oki sembi） */
+if (f.become && !items.some(function (it) { return it.w && /mbi$/.test(it.w) && !it.rel; })) {
+items.push({ seg: "当", w: "ombi" });
+}
 /* 动词定位：最后一个 -mbi 为主句动词；其余动词按连动处理 */
 if ((f.vol || f.prohib) && !items.some(function (it) { return it.w && /mbi$/.test(it.w);})) {
 items.push({ seg: "要", w: "buyembi"});
@@ -793,7 +880,7 @@ var time = [], subj = [], mid = [], post = [];
 items.forEach(function (it, idx) {
 if (idx === vi || it.ba) return;
 if (idx > vi && vi >= 0) { post.push(it); return;}
-if (ZH_TIME[it.seg]) time.push(it);
+if (it.time || ZH_TIME[it.seg]) time.push(it);
 else if (!subj.length && ZH_PRON[it.seg] && !it.poss) subj.push(it);
 else mid.push(it);
 });
@@ -852,7 +939,7 @@ postRest.forEach(function (it) { if (it.dur) dur.push(it); else obj.push(it);});
 adv.forEach(pushW);
 if (verb && verb.w === "bumbi") dat.forEach(pushItem);
 obj.forEach(pushItem);
-if (obj.length && verb && (kind === "main" || kind === "conv") && verb.w !== "bumbi") { pushW("be"); notes.push("宾语后加 be");}
+if (obj.length && verb && (kind === "main" || kind === "conv" || kind === "volmain") && verb.w !== "bumbi" && !f.become) { pushW("be"); notes.push("宾语后加 be");}
 else if (obj.length && verb && items.some(function (it) { return it.ba;})) pushW("be");
 dur.forEach(pushItem);
 if (!(verb && verb.w === "bumbi")) dat.forEach(pushItem);
@@ -898,6 +985,11 @@ form = verbForm(verb.w, "cond"); notes.push("若…用 -ci 条件形");
 } else if (kind === "conv" && f.concMark) {
 form = /agambi$/.test(verb.w)? "aga bicibe": verbForm(verb.w, "cond") + "be";
 notes.push("虽然…用 -cibe/bicibe·待核");
+} else if (kind === "conv" && f.become) {
+form = f.vol? "oki seme": verbForm(verb.w, "conv");
+notes.push("想当…分句用 oki seme，宾语不加 be");
+} else if (kind === "conv" && f.plan) {
+form = verbForm(verb.w, "vol") + " seme"; notes.push("打算…分句用 -ki seme·待核");
 } else if (kind === "conv") {
 form = verbForm(verb.w, "conv") + (f.notonly? " geli": "");
 notes.push("分句连接用 -me");
@@ -911,6 +1003,12 @@ form = verbForm(verb.w, "past"); notes.push("被字句动词过去式");
 } else if (kind === "conc") {
 form = /agambi$/.test(verb.w)? "aga bicibe": verbForm(verb.w, "cond") + "be";
 notes.push("虽然…用 -cibe/bicibe（aga bicibe）·待核");
+} else if (f.become && f.vol) {
+form = "oki sembi"; notes.push("想当…用 oki sembi（oki sembi 语料），宾语不加 be");
+} else if (f.plan) {
+form = verbForm(verb.w, "vol") + " sembi"; notes.push("打算/计划用 -ki sembi");
+} else if (kind === "volmain") {
+form = verbForm(verb.w, "vol") + " sembi"; notes.push("想…来+V 目的用 -ki sembi·待核");
 } else if (f.prohib) {
 pushW("ume"); form = verbForm(verb.w, "part"); notes.push("别/不要用 ume+-ra/-re");
 } else if (f.notyet) {
@@ -990,7 +1088,9 @@ var prev = i > 0? parts[i - 1]: "";
 if (/^因为/.test(prev)) part = part.replace(/^所以/, "");
 if (/虽然/.test(prev)) part = part.replace(/^(但是|可是)/, "");
 if (/不但/.test(prev)) part = part.replace(/^而且/, "");
-var c = clauseDraft(part, last? kind: "conv");
+var lk = last? kind: "conv";
+if (last && /想/.test(parts[0]) && /^来/.test(part)) lk = "volmain";
+var c = clauseDraft(part, lk);
 words = words.concat(c.words); notes = notes.concat(c.notes);
 if (c.verb) verb = c.verb;
 if (c.question) question = true;
@@ -1027,6 +1127,7 @@ c4.words.push("geli"); c4.notes.push("不但…用 -me+geli·待核"); return c4
 if ((m = t.match(/^当(.+?)的时候$/))) return clauseDraft(m[1], "when");
 if ((m = t.match(/^(.+?)的时候$/)) && kind !== "when") return clauseDraft(m[1], "when");
 if ((m = t.match(/^(.+?)以后$/)) && kind !== "after") return clauseDraft(m[1], "after");
+if ((m = t.match(/^(.+?)之后$/)) && kind !== "after") return clauseDraft(m[1], "after");
 if ((m = t.match(/^(.+?)以前$/)) && kind !== "before") return clauseDraft(m[1], "before");
 return buildClause(t, kind);
 }
