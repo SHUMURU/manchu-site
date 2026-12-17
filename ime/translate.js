@@ -53,6 +53,19 @@ function itemGloss(it) {
 if (!it) return "";
 return cleanGloss(it.zh) || cleanGloss(it.en) || "";
 }
+/* 显示用完整释义：保留全部义项，不截断（cleanGloss 只供内部判断/顺译） */
+function fullGloss(zh) {
+return String(zh || "")
+.replace(/〔[^〕]*〕/g, "")
+.replace(/^[＝=]\s*/, "")
+.replace(/\s+/g, " ")
+.replace(/\s*;\s*/g, "；")
+.trim();
+}
+function itemFullGloss(it) {
+if (!it) return "";
+return fullGloss(it.zh) || fullGloss(it.en) || "";
+}
 function editDistance(a, b) {
 var i, j, prev = [], cur = [];
 for (j = 0; j <= b.length; j++) prev[j] = j;
@@ -470,7 +483,8 @@ return (a.parts || []).filter(function (p) { return p.correction;})
 }
 var core = { analyzeManchu: analyzeManchu, analyzeChinese: analyzeChinese, correctionsOf: correctionsOf,
 ruleTranslation: ruleTranslation, draftTranslation: draftTranslation,
-collectExamples: collectExamples, tokensOf: tokensOf};
+collectExamples: collectExamples, tokensOf: tokensOf,
+fullGloss: fullGloss, itemFullGloss: itemFullGloss};
 g.MTranslate = core;
 if (typeof module!== "undefined") module.exports = core;
 if (typeof document === "undefined") return;
@@ -481,7 +495,10 @@ var timer = null, lastValue = null, composing = false, currentDraft = "";
 
 function chipHTML(p) {
 var unknown = p.kind === "unknown" ||!p.gloss;
-var label = p.token + (p.gloss? " · " + p.gloss: " · 未知词");
+/* 逐词对照显示完整释义（全部义项）；助词/短语仍用其固定说明 */
+var gloss = (p.item && p.kind !== "particle" && p.kind !== "phrase")?
+(itemFullGloss(p.item) || p.gloss): p.gloss;
+var label = p.token + (gloss? " · " + gloss: " · 未知词");
 if (p.note) label += "（" + p.note + "）";
 return '<button type="button" class="tr-chip' + (unknown? " unknown": "") +
 '" data-tr-word="' + esc(p.word) + '"' + (unknown? " disabled": "") + ">" +
@@ -562,7 +579,7 @@ h += '<div class="tr-segs">' + a.segments.map(function (s) {
 var chips = s.hits.slice(0, 3).map(function (hit) {
 var it = engine() && engine().byWord[hit.w];
 return '<button type="button" class="tr-chip" data-tr-word="' + esc(hit.w) + '">' +
-esc(hit.w + (it && itemGloss(it)? " · " + itemGloss(it): "")) + "</button>";
+esc(hit.w + (it && itemFullGloss(it)? " · " + itemFullGloss(it): "")) + "</button>";
 }).join("");
 return '<div class="tr-seg"><span class="tr-seg-zh">「' + esc(s.seg) + "」</span>" +
 (chips || '<span class="tr-note">没有找到</span>') + "</div>";
@@ -647,7 +664,10 @@ return;
 }
 var b = e.target.closest("[data-tr-word]");
 if (!b || b.disabled) return;
-var m = mime(), it = engine() && engine().byWord[b.getAttribute("data-tr-word")];
+var m = mime(), w = b.getAttribute("data-tr-word");
+var it = engine() && engine().byWord[w];
+/* 维基词等不在主词典时也打开词卡（例句/朗读仍可看），不让点击无反应 */
+if (!it && w) it = { w: w, zh: "", ja: "", en: "", src: "c", freq: 0};
 if (m && m.openDetail && it) m.openDetail(it);
 });
 /* 候选选词等程序改值不触发 input 事件，轻量轮询补上 */
