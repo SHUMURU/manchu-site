@@ -34,7 +34,7 @@ I18N.en = {
  "home_mission_2t": "Turn old books into readable text",
  "home_mission_2": "Romanization, line-by-line translation and grammar notes; uncertain spots are flagged for community review.",
  "home_mission_3t": "Talk across languages",
- "home_mission_3": "Chinese, English and Japanese interfaces, with Korean on the way. Manchu is always shown vertically.",
+ "home_mission_3": "Chinese, English, Japanese and Korean interfaces. Manchu is always shown vertically.",
  "home_sections": "Explore the site",
  "card_learn": "Illustrated primers, an advanced course, and transcribed readers, with PDFs to download.",
  "card_dict": "Vertical Manchu, transcription, and trilingual glosses; search includes the advanced word-list.",
