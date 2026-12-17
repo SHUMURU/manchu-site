@@ -24,7 +24,11 @@
 * 14 把=宾语+be、被=受事+be+施事+过去式、比=B ci 形容词、
 *    的=领属 mini bithe/名词 i 名词/动词过去式+名词。
 * 15 亲属/常用词整句层覆盖防分词首选错词：爷爷 mafa（ama 是父亲）、
-*    奶奶 mama、我们 be、他们 ce、来 jimbi、见 acambi；词典没有的词标未知不编。
+*    奶奶 mama、姥姥/外婆 eniyei eme、姥爷/外公 goro mafa、姨姨/姨妈 deheme、
+*    大姨 ambu、姨夫 ambuma·待核（词典仅母亲姐姐之夫）、姑姑/姑妈 gu·待核
+*    （与姑娘同形）、姑父 gufu、舅舅 nakcu、舅妈 nekcu、大伯/大爷/伯父 amji
+*    （大爷按大伯处理）、叔叔 ecike（eshen 亦见语料）、父亲 ama、母亲 eme、
+*    我们 be、他们 ce、来 jimbi、见 acambi；词典没有的词标未知不编。
 * ================================================================ */
 (function (g) {
 "use strict";
@@ -541,6 +545,20 @@ var ZH_LEX = {
 "相信": "akdambi", "嚷": "surembi", "请教": "fonjimbi", "料": "gūnimbi",
 "索兴": "uthai", "管保": "urunakū", "跟着": "emgi", "说起": "gisurembi",
 "闲话": "piyal", "享福": "hūturi", "奶奶": "mama", "爷爷": "mafa", "爸爸": "ama", "妈妈": "eme", "小姑": "bergu",
+/* 亲属称谓整批固定（2026-12-17 用户要求，防拆字误选如爷爷→ama）：
+姥姥/外婆 eniyei eme（ex-modern 外婆家）、姥爷/外公 goro mafa（词典外祖父）、
+姨姨/姨妈 deheme（ex-modern 姨妈来了）、大姨 ambu（词典母亲的姐姐）、
+姨夫 ambuma（词典仅母亲姐姐之夫，母亲妹妹之夫待核）、姑姑/姑妈/姑母 gu
+（ex-book gufu gu 姑父姑母；gu 亦姑娘，待核）、姑父 gufu（ex-modern）、
+舅舅 nakcu（ex-modern）、舅妈/舅母 nekcu（词典舅母专词）、
+大伯/大爷/伯父 amji（ex-modern 伯父六十岁；大爷按大伯处理）、
+叔叔/叔父 ecike（ex-modern；eshen 亦见语料）、父亲 ama、母亲 eme */
+"姥姥": "eniyei eme", "外婆": "eniyei eme", "姥爷": "goro mafa", "外公": "goro mafa",
+"姨姨": "deheme", "姨妈": "deheme", "大姨": "ambu", "姨夫": "ambuma", "姨父": "ambuma",
+"姑姑": "gu", "姑妈": "gu", "姑母": "gu", "姑父": "gufu",
+"舅舅": "nakcu", "舅妈": "nekcu", "舅母": "nekcu",
+"大伯": "amji", "大爷": "amji", "伯父": "amji", "叔叔": "ecike", "叔父": "ecike",
+"父亲": "ama", "母亲": "eme",
 "早晨": "erde", "清晨": "erde", "早上": "erde", "明天早上": "cimari erde",
 "今天早上": "enenggi erde", "春天": "niyengniyeri", "夏天": "juwari",
 "秋天": "bolori", "冬天": "tuweri", "今年夏天": "ere aniya juwari",
@@ -786,7 +804,10 @@ notes.push("连动先行动词用 -me");
 });
 var postQ0 = post.filter(function (it) { return it.q;});
 var postRest0 = post.filter(function (it) { return !it.q && !it.dat;});
-if (!subj.length && verb && mid.length && (postRest0.length || verb.w.indexOf(" ") >= 0 || mid.length > 1)
+/* 名词主语：无代词主语时句首名词作主语不加 be（舅舅来了 nakcu jihe，
+不是 nakcu be jihe）；不及物动词前单个名词必是主语 */
+if (!subj.length && verb && mid.length && (postRest0.length || verb.w.indexOf(" ") >= 0 || mid.length > 1 ||
+/^(jimbi|genembi|tembi|bederembi|dosimbi|tucimbi|ilimbi|tehembi)$/.test(verb.w))
 && !mid[0].q && !mid[0].dat && !mid[0].place && !mid[0].from && !mid[0].with && !handledMid[items.indexOf(mid[0])]) {
 subj.push(mid.shift()); words.splice(time.length, 0, subj[0].w || "…");
 }
