@@ -374,30 +374,277 @@ if (d > 0 && d <= 2 && (!best || d < best.d)) best = { e: e, d: d};
 }
 return best? { exact: null, similar: best.e}: null;
 }
-/* 动词变形：只做语料可证的规律形。-mbi 换 -rakū（否定）/ -ki（愿望），
-如 tacimbi→tacirakū/taciki、genembi→generakū/geneki；不规则词干单列。 */
-var VERB_STEM_EX = { jimbi: "jide", bimbi: "bisi", sembi: "se"};
+/* 动词变形：只做语料可证的规律形。
+-neg -rakū（tacirakū）、vol -ki（taciki）、part -ra/-re/-ro（agara/tacire/ojoro）、
+-conv -me（donjime）、seq -fi（genefi）、cond -ci（jici/tacici）、
+-past -ha/-he/-ho 按词干末元音和谐（taciha/genehe/oho），k 类不规则单列（jeke/dosika/tucike），
+-ques 词干+o（gisurembio/jimbio）、prog -me bi（bujume bi）、exp -ha bihe（genehe bihe）、
+-already -ha+bi（gisurehebi）、caus -bu-（tacibumbi/dosimbu）。 */
+var VERB_STEM_EX = { jimbi: "jide", bimbi: "bisi", sembi: "se", jembi: "je", tembi: "te"};
+var VERB_PART_EX = { jembi: "jete", jimbi: "jide", bimbi: "bisi", sembi: "se"};
+var VERB_PAST_EX = { jimbi: "jihe", jembi: "jeke", dosimbi: "dosika", tucimbi: "tucike",
+wasimbi: "wasika", ombi: "oho", bimbi: "bihe", bumbi: "buhe", sembi: "sehe", tembi: "tehe"};
+function verbStem(lemma) {
+return VERB_STEM_EX[lemma] || lemma.replace(/mbi$/, "");
+}
+function stemVowel(stem) {
+var m = String(stem).match(/[aeiouū]/g);
+return m? m[m.length - 1]: "e";
+}
 function verbForm(lemma, kind) {
 if (!/mbi$/.test(lemma)) return null;
-var stem = VERB_STEM_EX[lemma] || lemma.replace(/mbi$/, "");
+var stem = verbStem(lemma), v = stemVowel(stem);
 if (kind === "neg") return stem + "rakū";
 if (kind === "vol") return (lemma === "jimbi"? "ji": lemma === "bimbi"? "bi": stem) + "ki";
+if (kind === "part") { var ps = VERB_PART_EX[lemma] || stem, pv = stemVowel(ps); return ps + (pv === "a"? "ra": pv === "o"? "ro": "re");}
+if (kind === "conv") return stem + "me";
+if (kind === "seq") return stem + "fi";
+if (kind === "cond") return (lemma === "jimbi"? "ji": lemma === "bimbi"? "bi": stem) + "ci";
+if (kind === "ques") return lemma + "o";
+if (kind === "caus") return stem + "bumbi";
+if (kind === "past" || kind === "pastbi" || kind === "exp") {
+var past = VERB_PAST_EX[lemma] || stem + (v === "e" || v === "u"? "he": v === "o"? "ho": "ha");
+if (kind === "pastbi") return past + "bi";
+if (kind === "exp") return past + " bihe";
+return past;
+}
+if (kind === "prog") return stem + "me bi";
 return lemma;
 }
 var ZH_TIME = { "今天": 1, "明天": 1, "昨天": 1, "后天": 1, "前天": 1, "现在": 1,
 "早上": 1, "上午": 1, "中午": 1, "下午": 1, "晚上": 1, "今年": 1, "明年": 1, "去年": 1};
 var ZH_PRON = { "我": 1, "你": 1, "他": 1, "她": 1, "我们": 1, "你们": 1, "他们": 1, "她们": 1};
-/* 疑问词整句层映射（语料可证）：哪里 aibide（aibide genembi 有例，不是 aibi）、
-什么 ai、谁 we、什么时候 atanggi、为什么 ainu、多少 udu、怎么 adarame。
-疑问词放在动词前、不加 be、不当宾语处理。 */
+/* 疑问词整句层映射（语料可证）：哪里 aibide、什么 ai、谁 we、什么时候 atanggi、
+为什么 ainu、多少 udu、怎么 adarame。疑问词在动词前、不加 be。 */
 var ZH_Q = { "哪里": "aibide", "哪儿": "aibide", "何处": "aibide",
 "什么": "ai", "谁": "we", "什么时候": "atanggi", "何时": "atanggi",
 "为什么": "ainu", "多少": "udu", "怎么": "adarame", "怎样": "adarame"};
+var ZH_POSS = { "我": "mini", "你": "sini", "他": "ini", "她": "ini", "我们": "musei", "你们": "suweni", "他们": "ceni"};
+var ZH_DAT = { "我": "minde", "你": "sinde", "他": "inde", "她": "inde", "我们": "musede"};
+var ZH_ACC = { "我": "mimbe", "你": "simbe", "他": "imbe", "她": "imbe", "我们": "membe"};
+var ZH_MERGE = { "什么时候": 1, "的时候": 1, "不但": 1, "而且": 1, "一边": 1, "因为": 1,
+"所以": 1, "如果": 1, "虽然": 1, "但是": 1, "正在": 1, "已经": 1, "还没有": 1, "还没": 1,
+"不要": 1, "一起": 1, "以后": 1, "以前": 1, "应该": 1, "可以": 1, "为什么": 1, "哪里": 1, "怎么": 1};
+function mergeSegs(segs) {
+var out = [];
+for (var i = 0; i < segs.length; i++) {
+var joined = null;
+for (var j = Math.min(3, segs.length - i); j >= 2; j--) {
+var cand = segs.slice(i, i + j).map(function (x) { return x.seg;}).join("");
+if (ZH_Q[cand] || ZH_MERGE[cand]) { joined = cand; i += j - 1; break;}
+}
+out.push(joined? { seg: joined, hits: []}: segs[i]);
+}
+return out;
+}
+/* 单分句组装：kind 决定分句动词形式（main/cause/cond/when/conv/seq/after/before/conc）。
+返回 {words, verb, notes, question}。满语语序：时间→主语→地点/状语→宾语+be→与格→副词→动词句末。 */
+function buildClause(text, kind) {
+kind = kind || "main";
+var raw = String(text || "").replace(/[。！？?；;]+$/, "").trim();
+var segs = mergeSegs(chineseSegments(raw) || []);
+var notes = [], items = [];
+var f = { neg: false, vol: false, perfect: false, exp: false, prog: false, already: false,
+notyet: false, prohib: false, modal: "", ma: false, ba: false, question: /[?？]$/.test(String(text || ""))};
+var adv = [];
+segs.forEach(function (s, idx) {
+var seg = s.seg, w = s.hits[0]? s.hits[0].w: null;
+if (seg === "不" || seg === "没" || seg === "没有") { f.neg = true; return;}
+if (seg === "想" || seg === "要") { f.vol = true; return;}
+if (seg === "吗" || seg === "呢") { f.ma = true; f.question = true; return;}
+if (seg === "吧") { f.ba = true; return;}
+if (seg === "了") { f.perfect = true; return;}
+if (seg === "过") { f.exp = true; return;}
+if (seg === "正在") { f.prog = true; return;}
+if (seg === "已经") { f.already = true; return;}
+if (seg === "还没" || seg === "还没有") { f.notyet = true; return;}
+if (seg === "别" || seg === "不要") { f.prohib = true; return;}
+if (seg === "会" || seg === "能") { f.modal = "can"; return;}
+if (seg === "可以") { f.modal = "may"; return;}
+if (seg === "应该") { f.modal = "should"; return;}
+if (seg === "也") { adv.push("inu"); return;}
+if (seg === "都") { adv.push("gemu"); return;}
+if (seg === "一起") { adv.push("uhei"); return;}
+if (seg === "再" || seg === "又") { adv.push("geli"); return;}
+if (seg === "还") { adv.push("kemuni"); return;}
+if (seg === "很") { return;}
+if (seg === "非常") { adv.push("jaci"); return;}
+if (seg === "最") { adv.push("umesi"); return;}
+if (seg === "就" || seg === "才") { return;}
+if (seg === "是") { return;}
+if (seg === "把") { items.push({ seg: seg, w: "", ba: true}); return;}
+if (seg === "给他" || seg === "给我" || seg === "给她" || seg === "给他") { items.push({ seg: seg, w: seg === "给我"? "minde": "sinde", dat: true}); return;}
+if (seg === "完") { f.perfect = true; return;}
+if ((seg === "本" || seg === "件" || seg === "个") && items.length && items[items.length - 1].w === "emu") return;
+if (seg === "的") { items.push({ seg: seg, w: "", de: true}); return;}
+if (ZH_Q[seg]) { f.question = true; items.push({ seg: seg, w: ZH_Q[seg], q: true}); return;}
+items.push({ seg: seg, w: w});
+});
+/* 的：领属（我的书 mini bithe）/ 名词+i+名词 / 动词过去式+名词（我买的书 udaha bithe） */
+for (var di = 0; di < items.length; di++) {
+if (!items[di].de) continue;
+var prev = items[di - 1];
+if (prev && ZH_POSS[prev.seg]) { prev.w = ZH_POSS[prev.seg]; prev.poss = true;}
+else if (prev && prev.w && /mbi$/.test(prev.w)) {
+prev.w = verbForm(prev.w, "past"); prev.rel = true;
+notes.push("定语从句用动词过去式+名词·待核");
+} else if (prev) { items.splice(di, 0, { seg: "i", w: "i"}); di++;}
+items.splice(di, 1); di--;
+}
+/* 介词短语：在/从/跟/对/给 + 名词 */
+for (var pi = 0; pi < items.length - 1; pi++) {
+var pseg = items[pi].seg, nxt = items[pi + 1];
+if (pseg === "在" && nxt.w) { nxt.place = true; items.splice(pi, 1); pi--;}
+else if (pseg === "从" && nxt.w) { nxt.from = true; items.splice(pi, 1); pi--;}
+else if (pseg === "跟" && nxt.w) { nxt.with = true; items.splice(pi, 1); pi--;}
+else if (pseg === "对" && nxt.w) { nxt.dat = true; items.splice(pi, 1); pi--;}
+else if (pseg === "给" && (ZH_DAT[nxt.seg] || nxt.w)) {
+nxt.w = ZH_DAT[nxt.seg] || nxt.w; nxt.dat = true; items.splice(pi, 1); pi--;
+}
+}
+/* 动词定位：最后一个 -mbi 为主句动词；其余动词按连动处理 */
+var verbIdx = [];
+items.forEach(function (it, idx) { if (it.w && /mbi$/.test(it.w) && !it.rel) verbIdx.push(idx);});
+var vi = verbIdx.length? verbIdx[verbIdx.length - 1]: -1;
+var verb = vi >= 0? items[vi]: null;
+/* 给作主句动词（我给他书）：无其他动词时补 bumbi */
+if (!verb && items.some(function (it) { return it.dat;})) {
+verb = { seg: "给", w: "bumbi"}; items.push(verb); vi = items.length - 1;
+}
+var time = [], subj = [], mid = [], post = [];
+items.forEach(function (it, idx) {
+if (idx === vi || it.ba) return;
+if (idx > vi && vi >= 0) { post.push(it); return;}
+if (ZH_TIME[it.seg]) time.push(it);
+else if (!subj.length && ZH_PRON[it.seg] && !it.poss) subj.push(it);
+else mid.push(it);
+});
+var words = [];
+function pushW(w) { if (w) words.push(w);}
+function pushItem(it) { pushW(it.w || "…");}
+time.forEach(pushItem); subj.forEach(pushItem);
+/* 连动：去/来+地点+动词2（tacikū de genefi …）；其余先行动词用 -me */
+var extraVerbs = verbIdx.slice(0, -1);
+var handledMid = {};
+extraVerbs.forEach(function (idx) {
+var ev = items[idx];
+var after = items[idx + 1];
+if ((ev.w === "genembi" || ev.w === "jimbi") && after && after.w && !/mbi$/.test(after.w) && !after.q) {
+pushItem(after); pushW("de"); pushW(verbForm(ev.w, "seq"));
+handledMid[idx] = 1; handledMid[idx + 1] = 1;
+notes.push("连动：地点+de+genefi/jifi");
+} else {
+pushW(verbForm(ev.w, "conv")); handledMid[idx] = 1;
+notes.push("连动先行动词用 -me");
+}
+});
+var postQ0 = post.filter(function (it) { return it.q;});
+var postRest0 = post.filter(function (it) { return !it.q && !it.dat;});
+if (!subj.length && verb && mid.length && (postRest0.length || verb.w.indexOf(" ") >= 0 || mid.length > 1)
+&& !mid[0].q && !mid[0].dat && !mid[0].place && !mid[0].from && !mid[0].with && !handledMid[items.indexOf(mid[0])]) {
+subj.push(mid.shift()); words.splice(time.length, 0, subj[0].w || "…");
+}
+var obj = [], dat = [], place = [], qwords = [];
+mid.forEach(function (it, idx) {
+var realIdx = items.indexOf(it);
+if (handledMid[realIdx]) return;
+if (it.q) qwords.push(it);
+else if (it.dat) dat.push(it);
+else if (it.place || it.from || it.with) place.push(it);
+else obj.push(it);
+});
+var postQ = post.filter(function (it) { return it.q;});
+var postRest = post.filter(function (it) { return !it.q && !it.dat;});
+dat = dat.concat(post.filter(function (it) { return it.dat;}));
+var motion = verb && (verb.w === "genembi" || verb.w === "jimbi");
+qwords.forEach(pushItem);
+place.forEach(function (it) {
+pushItem(it);
+pushW(it.from? "ci": it.with? "emgi": "de");
+});
+if (postRest.length && motion && !place.length) {
+postRest.forEach(pushItem); pushW("de"); notes.push("地点后加 de");
+} else if (postRest.length) {
+obj = obj.concat(postRest);
+}
+adv.forEach(pushW);
+if (verb && verb.w === "bumbi") dat.forEach(pushItem);
+obj.forEach(pushItem);
+if (obj.length && verb && (kind === "main" || kind === "conv") && verb.w !== "bumbi") { pushW("be"); notes.push("宾语后加 be");}
+else if (obj.length && verb && items.some(function (it) { return it.ba;})) pushW("be");
+if (!(verb && verb.w === "bumbi")) dat.forEach(pushItem);
+postQ.forEach(pushItem);
+if (qwords.length || postQ.length) notes.push("疑问词在动词前");
+if (!verb) {
+if (kind === "conc") { pushW(items.length && items[items.length - 1].q? "bicibe": "ocibe"); notes.push("虽然…用 ocibe/bicibe");}
+else if (kind === "cause") { pushW("ofi"); notes.push("因为…用 ofi");}
+else if (kind === "after") { pushW("manggi");}
+else if (kind === "before") { pushW("onggolo");}
+return { words: words, verb: null, notes: notes, question: f.question, items: items};
+}
+var form;
+if (kind === "cause") {
+form = f.neg? verbForm(verb.w, "neg") + " ofi": verbForm(verb.w, "part") + " jakade";
+notes.push(f.neg? "因为+否定用 -rakū ofi": "因为…用 -ra/-re jakade");
+} else if (kind === "cond") {
+form = f.neg? verbForm(verb.w, "neg") + " oci": verbForm(verb.w, "cond");
+notes.push("如果…用 -ci 条件形");
+} else if (kind === "when") {
+form = verbForm(verb.w, "part") + " de"; notes.push("…的时候用 -ra/-re de");
+} else if (kind === "conv") {
+form = verbForm(verb.w, "conv"); notes.push("一边…用 -me");
+} else if (kind === "after") {
+form = verbForm(verb.w, "past") + " manggi"; notes.push("…以后用过去式+manggi");
+} else if (kind === "before") {
+form = verbForm(verb.w, "part") + " onggolo"; notes.push("…以前用 -ra/-re onggolo");
+} else if (kind === "passive") {
+form = verbForm(verb.w, "past"); notes.push("被字句动词过去式");
+} else if (kind === "conc") {
+form = /agambi$/.test(verb.w)? "aga bicibe": verbForm(verb.w, "cond") + "be";
+notes.push("虽然…用 -cibe/bicibe（aga bicibe）·待核");
+} else if (f.prohib) {
+pushW("ume"); form = verbForm(verb.w, "part"); notes.push("别/不要用 ume+-ra/-re");
+} else if (f.notyet) {
+pushW("kemuni"); form = verbForm(verb.w, "neg"); notes.push("还没用 kemuni+-rakū·待核");
+} else if (f.modal === "can" && f.ma) {
+form = verbForm(verb.w, "cond") + " ombio"; notes.push("能…吗用 -ci ombio");
+} else if (f.modal === "can") {
+form = verbForm(verb.w, "conv") + " mutembi"; notes.push("会/能用 -me mutembi");
+} else if (f.modal === "may") {
+form = verbForm(verb.w, "cond") + (f.ma? " ombio": " ombi"); notes.push("可以/能用 -ci ombi");
+} else if (f.modal === "should") {
+form = verbForm(verb.w, "cond") + " acambi"; notes.push("应该用 -ci acambi");
+} else if (f.prog) {
+form = verbForm(verb.w, "prog"); notes.push("正在用 -me bi");
+} else if (f.exp) {
+form = verbForm(verb.w, "exp"); notes.push("过用过去式+bihe");
+} else if (f.already) {
+form = verbForm(verb.w, "pastbi"); notes.push("已经用过去式+bi");
+} else if (f.perfect && f.ma) {
+form = verbForm(verb.w, "past") + " nio"; notes.push("了吗用过去式+nio");
+} else if (f.perfect) {
+form = verbForm(verb.w, "past"); notes.push("了用过去式 -ha/-he/-ho（元音和谐）·待核");
+} else if (f.neg && f.vol) {
+form = verbForm(verb.w, "neg"); notes.push("否定用 -rakū；「不想」组合待核");
+} else if (f.neg) {
+form = verbForm(verb.w, "neg"); notes.push("否定用 -rakū");
+} else if (f.vol || f.ba) {
+form = verbForm(verb.w, "vol"); notes.push(f.ba? "吧用愿望形 -ki": "愿望形 -ki");
+} else if (f.ma) {
+form = verbForm(verb.w, "ques"); notes.push("吗用疑问形 -mbio");
+} else form = verb.w;
+pushW(form);
+if (items.some(function (it) { return !it.w && !it.ba;})) notes.push("有未知词（…）·待核");
+return { words: words, verb: verb.w, notes: notes, question: f.question, items: items};
+}
+function clauseDraft(text, kind) {
+var c = buildClause(text, kind);
+return c;
+}
 function analyzeChinese(text) {
 var raw = String(text || "").trim();
 var segs = chineseSegments(raw) || [];
-var draft = null, notes = [], m;
-/* 第一层：例句原译优先 */
+var notes = [], m;
 var exHit = findExampleZh(raw);
 if (exHit && exHit.exact) {
 return { segments: segs, draft: exHit.exact.rom, exactExample: true,
@@ -405,100 +652,114 @@ note: "例句原译（" + exHit.exact.src + "）：" + exHit.exact.zh};
 }
 var similarNote = exHit && exHit.similar?
 "有相似例句（非原译）：" + exHit.similar.rom + "「" + exHit.similar.zh + "」": "";
+var body = raw.replace(/[。！？?]+$/, "");
+var question = /[?？]$/.test(raw);
+function finish(words, extraNotes) {
+var ns = ["已按满语语序：从句在前、动词句末"].concat(extraNotes || []);
+if (similarNote) ns.push(similarNote);
+return { segments: segs, draft: words.filter(Boolean).join(" ") + (question? "?": "."),
+note: ns.join("；")};
+}
 if (/^(这|那)(件|个|本|匹)?(.+?)多少钱[?？]?$/.test(raw)) {
 m = raw.match(/^(这|那)(件|个|本|匹)?(.+?)多少钱[?？]?$/);
 var nounSegs = chineseSegments(m[3]) || [];
 var noun = nounSegs.map(function (s) { return s.hits[0]? s.hits[0].w: "…";}).join(" ");
-draft = (m[1] === "这"? "ere": "tere") + " " + noun + " i jiha udu?";
-notes.push("问价钱句型");
-} else if (/^(这|那)是什么[?？]?$/.test(raw)) {
-draft = (raw.charAt(0) === "这"? "ere": "tere") + " ai?";
-} else if (segs.length) {
-/* 第二层：槽位重排。先摘出功能词，再按
-时间状语→主语→其余成分（宾语/地点）→动词句末 组装。 */
-var question = /[?？]$/.test(raw);
-var neg = false, vol = false, perfect = false, unhandled = [];
-var items = [];
-/* 分词可能把「什么时候」切成「什么+时候」，先合并疑问词 */
-var mergedSegs = [];
-for (var si = 0; si < segs.length; si++) {
-var joined = null;
-for (var sj = Math.min(3, segs.length - si); sj >= 2; sj--) {
-var cand = segs.slice(si, si + sj).map(function (x) { return x.seg;}).join("");
-if (ZH_Q[cand]) { joined = cand; si += sj - 1; break;}
+return finish([(m[1] === "这"? "ere": "tere") + " " + noun + " i jiha udu"], ["问价钱句型"]);
 }
-mergedSegs.push(joined? { seg: joined, hits: []}: segs[si]);
+if (/^(这|那)是什么[?？]?$/.test(raw)) {
+return finish([(raw.charAt(0) === "这"? "ere": "tere") + " ai"], []);
 }
-mergedSegs.forEach(function (s) {
-var seg = s.seg;
-if (seg === "不" || seg === "没" || seg === "没有") { neg = true; return;}
-if (seg === "想" || seg === "要") { vol = true; return;}
-if (seg === "吗" || seg === "呢") { question = true; return;}
-if (seg === "了") { perfect = true; return;}
-if (seg === "把" || seg === "被" || seg === "的") { unhandled.push(seg); return;}
-if (ZH_Q[seg]) { question = true; items.push({ seg: seg, w: ZH_Q[seg], q: true}); return;}
-items.push({ seg: seg, w: s.hits[0]? s.hits[0].w: null});
-});
-var vi = -1;
-items.forEach(function (it, idx) { if (it.w && /mbi$/.test(it.w)) vi = idx;});
-var verb = vi >= 0? items[vi]: null;
-var pre = vi >= 0? items.slice(0, vi): items.slice();
-var post = vi >= 0? items.slice(vi + 1): [];
-var time = [], subj = [], rest = [];
-pre.forEach(function (it) {
-if (ZH_TIME[it.seg]) time.push(it);
-else if (!subj.length && ZH_PRON[it.seg]) subj.push(it);
-else rest.push(it);
-});
-/* 句首时间词在主语之后时也提到前面（我明天去…）已由上面分槽处理 */
-var words = [];
-function pushItems(list) {
-list.forEach(function (it) { words.push(it.w || "…");});
+/* 长难句：从句在前、主句在后 */
+var patterns = [
+{ re: /^因为(.+?)(?:，|,)?所以(.+)$/, kind: "cause", label: "因为…所以…" },
+{ re: /^如果(.+?)(?:，|,)(?:就)?(.+)$/, kind: "cond", prefix: "aika", label: "如果…就…" },
+{ re: /^如果(.+?)就(.+)$/, kind: "cond", prefix: "aika", label: "如果…就…" },
+{ re: /^虽然(.+?)(?:，|,)?但是(.+)$/, kind: "conc", label: "虽然…但是…" },
+{ re: /^虽然(.+?)，(.+)$/, kind: "conc", label: "虽然…" },
+{ re: /^(.+?)的时候(.+)$/, kind: "when", label: "…的时候" },
+{ re: /^(.+?)一边(.+?)一边(.+)$/, kind: "conv", label: "一边…一边…", subjPrefix: true },
+{ re: /^(.+?)以后(.+)$/, kind: "after", label: "…以后" },
+{ re: /^(.+?)以前(.+)$/, kind: "before", label: "…以前" }
+];
+m = body.match(/^(.+?)虽然(.+?)(?:，|,)?但是(.+)$/);
+if (m) {
+var cSubj = clauseDraft(m[1], "main");
+var cConc = clauseDraft(m[2], "conc");
+var cMain = clauseDraft(m[3], "main");
+return finish(cSubj.words.concat(cConc.words, cMain.words),
+["虽然…但是…"].concat(cConc.notes, cMain.notes));
 }
-pushItems(time); pushItems(subj); pushItems(rest);
-/* 动词后的疑问词（你去哪里）提到动词前，不加 be、不当地点/宾语 */
-var postQ = post.filter(function (it) { return it.q;});
-var postRest = post.filter(function (it) { return !it.q;});
-var motion = verb && (verb.w === "genembi" || verb.w === "jimbi");
-if (postRest.length && motion) {
-/* 地点＋de＋去/来，如 tacikū de genembi；地点不加 be */
-pushItems(postRest);
-words.push("de");
-notes.push("地点后加 de");
-} else if (postRest.length) {
-pushItems(postRest);
-if (verb) { words.push("be"); notes.push("宾语后加 be");}
-}
-if (postQ.length) {
-pushItems(postQ);
-notes.push("疑问词在动词前");
-}
-if (verb) {
-var form = verb.w;
-if (neg && vol) {
-form = verbForm(verb.w, "neg") || verb.w;
-notes.push("否定用 -rakū；「不想」组合待核");
-} else if (neg) {
-form = verbForm(verb.w, "neg") || verb.w;
-notes.push("否定用 -rakū");
-} else if (vol) {
-form = verbForm(verb.w, "vol") || verb.w;
-notes.push("愿望形 -ki");
-}
-words.push(form);
-notes.unshift("已按满语语序：状语→主语→宾语→动词句末");
+for (var pi2 = 0; pi2 < patterns.length; pi2++) {
+var p = patterns[pi2];
+m = body.match(p.re);
+if (m) {
+var sub, main, ws;
+if (p.subjPrefix) {
+var pre = clauseDraft(m[1], "main");
+sub = clauseDraft(m[2], p.kind);
+main = clauseDraft(m[3].replace(/^就/, ""), "main");
+ws = pre.words.concat(sub.words, main.words);
 } else {
-notes.push("没找到动词，逐词参考·待核");
+sub = clauseDraft(m[1], p.kind);
+main = clauseDraft(m[2].replace(/^就/, ""), "main");
+ws = (p.prefix? [p.prefix]: []).concat(sub.words, main.words);
 }
-if (perfect) notes.push("「了」的过去式词尾待核，未硬造");
-if (question && /吗/.test(raw)) notes.push("疑问形待核，暂保留 ?");
-if (unhandled.length)
-notes.push("「" + unhandled.join("/") + "」结构未处理，逐词参考·待核");
-if (items.some(function (it) { return !it.w;})) notes.push("有未知词（…）·待核");
-draft = words.join(" ") + (question? "?": ".");
+return finish(ws, [p.label].concat(sub.notes, main.notes));
 }
-if (similarNote) notes.push(similarNote);
-return { segments: segs, draft: draft, note: notes.join("；")};
+}
+m = body.match(/^(.*?)不但(.+?)而且(.+)$/);
+if (m) {
+var s0 = m[1]? clauseDraft(m[1], "main"): { words: [], notes: []};
+var s1 = clauseDraft(m[2], "conv"), s2 = clauseDraft(m[3], "main");
+return finish(s0.words.concat(s1.words, ["geli"], s2.words),
+["不但…而且…用 -me+geli·待核"].concat(s1.notes, s2.notes));
+}
+m = body.match(/^越(.+?)越(.+)$/);
+if (m) {
+var vs = clauseDraft(m[1], "cond"), adj = clauseDraft(m[2], "main");
+return finish(["ele"].concat(vs.words, ["ele"], adj.words),
+["越…越…用 ele+-ci+ele（ele hūlaci ele amtangga）"].concat(vs.notes, adj.notes));
+}
+/* 被字句：受事+be+施事+过去式（šorho be kesike gamaha） */
+m = body.match(/^(.+?)被(.+)$/);
+if (m) {
+var patient = clauseDraft(m[1], "main");
+var agentClause = clauseDraft(m[2].replace(/了$/, ""), "passive");
+var aw = agentClause.words.slice();
+return finish(patient.words.concat(["be"], aw),
+["被字句：受事+be+施事+动词（语料 šorho be kesike gamaha）·待核"].concat(agentClause.notes));
+}
+/* 比较句：A 比 B + 形容词 -> A B ci 形容词（ere aniya ci amba） */
+m = body.match(/^(.+?)比(.+)$/);
+if (m) {
+var bSegs = mergeSegs(chineseSegments(m[2]) || []);
+if (bSegs.length >= 2) {
+var adjSeg = bSegs[bSegs.length - 1];
+var bText = bSegs.slice(0, -1).map(function (x) { return x.seg;}).join("");
+var aC = clauseDraft(m[1], "main"), bC = clauseDraft(bText, "main");
+var adjW = adjSeg.hits[0]? adjSeg.hits[0].w: "…";
+return finish(aC.words.concat(bC.words, ["ci", adjW]),
+["比较句用 ci（ere aniya ci amba）"].concat(aC.notes, bC.notes));
+}
+}
+/* 兼语：A 让 B + 动词 -> A B(宾格) … 使役 -bu-（tacibumbi/dosimbu） */
+m = body.match(/^(.+?)让(.+)$/);
+if (m) {
+var restSegs = mergeSegs(chineseSegments(m[2]) || []);
+if (restSegs.length >= 2 && ZH_ACC[restSegs[0].seg]) {
+var aSubj = clauseDraft(m[1], "main");
+var vText = restSegs.slice(1).map(function (x) { return x.seg;}).join("");
+var vC = clauseDraft(vText, "main");
+var vw = vC.words.slice();
+if (vC.verb && vw.length) vw[vw.length - 1] = verbForm(vC.verb, "caus");
+return finish(aSubj.words.concat([ZH_ACC[restSegs[0].seg]], vw),
+["兼语让用使役 -bu-（tacibumbi）·待核"].concat(vC.notes));
+}
+}
+var c = buildClause(body, "main");
+if (!c.verb) c.notes.push("形容词/名词谓语句，无动词·待核");
+else c.notes.unshift("状语→主语→宾语→动词句末");
+return finish(c.words, c.notes);
 }
 
 function correctionsOf(a) {
