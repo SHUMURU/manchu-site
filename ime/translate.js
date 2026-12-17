@@ -51,6 +51,11 @@
 *    ③输出前自检 validator：draft 生成后自动校验——动词句末、be 不重复/
 *      时长与不及物不误加 be、裸代词不重复当动词、拼音残留不得漏出、
 *      时间状语不在动词后；能自动修的修，修不了 note 明说待核。
+* 20 模板变体电池（2026-12-17 举一反三）：X年前/打算去亲属家/想当职业
+*    三模板变体固化测试；他家/我家整词 ini/mini boo、我的家 mini boo
+*    （不重复领属 i）、下个月 ishun biya de 时间提前、医生 oktosi、
+*    哥哥 ahūn（age 是阿哥）、保护 karmambi 与保卫 tuwakiyambi 分开、
+*    跟人一起去地点 de 不丢、有雨 aga agambi。贵语料无专词待核不编。
 * ================================================================ */
 (function (g) {
 "use strict";
@@ -472,7 +477,8 @@ return lemma;
 var ZH_TIME = { "今天": 1, "明天": 1, "昨天": 1, "后天": 1, "前天": 1, "现在": 1,
 "早上": 1, "早晨": 1, "清晨": 1, "上午": 1, "中午": 1, "下午": 1, "晚上": 1,
 "今年": 1, "明年": 1, "去年": 1, "春天": 1, "夏天": 1, "秋天": 1, "冬天": 1,
-"明天早上": 1, "今天早上": 1, "今年夏天": 1, "今年冬天": 1, "今年春天": 1, "今年秋天": 1};
+"明天早上": 1, "今天早上": 1, "今年夏天": 1, "今年冬天": 1, "今年春天": 1, "今年秋天": 1,
+"下个月": 1, "上个月": 1, "这个月": 1};
 var ZH_PRON = { "我": 1, "你": 1, "他": 1, "她": 1, "我们": 1, "你们": 1, "他们": 1, "她们": 1};
 /* 疑问词整句层映射（语料可证）：哪里 aibide、什么 ai、谁 we、什么时候 atanggi、
 为什么 ainu、多少 udu、怎么 adarame。疑问词在动词前、不加 be。 */
@@ -485,7 +491,7 @@ var ZH_ACC = { "我": "mimbe", "你": "simbe", "他": "imbe", "她": "imbe", "�
 var ZH_MERGE = { "什么时候": 1, "的时候": 1, "不但": 1, "而且": 1, "一边": 1, "因为": 1,
 "所以": 1, "如果": 1, "虽然": 1, "但是": 1, "正在": 1, "已经": 1, "还没有": 1, "还没": 1,
 "不要": 1, "不能": 1, "不可": 1, "不得": 1, "不必": 1, "不用": 1,
-"不曾": 1, "未曾": 1, "再也": 1, "打算": 1, "计划": 1, "些日子": 1, "家乡": 1, "故乡": 1, "保卫": 1, "保护": 1, "士兵": 1, "北京": 1, "明年": 1, "去年": 1, "今年": 1, "使不得": 1, "倘然": 1, "这等": 1, "那等": 1, "何等": 1, "一起": 1, "以后": 1, "以前": 1, "应该": 1, "可以": 1, "为什么": 1, "哪里": 1, "怎么": 1};
+"不曾": 1, "未曾": 1, "再也": 1, "打算": 1, "计划": 1, "些日子": 1, "家乡": 1, "故乡": 1, "保卫": 1, "保护": 1, "士兵": 1, "北京": 1, "下个月": 1, "上个月": 1, "这个月": 1, "有雨": 1, "医生": 1, "哥哥": 1, "明年": 1, "去年": 1, "今年": 1, "使不得": 1, "倘然": 1, "这等": 1, "那等": 1, "何等": 1, "一起": 1, "以后": 1, "以前": 1, "应该": 1, "可以": 1, "为什么": 1, "哪里": 1, "怎么": 1};
 /* 整句层常用词覆盖：《儿女英雄传》40 句实测（2026-12-17）发现真实分词首选
 常把功能词/常用词选错（我们 me、他们 tese、来 jio、见 to、在 bisu、把 jafakū…）。
 下表形式均在 ex-modern/ex-book 语料或主词典核实；词典没有的词不编造、仍标未知。
@@ -531,7 +537,7 @@ var ZH_LEX = {
 "丈夫": "eigen", "妻子": "sargan", "女婿": "hojihon",
 "儿媳": "urun", "儿媳妇": "urun", "小姑子": "berhu", "爹": "ama",
 "妈": "eme", "父母": "ama eme", "爹妈": "ama eme", "双亲": "ama eme",
-"妹妹": "non", "姐姐": "gege", "哥哥": "age", "弟弟": "deo",
+"妹妹": "non", "姐姐": "gege", "哥哥": "ahūn", "弟弟": "deo", "医生": "oktosi",
 "女儿": "sargan jui", "儿子": "haha jui", "姑娘": "gege", "娘子": "sargan",
 "媳妇": "urun", "亲戚": "niyaman hūncihin", "朋友": "gucu", "老爷": "amban",
 "太太": "fujin", "公子": "age", "婆婆": "emeke", "公婆": "amaka emeke",
@@ -600,7 +606,8 @@ var ZH_LEX = {
 "方才": "teni", "只管": "damu", "依然": "kemuni", "竟": "uthai",
 "断断": "urunakū", "头一句": "uju emu gisun",
 "北京": "gemun hecen", "明年": "ishun aniya", "去年": "duleke aniya",
-"今年": "ere aniya", "士兵": "cooha", "保卫": "tuwakiyambi", "保护": "tuwakiyambi",
+"今年": "ere aniya", "喜欢": "cihalambi", "士兵": "cooha", "保卫": "tuwakiyambi", "保护": "karmambi", "有雨": "aga agambi",
+"下个月": "ishun biya de", "上个月": "duleke biya de", "这个月": "ere biya de",
 "家乡": "boo", "故乡": "boo", "些日子": "udu inenggi", "日子": "inenggi",
 "没有": "akū", "无": "akū", "未": "akū", "非": "waka"
 };
@@ -787,6 +794,10 @@ return !(it.w === "emu" && items[i + 1] && items[i + 1].w === "udu");
 /* 「X家」作地点/领属整体：我家 mini boo、爷爷家 mafa i boo（语料 mini boo、
 mafa i salu）。代词+家只在动词前后作地点时合并，避免「他不在家」误并；
 亲属/名词+家直接合并。不拆成 X de…boo。 */
+items.forEach(function (it) {
+var hm = it.seg.match(/^(我|你|他|她|我们|你们|他们)家$/);
+if (hm) { it.w = ZH_POSS[hm[1]] + " boo"; it.home = true; }
+});
 for (var hi = 1; hi < items.length; hi++) {
 if (items[hi].seg !== "家") continue;
 var hp = items[hi - 1], hn = items[hi + 1], hb = items[hi - 2];
@@ -794,9 +805,11 @@ if (!hp.w || /mbi$/.test(hp.w) || ZH_TIME[hp.seg] ||
 ["在", "到", "往", "从", "跟", "对", "向", "给", "替", "为", "和", "与"].indexOf(hp.seg) >= 0) continue;
 var pronHome = ZH_POSS[hp.seg] &&
 ((hn && hn.w && /mbi$/.test(hn.w)) ||
-(hb && (hb.w === "genembi" || hb.w === "jimbi" || hb.w === "bederembi")));
+items.slice(0, hi - 1).some(function (x) {
+return x.w === "genembi" || x.w === "jimbi" || x.w === "bederembi" || x.seg === "在";
+}));
 if (!pronHome && ZH_POSS[hp.seg] && !hp.poss) continue;
-hp.w = hp.poss? hp.w + " boo": ZH_POSS[hp.seg]? ZH_POSS[hp.seg] + " boo": hp.w + " i boo";
+hp.w = (hp.poss || /^(mini|sini|ini|musei|suweni|ceni)$/.test(hp.w))? hp.w.replace(/ i$/, "") + " boo": ZH_POSS[hp.seg]? ZH_POSS[hp.seg] + " boo": hp.w + " i boo";
 hp.seg = hp.seg + "家"; hp.home = true;
 items.splice(hi, 1); hi--;
 /* 我爷爷家 mini mafa i boo：领属代词并入，不另作主语 bi */
@@ -875,6 +888,14 @@ items.push({ seg: "当", w: "ombi" });
 if ((f.vol || f.prohib) && !items.some(function (it) { return it.w && /mbi$/.test(it.w);})) {
 items.push({ seg: "要", w: "buyembi"});
 }
+/* 不喜欢+V：否定辖域在喜欢（cai omire be cihalarakū），不是 V 的否定 */
+var likeIdx = -1;
+items.forEach(function (it, idx) { if (it.w === "cihalambi") likeIdx = idx;});
+if (likeIdx >= 0 && f.neg && items.some(function (it, idx) {
+return idx > likeIdx && it.w && /mbi$/.test(it.w);})) {
+f.likeNeg = true; f.neg = false; items.splice(likeIdx, 1);
+notes.push("不喜欢+V 用 V-re be cihalarakū·待核");
+}
 var verbIdx = [];
 items.forEach(function (it, idx) { if (it.w && /mbi$/.test(it.w) && !it.rel) verbIdx.push(idx);});
 var vi = verbIdx.length? verbIdx[verbIdx.length - 1]: -1;
@@ -938,7 +959,7 @@ place.forEach(function (it) {
 pushItem(it);
 pushW(it.from? "ci": it.with? "emgi": it.forWhom? "jalin": "de");
 });
-if (postRest.length && motion && !place.length) {
+if (postRest.length && motion) {
 postRest.forEach(pushItem); pushW("de"); notes.push("地点后加 de");
 } else if (postRest.length) {
 postRest.forEach(function (it) { if (it.dur) dur.push(it); else obj.push(it);});
@@ -946,7 +967,7 @@ postRest.forEach(function (it) { if (it.dur) dur.push(it); else obj.push(it);});
 adv.forEach(pushW);
 if (verb && verb.w === "bumbi") dat.forEach(pushItem);
 obj.forEach(pushItem);
-if (obj.length && verb && (kind === "main" || kind === "conv" || kind === "volmain") && verb.w !== "bumbi" && !f.become) { pushW("be"); notes.push("宾语后加 be");}
+if (obj.length && verb && (kind === "main" || kind === "conv" || kind === "volmain") && verb.w !== "bumbi" && !f.become && !f.likeNeg) { pushW("be"); notes.push("宾语后加 be");}
 else if (obj.length && verb && items.some(function (it) { return it.ba;})) pushW("be");
 dur.forEach(pushItem);
 if (!(verb && verb.w === "bumbi")) dat.forEach(pushItem);
@@ -1058,6 +1079,8 @@ notes.push("问对方想…吗用 -ci ombio（-ki 是第一人称愿望形）·�
 /* 第二/第三人称「想…」陈述用 -ki sembi（语料 kunduleki sembi）·待核 */
 form = verbForm(verb.w, "vol") + " sembi";
 notes.push("他/你想…用 -ki sembi（-ki 单用是第一人称）·待核");
+} else if (f.likeNeg) {
+form = verbForm(verb.w, "part") + " be cihalarakū";
 } else if (f.neg && f.vol) {
 form = verbForm(verb.w, "neg"); notes.push("否定用 -rakū；「不想」组合待核");
 } else if (f.neg) {
