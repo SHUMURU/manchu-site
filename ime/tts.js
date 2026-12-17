@@ -105,6 +105,7 @@
   T.gender = function (text) { var s = sanitize2(text, "s"); return s ? (d2().gen[s] || "") : ""; };
   /* 例句选声：性别固定的按性别；其余按 st.n 的奇偶 男、女、男、女…（st = {n: 0} 每个词一个计数器，只数性别不明的）。男声不可用时（noA）改女声。 */
   T.pick = function (text, st) {
+    if (mnOverlay("s", text)) return "D";   // 有蒙古女声覆盖的例句（新拟例句）固定女声，不参与男女交替
     var gd = T.gender(text), v;
     if (gd === "m") v = "A"; else if (gd === "f") v = "D";
     else { v = st && st.n % 2 ? "D" : "A"; if (st) st.n++; if (v === "A" && d2().noA.s[sanitize2(text, "s")]) v = "D"; }
