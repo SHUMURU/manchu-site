@@ -104,6 +104,7 @@ I18N.en = {
  "dict_legend": "Gloss sources",
  "dict_src_ok": "from primer (reviewed)",
  "dict_src_ai": "machine draft · unverified",
+ "dict_mt": "Machine translation · to proofread",
  "dict_src_check": "[to verify]",
  "dict_edit": "Suggest edit",
  "dict_edit_note": "Editing is not available yet; please suggest changes in the community.",

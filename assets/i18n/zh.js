@@ -104,6 +104,7 @@ I18N.zh = {
  "dict_legend": "释义来源",
  "dict_src_ok": "教程已审",
  "dict_src_ai": "机器草拟·待核",
+ "dict_mt": "机器翻译·待校订",
  "dict_src_check": "【待核】",
  "dict_edit": "建议修改",
  "dict_edit_note": "编辑功能尚未开放，欢迎到社区提出修改建议。",

@@ -104,6 +104,7 @@ I18N.ko = {
  "dict_legend": "뜻풀이 출처",
  "dict_src_ok": "교재 검토 완료",
  "dict_src_ai": "기계 초안 · 확인 필요",
+ "dict_mt": "기계 번역·교정 대기",
  "dict_src_check": "【확인 필요】",
  "dict_edit": "수정 제안",
  "dict_edit_note": "편집 기능은 아직 열려 있지 않습니다. 커뮤니티에서 수정 제안을 남겨 주세요.",

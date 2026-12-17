@@ -104,6 +104,7 @@ I18N.ja = {
  "dict_legend": "意味の出典",
  "dict_src_ok": "入門書（確認済）",
  "dict_src_ai": "機械下書き・要確認",
+ "dict_mt": "機械翻訳・校訂待ち",
  "dict_src_check": "【要確認】",
  "dict_edit": "修正を提案",
  "dict_edit_note": "編集機能はまだ使えません。修正案はコミュニティへどうぞ。",

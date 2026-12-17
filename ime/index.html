@@ -18,26 +18,27 @@
 <link rel="stylesheet" href="zh-search.css?v=2026.12.17-66">
 </head>
 <body>
-<div class="upnote" id="upnote" hidden role="status">有新版本，已更新</div>
+<div class="upnote" id="upnote" hidden role="status" data-ime-i18n="updated">有新版本，已更新</div>
 <header class="top">
-  <h1>满文输入 <span class="sub">manju hergen</span><span class="ver" id="verTop"></span></h1>
-  <div class="topbtns"><a class="ibtn" href="../index.html" style="text-decoration:none;display:inline-flex;align-items:center;padding:0 10px">← 满语交流社</a>
-    <button class="ibtn" id="fontDown" aria-label="缩小字号">A−</button>
-    <button class="ibtn" id="fontUp" aria-label="放大字号">A＋</button>
+  <h1><span data-ime-i18n="title">满文输入</span> <span class="sub">manju hergen</span><span class="ver" id="verTop"></span></h1>
+  <div class="topbtns"><a class="ibtn" href="../index.html" style="text-decoration:none;display:inline-flex;align-items:center;padding:0 10px" data-ime-i18n="home">← 满语交流社</a>
+    <select id="imeLangSel" aria-label="Language"><option value="zh">中文</option><option value="en">English</option><option value="ja">日本語</option><option value="ko">한국어</option></select>
+    <button class="ibtn" id="fontDown" aria-label="缩小字号" data-ime-i18n-aria="font_down">A−</button>
+    <button class="ibtn" id="fontUp" aria-label="放大字号" data-ime-i18n-aria="font_up">A＋</button>
   </div>
 </header>
 
 <main>
 <section class="editor">
-  <label for="ta" class="sr">拉丁满文（穆麟德夫转写）</label>
-  <div class="tawrap"><textarea id="ta" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="在这里打穆麟德夫转写，例如 bi manju gisun be tacimbi"></textarea><button class="clear-in" id="clearBtn" type="button">清空</button></div>
+  <label for="ta" class="sr" data-ime-i18n="ta_label">拉丁满文（穆麟德夫转写）</label>
+  <div class="tawrap"><textarea id="ta" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="在这里打穆麟德夫转写，例如 bi manju gisun be tacimbi" data-ime-i18n-ph="ta_ph"></textarea><button class="clear-in" id="clearBtn" type="button" data-ime-i18n="clear">清空</button></div>
 
-  <div class="candbar" id="candbar" aria-label="候选词">
+  <div class="candbar" id="candbar" aria-label="候选词" data-ime-i18n-aria="cand_label">
     <div class="cands" id="cands" role="listbox"></div>
-    <button class="more" id="moreBtn" aria-label="展开全部候选">更多<br>▾</button>
+    <button class="more" id="moreBtn" aria-label="展开全部候选" data-ime-i18n-aria="more_aria" data-ime-i18n-html="more">更多<br>▾</button>
   </div>
-  <button class="exbar" id="exBarBtn" type="button">查看例句</button>
-  <button class="vana" id="vana" type="button" hidden><span class="vtxt" id="vanaTxt"></span><span class="vgo">变形 ›</span></button>
+  <button class="exbar" id="exBarBtn" type="button" data-ime-i18n="exbar">查看例句</button>
+  <button class="vana" id="vana" type="button" hidden><span class="vtxt" id="vanaTxt"></span><span class="vgo" data-ime-i18n="forms_go">变形 ›</span></button>
   <div class="candlist" id="candlist" hidden></div>
 
   <div class="special" id="special">
@@ -45,36 +46,36 @@
     <button class="key" data-ins="ū">ū</button>
     <button class="key" data-ins="ž">ž</button>
     <button class="key" data-ins="'">'</button>
-    <button class="key wide" data-ins=" ">空格</button>
-    <button class="key" data-act="bs" aria-label="退格">⌫</button>
+    <button class="key wide" data-ins=" " data-ime-i18n="space">空格</button>
+    <button class="key" data-act="bs" aria-label="退格" data-ime-i18n-aria="backspace">⌫</button>
   </div>
 </section>
 
 <section class="actions">
-  <button class="btn primary" id="convBtn">转成满文 ▼</button>
-  <button class="btn tbtn wide" id="readMn" type="button" data-ico="♀" data-lbl="朗读" aria-label="朗读输入框内容" aria-pressed="false">♀ 朗读</button>
-  <button class="btn" id="copyLat">复制拉丁</button>
-  <button class="btn" id="copyMnc">复制满文</button>
+  <button class="btn primary" id="convBtn" data-ime-i18n="conv">转成满文 ▼</button>
+  <button class="btn tbtn wide" id="readMn" type="button" data-ico="♀" data-lbl="朗读" aria-label="朗读输入框内容" data-ime-i18n-aria="read_aria" aria-pressed="false">♀ 朗读</button>
+  <button class="btn" id="copyLat" data-ime-i18n="copy_lat">复制拉丁</button>
+  <button class="btn" id="copyMnc" data-ime-i18n="copy_mnc">复制满文</button>
 </section>
 
 <section class="outwrap" id="outwrap">
   <div class="outhead">
-    <h2>满文（竖排）</h2>
-    <label class="size">字号 <input type="range" id="mncSize" min="28" max="80" value="44"></label>
+    <h2 data-ime-i18n="out_title">满文（竖排）</h2>
+    <label class="size"><span data-ime-i18n="size">字号</span> <input type="range" id="mncSize" min="28" max="80" value="44"></label>
   </div>
   <div class="out" id="outbox"><span class="mnc" id="out" lang="mnc"></span></div>
-  <p class="hint">满文为 Unicode（U+1800 区），复制后可粘贴到微信、备忘录、Obsidian 等。对方设备要有满文字体才能正确显示。</p>
+  <p class="hint" data-ime-i18n="out_hint">满文为 Unicode（U+1800 区），复制后可粘贴到微信、备忘录、Obsidian 等。对方设备要有满文字体才能正确显示。</p>
 </section>
 
 <details class="panel" id="wordHistoryPanel">
-  <summary>单词历史 <span id="wordHistoryCount"></span></summary>
-  <p class="hint">查过或选过的单词会自动留在这里，最多 300 个。记录只保存在这台设备的浏览器里，输入法和词典共用；点单词可重新查看例句。</p>
+  <summary><span data-ime-i18n="history">单词历史</span> <span id="wordHistoryCount"></span></summary>
+  <p class="hint" data-ime-i18n="history_hint">查过或选过的单词会自动留在这里，最多 300 个。记录只保存在这台设备的浏览器里，输入法和词典共用；点单词可重新查看例句。</p>
   <div class="history-list" id="wordHistoryList"></div>
-  <button class="btn ghost history-clear" id="wordHistoryClear" type="button">清空历史</button>
+  <button class="btn ghost history-clear" id="wordHistoryClear" type="button" data-ime-i18n="history_clear">清空历史</button>
 </details>
 
 <details class="panel" id="help" open>
-  <summary>输入说明 · 快捷键</summary>
+  <summary data-ime-i18n="help">输入说明 · 快捷键</summary>
   <table class="keys">
     <tr><th>想打</th><th>可以这样打</th></tr>
     <tr><td class="big">š</td><td><b>x</b>，或点下方 š 键</td></tr>
@@ -99,47 +100,49 @@
 </details>
 
 <details class="panel" id="phon">
-  <summary>满语发音：元音·辅音·十二字头</summary>
+  <summary data-ime-i18n="phon">满语发音：元音·辅音·十二字头</summary>
   <div id="phonBody"></div>
 </details>
 
 <details class="panel" id="sibe">
-  <summary>锡伯语有声例句（157 句，Mini Buleku）</summary>
+  <summary data-ime-i18n="sibe">锡伯语有声例句（157 句，Mini Buleku）</summary>
   <div id="sibeBody"></div>
 </details>
 
 <details class="panel" id="settings">
-  <summary>设置</summary>
-  <label class="row"><input type="checkbox" id="optAuto" checked> 自动替换 x v uu z zh</label>
-  <label class="row"><input type="checkbox" id="optWikt" checked> 候选里包含副词典（维基词典）</label>
-  <label class="row"><input type="checkbox" id="optCorpus" checked> 候选里包含语料词（部分无释义）</label>
-  <label class="row"><input type="checkbox" id="optJa" checked> 显示日文释义（有的话）</label>
-  <label class="row"><input type="checkbox" id="optForms" checked> 打完动词按空格后，先显示它的变形</label>
-  <button class="btn ghost" id="resetLearn">清除学习记录</button>
-  <button class="btn ghost" id="checkUpdate">检查更新</button>
+  <summary data-ime-i18n="settings">设置</summary>
+  <label class="row"><input type="checkbox" id="optAuto" checked> <span data-ime-i18n="opt_auto">自动替换 x v uu z zh</span></label>
+  <label class="row"><input type="checkbox" id="optWikt" checked> <span data-ime-i18n="opt_wikt">候选里包含副词典（维基词典）</span></label>
+  <label class="row"><input type="checkbox" id="optCorpus" checked> <span data-ime-i18n="opt_corpus">候选里包含语料词（部分无释义）</span></label>
+  <label class="row"><input type="checkbox" id="optJa" checked> <span data-ime-i18n="opt_ja">显示日文释义（有的话）</span></label>
+  <label class="row"><input type="checkbox" id="optForms" checked> <span data-ime-i18n="opt_forms">打完动词按空格后，先显示它的变形</span></label>
+  <button class="btn ghost" id="resetLearn" data-ime-i18n="reset_learn">清除学习记录</button>
+  <button class="btn ghost" id="checkUpdate" data-ime-i18n="check_update">检查更新</button>
   <p class="hint" id="learnInfo"></p>
 </details>
 
 <details class="panel" id="about">
-  <summary>关于 · 词典来源与许可</summary>
+  <summary data-ime-i18n="about">关于 · 词典来源与许可</summary>
   <div id="aboutBody"></div>
 </details>
-<p class="foot">版本 <span id="ver"></span> · <a href="../">返回满语交流社</a></p>
+<p class="foot"><span data-ime-i18n="version">版本</span> <span id="ver"></span> · <a href="../" data-ime-i18n="back_home">返回满语交流社</a></p>
 </main>
 
 <div class="sheetbg" id="sheetbg" hidden></div>
 <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shWord" hidden>
-  <div class="shhead"><div><div class="shword" id="shWord"></div><div class="shgloss" id="shGloss"></div></div><button class="ibtn dark" id="shClose" aria-label="关闭">✕</button></div>
+  <div class="shhead"><div><div class="shword" id="shWord"></div><div class="shgloss" id="shGloss"></div></div><button class="ibtn dark" id="shClose" aria-label="关闭" data-ime-i18n-aria="close">✕</button></div>
   <div class="shbody" id="shBody"></div>
-  <div class="shfoot"><button class="btn primary" id="shInsert">插入这个词</button></div>
+  <div class="shfoot"><button class="btn primary" id="shInsert" data-ime-i18n="insert_word">插入这个词</button></div>
 </section>
 <div class="sheetbg" id="vbg" hidden></div>
 <section class="sheet vsheet" id="vsheet" role="dialog" aria-modal="true" aria-labelledby="vWord" hidden>
-  <div class="shhead"><div><div class="shword" id="vWord"></div><div class="shgloss" id="vGloss"></div></div><div class="vhbtns"><button class="ibtn dark" id="vBack" aria-label="返回上一个动词" hidden>‹</button><button class="ibtn dark" id="vClose" aria-label="关闭">✕</button></div></div>
+  <div class="shhead"><div><div class="shword" id="vWord"></div><div class="shgloss" id="vGloss"></div></div><div class="vhbtns"><button class="ibtn dark" id="vBack" aria-label="返回上一个动词" data-ime-i18n-aria="back_verb" hidden>‹</button><button class="ibtn dark" id="vClose" aria-label="关闭" data-ime-i18n-aria="close">✕</button></div></div>
   <div class="shbody" id="vBody"></div>
 </section>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="i18n.js?v=2026.12.17-79"></script>
+<script src="../assets/js/dict-gloss-i18n-a.js?v=2026.12.17-79"></script>
 <script src="mnc.js"></script>
 <script src="data/dict-primary.js"></script>
 <script src="data/dict-wiktionary.js"></script>
@@ -162,8 +165,8 @@
 <script src="phon-svg.js?v=2026.12.08-29"></script>
 <script src="phon.js?v=2026.12.08-29"></script>
 <script src="../assets/js/word-history.js?v=2026.12.10-45"></script>
-<script src="app.js?v=2026.12.17-78"></script>
-<script src="zh-search.js?v=2026.12.17-66"></script>
+<script src="app.js?v=2026.12.17-79"></script>
+<script src="zh-search.js?v=2026.12.17-79"></script>
 <script src="translate.js?v=2026.12.17-76"></script>
 </body>
 </html>

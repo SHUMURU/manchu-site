@@ -1,9 +1,12 @@
 (function () {
   "use strict";
-  var VERSION = "2026.12.17-78";
+  var VERSION = "2026.12.17-79";
   var $ = function (id) { return document.getElementById(id); };
   var LS = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
              set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+  var T = function (k, v) { return window.IME_I18N ? IME_I18N.t(k, v) : k; };
+  var ILANG = window.IME_I18N ? IME_I18N.lang : "zh";
+  function glossI18n(w) { return (window.GLOSS_I18N_A || {})[w] || null; }
   var opts = { auto: true, wikt: true, corpus: true, ja: true, forms: true, fs: 20, mfs: 44 };
   try { Object.assign(opts, JSON.parse(LS.get("mime-opts") || "{}")); } catch (e) {}
   function saveOpts() { LS.set("mime-opts", JSON.stringify(opts)); }
@@ -29,8 +32,8 @@
       return '<div class="history-item"><button class="history-word" type="button" data-history-word="' + esc(e.w) + '"><span class="w">' + esc(e.w) + '</span>' +
         (e.zh ? '<span class="history-zh">' + esc(e.zh) + '</span>' : '') +
         '<span class="history-time">' + esc(historyTime(e.t)) + '</span></button>' +
-        '<button class="history-del" type="button" data-history-del="' + esc(e.w) + '" aria-label="删除历史 ' + esc(e.w) + '">×</button></div>';
-    }).join("") : '<p class="hint">还没有记录。查看一个词的例句，或选一个候选词后，这里会留下来。</p>';
+        '<button class="history-del" type="button" data-history-del="' + esc(e.w) + '" aria-label="' + T("history_del") + ' ' + esc(e.w) + '">×</button></div>';
+    }).join("") : '<p class="hint">' + T("history_empty") + '</p>';
   }
   function recordHistory(it, src) {
     if (!it || !it.w || !window.ManjuWordHistory) return;
@@ -50,28 +53,31 @@
   }
 
   function gloss(it) {
-    if (it.form) return it.form.all ? "全部 " + it.form.lemma + " 的变形" : it.form.label.split("（")[0];
+    if (it.form) return it.form.all ? T("all_forms", { w: it.form.lemma }) : it.form.label.split("（")[0];
     var parts = [];
+    var gi = glossI18n(it.w);
+    if (ILANG === "ko" && gi && gi.ko) parts.push(gi.ko);
+    else if (ILANG === "en" && gi && gi.en) parts.push(gi.en);
     if (it.zh) parts.push(it.zh);
     if (opts.ja && it.ja) parts.push(it.ja);
     if (it.en && (!it.zh || it.src === "w" || it.zhSrc)) parts.push(it.en);
     if (!parts.length && it.src === "c") {
       var vi0 = verbInfo(it.w);
       if (vi0 && !vi0.self) { var g0 = shortGloss(vi0.deriv ? vi0.base : vi0.lemma); parts.push("＝ " + vi0.lemma + (g0 ? "（" + g0 + "）" : "") + " 的" + vi0.label.split("（")[0]); }
-      else parts.push("语料词·无释义");
+      else parts.push(T("corpus_nogloss"));
     }
     return parts.join(" · ");
   }
   function tags(it, isNext) {
     var t = "";
-    if (it.form) return it.form.all ? "" : '<span class="tag fm">变形</span>';
-    if (isNext) t += '<span class="tag next">联想</span>';
-    if (it.flag) t += '<span class="tag dh">待核</span>';
-    if (it.ref && it.ref.indexOf("Mini Buleku（锡伯语）#") === 0) t += '<span class="tag sb">锡伯语</span>';
-    if (it.ref && it.ref.indexOf("Harlez 1884") === 0) t += '<span class="tag tr">转译·待核</span>';
-    if (it.src === "w") t += '<span class="tag wk">维基</span>';
-    if (it.src === "c") t += '<span class="tag cp">语料</span>';
-    if (it.src === "g") t += '<span class="tag cp">补词</span>';
+    if (it.form) return it.form.all ? "" : '<span class="tag fm">' + T("tag_form") + '</span>';
+    if (isNext) t += '<span class="tag next">' + T("tag_next") + '</span>';
+    if (it.flag) t += '<span class="tag dh">' + T("tag_check") + '</span>';
+    if (it.ref && it.ref.indexOf("Mini Buleku（锡伯语）#") === 0) t += '<span class="tag sb">' + T("tag_sibe") + '</span>';
+    if (it.ref && it.ref.indexOf("Harlez 1884") === 0) t += '<span class="tag tr">' + T("tag_tr") + '</span>';
+    if (it.src === "w") t += '<span class="tag wk">' + T("tag_wiki") + '</span>';
+    if (it.src === "c") t += '<span class="tag cp">' + T("tag_corpus") + '</span>';
+    if (it.src === "g") t += '<span class="tag cp">' + T("tag_added") + '</span>';
     return t;
   }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -90,7 +96,7 @@
     }
     cands.innerHTML = current.length ? current.slice(0, 40).map(function (it, i) {
       return '<button class="cand' + (it.form ? " fm" + (it.form.all ? " all" : "") : "") + '" data-i="' + i + '" role="option"><span class="w">' + esc(it.w) + tags(it, isNext) + '</span><span class="g">' + esc(gloss(it) || " ") + "</span></button>";
-    }).join("") : '<span class="empty">' + (ta.value ? "没有匹配的词" : "开始打字就会出现候选词") + "</span>";
+    }).join("") : '<span class="empty">' + (ta.value ? T("no_match") : T("start_typing")) + "</span>";
     cands.scrollLeft = 0;
     if (!list.hidden) renderList();
     updateOut();
@@ -100,19 +106,19 @@
   function renderList() {
     list.innerHTML = current.length ? current.map(function (it, i) {
       var g = [], vi = it.form ? null : verbInfo(it.w), canV = it.form ? !it.form.all : (MVerbs.isLemma(it.w) || (vi && !vi.weak));
-      if (it.form) g.push(it.form.all ? "全部 " + esc(it.form.lemma) + " 的变形（完整列表、说明、例句）" : "变形：" + esc(it.form.lemma) + " 的" + esc(it.form.label));
+      if (it.form) g.push(it.form.all ? esc(T("all_forms_full", { w: it.form.lemma })) : esc(T("form_of", { w: it.form.lemma, label: it.form.label })));
       else {
-        if (it.zh) g.push("汉：" + esc(it.zh) + (it.zhSrc === "w" ? '<span class="tag wk">维基</span>' : ""));
-        if (it.ja) g.push("日：" + esc(it.ja));
-        if (it.en) g.push("英：" + esc(it.en) + (it.eu ? '<span class="tag eu">英文未核对</span>' : "") + (it.enSrc === "w" ? '<span class="tag wk">维基</span>' : ""));
-        if (it.fr) g.push("法：" + esc(it.fr));
+        if (it.zh) g.push(T("gloss_zh") + esc(it.zh) + (it.zhSrc === "w" ? '<span class="tag wk">' + T("tag_wiki") + '</span>' : ""));
+        if (it.ja) g.push(T("gloss_ja") + esc(it.ja));
+        var gi = glossI18n(it.w); if (gi && gi.ko) g.push(T("gloss_ko") + esc(gi.ko) + '<span class="tag dh">' + T("mt_badge") + '</span>'); if ((gi && gi.en) || it.en) g.push(T("gloss_en") + esc((gi && gi.en) || it.en) + (gi && gi.en ? '<span class="tag dh">' + T("mt_badge") + '</span>' : (it.eu ? '<span class="tag eu">' + T("tag_en_unchecked") + '</span>' : "")) + (it.enSrc === "w" ? '<span class="tag wk">' + T("tag_wiki") + '</span>' : ""));
+        if (it.fr) g.push(T("gloss_fr") + esc(it.fr));
         if (!g.length && it.src === "c" && vi && !vi.self) g.push(esc(gloss(it)));
       }
-      var src = it.form ? "点一下：把刚打的词换成这个形式" : it.src === "p" ? "主词典 " + esc(it.ref || "") + (it.zhSrc === "g" && it.glossNote ? " · 释义来源：" + it.glossNote : "") : it.src === "w" ? "维基词典（CC BY-SA 4.0）" + (it.zhSrc === "g" && it.glossNote ? " · 释义来源：" + it.glossNote : "") : it.src === "g" ? "补释义层新词" + (it.glossNote ? " · 释义来源：" + it.glossNote : "") : "语料词：在你的转写文本里出现 " + it.freq + " 次，词典未收" + (it.glossNote ? " · 释义来源：" + it.glossNote : "");
+      var src = it.form ? T("form_tap") : it.src === "p" ? T("src_primary") + esc(it.ref || "") + (it.zhSrc === "g" && it.glossNote ? T("gloss_src") + it.glossNote : "") : it.src === "w" ? T("src_wiki") + (it.zhSrc === "g" && it.glossNote ? T("gloss_src") + it.glossNote : "") : it.src === "g" ? T("src_added") + (it.glossNote ? T("gloss_src") + it.glossNote : "") : T("src_corpus", { n: it.freq }) + (it.glossNote ? T("gloss_src") + it.glossNote : "");
       if (it.flag) src += " · " + esc(it.flag);
       return '<div class="cirow' + (canV ? " hasv" : "") + '"><button class="ci" data-i="' + i + '"><span class="w">' + esc(it.w) + "</span>" + tags(it, isNext) +
-        '<span class="g">' + (g.join("　") || "（无释义）") + '</span><span class="s">' + src + '</span></button>' + (it.form && it.form.all ? "" : '<button class="exbtn" data-i="' + i + '" aria-label="查看' + esc(it.w) + '的例句">例句</button>') + (canV ? '<button class="vbbtn" data-i="' + i + '" aria-label="查看' + esc(it.w) + '的变形">变形</button>' : "") + "</div>";
-    }).join("") : '<p class="hint" style="padding:10px">没有候选</p>';
+        '<span class="g">' + (g.join("　") || T("no_gloss")) + '</span><span class="s">' + src + '</span></button>' + (it.form && it.form.all ? "" : '<button class="exbtn" data-i="' + i + '" aria-label="' + esc(T("ex_aria", { w: it.w })) + '">' + T("ex_btn") + '</button>') + (canV ? '<button class="vbbtn" data-i="' + i + '" aria-label="' + esc(T("form_aria", { w: it.w })) + '">' + T("form_btn") + '</button>' : "") + "</div>";
+    }).join("") : '<p class="hint" style="padding:10px">' + T("no_cand") + '</p>';
   }
 
   function insertAt(text, replaceLen) {
@@ -175,7 +181,7 @@
   onTap(list, ".ci, .exbtn, .vbbtn", function (b) {
     if (b.classList.contains("exbtn")) { openDetail(current[+b.dataset.i]); return; }
     if (b.classList.contains("vbbtn")) { var ci = current[+b.dataset.i], cv = ci.form ? { lemma: ci.form.lemma, id: ci.form.id, self: false } : verbInfo(ci.w); if (cv) openVerb(cv.lemma, cv.self ? "" : cv.id, ci.form ? ci.w : ci.w); return; }
-    pick(+b.dataset.i); list.hidden = true; $("moreBtn").innerHTML = "更多<br>▾";
+    pick(+b.dataset.i); list.hidden = true; $("moreBtn").innerHTML = T("more");
   }, function (b) { openDetail(current[+b.dataset.i]); });
   function exampleTarget() {
     var c = context(), w = null;
@@ -191,12 +197,12 @@
   }
   function updateExBar() {
     var it = exampleTarget(), b = $("exBarBtn");
-    if (!it) { b.disabled = true; b.textContent = "查看例句（先打一个词）"; b.dataset.w = ""; }
-    else { b.disabled = false; b.innerHTML = "查看「<span class=\"w\">" + esc(it.w) + "</span>」的例句"; b.dataset.w = it.w; }
+    if (!it) { b.disabled = true; b.textContent = T("exbar_none"); b.dataset.w = ""; }
+    else { b.disabled = false; b.innerHTML = esc(T("exbar_word", { w: it.w })).replace(esc(it.w), '<span class="w">' + esc(it.w) + '</span>'); b.dataset.w = it.w; }
   }
   $("exBarBtn").addEventListener("click", function () {
     var it = exampleTarget();
-    if (it) openDetail(it); else toast("先打一个词，再看例句");
+    if (it) openDetail(it); else toast(T("exbar_toast"));
   });
   onTap($("special"), ".key", function (b) {
     if (b.dataset.act === "bs") {
@@ -206,7 +212,7 @@
     persist(); refresh(); keepFocus();
   });
   $("moreBtn").addEventListener("click", function () {
-    list.hidden = !list.hidden; this.innerHTML = list.hidden ? "更多<br>▾" : "收起<br>▴"; if (!list.hidden) renderList();
+    list.hidden = !list.hidden; this.innerHTML = list.hidden ? T("more") : T("less"); if (!list.hidden) renderList();
   });
 
   /* ---- 例句面板 ---- */
@@ -368,7 +374,7 @@
     } else if (a === "use") {
       var pos = ta.selectionStart, v = ta.value, pre = v.slice(0, pos), need = pre && !/[ \n]$/.test(pre) ? " " : "";
       ta.value = pre + need + e0.rom + " " + v.slice(ta.selectionEnd); var np = (pre + need + e0.rom + " ").length; ta.setSelectionRange(np, np);
-      persist(); refresh(); toast("已加到输入框");
+      persist(); refresh(); toast(T("added_input"));
     }
   });
 
@@ -444,7 +450,7 @@
     if (c.cur) { var after = ta.value.slice(ta.selectionEnd); insertAt(text + (/^[ \u00a0]/.test(after) ? "" : " "), c.cur.length); if (/^[ \u00a0]/.test(after)) ta.setSelectionRange(ta.selectionStart + 1, ta.selectionStart + 1); }
     else if (c.prev && c.endsSpace && verbInfo(c.prev)) replacePrev(text);
     else insertAt(text + " ", 0);
-    persist(); refresh(); keepFocus(); toast("已插入 " + text);
+    persist(); refresh(); keepFocus(); toast(T("inserted") + text);
   }
   var vstack = [], vlemma = "", vfocusW = "", vexs = [], vst2 = { n: 0 };
   function vsrcTxt(p, k) {
@@ -603,7 +609,7 @@
     } else if (a === "xuse") {
       var pos = ta.selectionStart, v = ta.value, pre = v.slice(0, pos), need = pre && !/[ \n]$/.test(pre) ? " " : "";
       ta.value = pre + need + x.rom + " " + v.slice(ta.selectionEnd); var np = (pre + need + x.rom + " ").length; ta.setSelectionRange(np, np);
-      persist(); refresh(); toast("已加到输入框");
+      persist(); refresh(); toast(T("added_input"));
     }
   });
 
@@ -611,16 +617,16 @@
   function updateOut() { $("out").textContent = Manchu.toManchu(ta.value); }
   $("convBtn").addEventListener("click", function () { updateOut(); $("outwrap").scrollIntoView({ behavior: "smooth", block: "start" }); });
   function copy(text, label) {
-    if (!text.trim()) { toast("还没有内容"); return; }
-    var done = function () { toast(label + "已复制"); };
-    var fallback = function () { var t = document.createElement("textarea"); t.value = text; t.setAttribute("readonly", ""); t.style.position = "fixed"; t.style.opacity = "0"; document.body.appendChild(t); t.select(); t.setSelectionRange(0, text.length); try { document.execCommand("copy"); done(); } catch (e) { toast("复制失败，请长按文字手动复制"); } t.remove(); };
+    if (!text.trim()) { toast(T("nothing")); return; }
+    var done = function () { toast(label + T("copied")); };
+    var fallback = function () { var t = document.createElement("textarea"); t.value = text; t.setAttribute("readonly", ""); t.style.position = "fixed"; t.style.opacity = "0"; document.body.appendChild(t); t.select(); t.setSelectionRange(0, text.length); try { document.execCommand("copy"); done(); } catch (e) { toast(T("copy_fail")); } t.remove(); };
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
   }
   /* 输入框即时朗读：逐词拼接（覆盖词蒙古女声、未覆盖旧女声，见 tts.js 的 MTts.readWords） */
   $("readMn").addEventListener("click", function () { MTts.readWords(ta.value, this, toast); });
   $("copyLat").addEventListener("click", function () { copy(ta.value, "拉丁转写"); });
   $("copyMnc").addEventListener("click", function () { copy(Manchu.toManchu(ta.value), "满文"); });
-  $("clearBtn").addEventListener("click", function () { if (!ta.value || confirm("清空全部文字？")) { ta.value = ""; persist(); refresh(); ta.focus(); } });
+  $("clearBtn").addEventListener("click", function () { if (!ta.value || confirm(T("clear_all_q"))) { ta.value = ""; persist(); refresh(); ta.focus(); } });
   function setMfs(v) { opts.mfs = +v; $("outbox").style.setProperty("--mfs", v + "px"); $("mncSize").value = v; saveOpts(); }
   $("mncSize").addEventListener("input", function (e) { setMfs(e.target.value); });
 
@@ -635,7 +641,7 @@
     el.addEventListener("change", function () { opts[p[1]] = el.checked; saveOpts(); refresh(); });
   });
   function learnInfo() { $("learnInfo").textContent = "已记住你选过的 " + E.learnCount() + " 个词（只存在本机浏览器）。"; }
-  $("resetLearn").addEventListener("click", function () { if (confirm("清除学习记录？")) { E.reset(); learnInfo(); refresh(); toast("已清除"); } });
+  $("resetLearn").addEventListener("click", function () { if (confirm(T("reset_q"))) { E.reset(); learnInfo(); refresh(); toast(T("cleared")); } });
   $("wordHistoryList").addEventListener("click", function (e) {
     var del = e.target.closest("[data-history-del]");
     if (del) { ManjuWordHistory.remove(del.getAttribute("data-history-del")); renderHistory(); return; }
@@ -644,7 +650,7 @@
     if (it) openDetail(it); else toast("这个词现在不在词典里");
   });
   $("wordHistoryClear").addEventListener("click", function () {
-    if (confirm("清空全部单词历史？")) { ManjuWordHistory.clear(); renderHistory(); }
+    if (confirm(T("history_clear_q"))) { ManjuWordHistory.clear(); renderHistory(); }
   });
   window.addEventListener("manju-word-history", renderHistory);
   renderHistory();
@@ -732,6 +738,7 @@
 
   /* 启动 */
   ta.value = LS.get("mime-text") || "";
+  (function () { var rb = $("readMn"); if (rb) { rb.dataset.lbl = T("read"); rb.textContent = "♀ " + T("read"); } })();
   setFs(opts.fs); setMfs(opts.mfs); learnInfo();
   if (LS.get("mime-seen-help")) $("help").open = false; else LS.set("mime-seen-help", "1");
   refresh();
@@ -739,7 +746,7 @@
   function showUpdated() {
     var n = $("upnote");
     n.hidden = false;
-    n.textContent = "有新版本，已更新（" + VERSION + "）";
+    n.textContent = T("updated") + " (" + VERSION + ")";
     setTimeout(function () { n.hidden = true; }, 8000);
   }
   var prevVer = LS.get("mime-ver");

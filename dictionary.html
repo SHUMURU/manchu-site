@@ -57,6 +57,7 @@
 <script src="assets/js/dict-grammar.js"></script>
 <script src="assets/js/dict-handbook.js?v=2026.12.09-38"></script>
 <script src="assets/js/dict-gloss-fix.js?v=2026.12.14-60"></script>
+<script src="assets/js/dict-gloss-i18n-a.js?v=2026.12.17-79"></script>
 <script src="assets/js/vocab-advanced.js"></script>
 <script src="assets/js/dict-examples.js?v=2026.12.15-62"></script>
 <script src="assets/js/word-history.js?v=2026.12.10-46"></script>
@@ -75,6 +76,16 @@ var ADV_THEME={};
 if(window.VOCAB&&VOCAB.themes){VOCAB.themes.forEach(function(th){ADV_THEME[th.k]=th.t;});}
 function fold(s){return (s||'').toLowerCase().replace(/ū/g,'u').replace(/š/g,'s').replace(/ž/g,'z').replace(/uu/g,'u').replace(/v/g,'u').replace(/x/g,'s');}
 function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function glossI18n(rom){return (window.GLOSS_I18N_A||{})[rom]||null;}
+function glossRows(rom,zh,en,ja){
+  var L=Site.lang(), gi=glossI18n(rom), vals={zh:zh||'',ja:ja||'',en:(gi&&gi.en)||en||'',ko:(gi&&gi.ko)||''};
+  var lab={zh:'中',ja:'日',en:'EN',ko:'한'};
+  var order=[L].concat(['zh','ja','en','ko'].filter(function(x){return x!==L;}));
+  return order.filter(function(l){return vals[l];}).map(function(l){
+    var mt=(gi&&gi[l]&&(l==='ko'||l==='en'))?' <span class="badge ai">'+Site.t('dict_mt')+'</span>':'';
+    return '<dt>'+lab[l]+'</dt><dd lang="'+(l==='zh'?'zh-Hans':l)+'"'+(l===L?' class="cur"':'')+'>'+esc(vals[l])+mt+'</dd>';
+  }).join('');
+}
 function gramCat(id){return (window.DICT_GRAMMAR||[]).filter(function(c){return c.id===id;})[0];}
 function gramRulesHtml(c){
   return '<p class="small">'+esc(c.intro[Site.lang()]||c.intro.zh)+'</p><ul class="gram-rules">'+c.rules.map(function(r){
@@ -148,7 +159,7 @@ function render(){
   DICT.forEach(function(e){
     if(dictExcluded(e.rom,e.zh)) return;
     if(pos!=='all'&&e.pos!==pos) return;
-    if(q && ![e.rom,e.zh,e.ja,e.en].some(function(v){return fold(v).indexOf(q)>=0;})) return;
+    var gi0=glossI18n(e.rom); if(q && ![e.rom,e.zh,e.ja,e.en,gi0&&gi0.en,gi0&&gi0.ko].some(function(v){return fold(v).indexOf(q)>=0;})) return;
     var k=fold(e.rom)+'|'+e.pos;
     if(seen[k]){ ['zh','ja','en'].forEach(function(l){ if(e[l]&&seen[k][l].indexOf(e[l])<0) seen[k][l]+='；'+e[l]; }); return; }
     var c=Object.assign({},e); seen[k]=c; items.push(c);
@@ -159,10 +170,7 @@ function render(){
   var html=items.map(function(e){
     var head='';
     if(q){ var rk=rank(e.rom); if(rk!==lastRank){ lastRank=rk; head='<h3 class="dict-group">'+Site.t(rk===0?'dict_exact':rk===1?'dict_prefix':'dict_contains')+'</h3>'; } }
-    var dl=order.map(function(l){
-      var b=e.src[l]==='ai'?' <span class="badge ai">'+Site.t('dict_src_ai')+'</span>':'';
-      var lg=l==='zh'?'zh-Hans':l;
-      return '<dt>'+lab[l]+'</dt><dd lang="'+lg+'"'+(l===L?' class="cur"':'')+'>'+e[l]+b+'</dd>';}).join('');
+    var dl=glossRows(e.rom,e.zh,e.en,e.ja);
     return head+'<article class="entry"><div class="mnc-col"><span data-mnc="'+esc(e.rom)+'"></span></div>'+
       '<div class="info">'+(e.sp?'<div class="thumb" role="img" aria-label="'+esc(e.rom)+'" style="background-size:'+(DICT_SPRITE.cols*100)+'% auto;background-position:'+(e.sp[0]*100/(DICT_SPRITE.cols-1))+'% '+(e.sp[1]*100/(DICT_SPRITE.rows-1))+'%"></div>':'')+'<div><span class="rom">'+esc(e.rom)+'</span><span class="pos">'+Site.t('pos_'+e.pos)+'</span></div><dl>'+dl+'</dl>'+
       gramNoteHtml(e.rom)+examplesHtml(e.rom)+
@@ -182,8 +190,7 @@ function render(){
     html+=hb.map(function(e){
       return '<article class="entry"><div class="mnc-col"><span data-mnc="'+esc(e.rom)+'"></span></div>'+
         '<div class="info"><div><span class="rom">'+esc(e.rom)+'</span><span class="pos">'+esc(e.pos)+'</span></div>'+
-        '<dl><dt>中</dt><dd lang="zh-Hans" class="cur">'+esc(e.zh)+'</dd>'+
-        '<dt>EN</dt><dd lang="en">'+esc(e.en)+'</dd></dl>'+
+        '<dl>'+glossRows(e.rom,e.zh,e.en,'')+'</dl>'+
         examplesHtml(e.rom)+'<div class="foot"><span class="badge ok">《精编满汉英三语对照词汇手册》</span></div></div></article>';
     }).join('');
   }
@@ -198,8 +205,7 @@ function render(){
     html+=gf.map(function(e){
       return '<article class="entry"><div class="mnc-col"><span data-mnc="'+esc(e.rom)+'"></span></div>'+
         '<div class="info"><div><span class="rom">'+esc(e.rom)+'</span></div>'+
-        '<dl><dt>中</dt><dd lang="zh-Hans" class="cur">'+esc(e.zh)+'</dd>'+
-        (e.en?'<dt>EN</dt><dd lang="en">'+esc(e.en)+'</dd>':'')+'</dl>'+
+        '<dl>'+glossRows(e.rom,e.zh,e.en,'')+'</dl>'+
         examplesHtml(e.rom)+'<div class="foot"><span class="badge ok">'+esc(e.src)+'</span>'+
         (e.note?'<span class="small">'+esc(e.note)+'</span>':'')+'</div></div></article>';
     }).join('');
@@ -210,7 +216,7 @@ function render(){
     for(var i=0;i<VOCAB.data.length;i++){
       var row=VOCAB.data[i], rom=row[0]||'', zh=row[1]||'';
       if(dictExcluded(rom,zh)) continue;
-      if(fold(rom).indexOf(q)>=0 || fold(zh).indexOf(q)>=0){
+      var giA=glossI18n(rom); if(fold(rom).indexOf(q)>=0 || fold(zh).indexOf(q)>=0 || (giA&&(fold(giA.en).indexOf(q)>=0||fold(giA.ko).indexOf(q)>=0))){
         advN++;
         adv.push(row);
       }
@@ -223,7 +229,7 @@ function render(){
       var rom=row[0]||'', zh=row[1]||'', theme=ADV_THEME[row[2]]||row[2]||'', src=row[4]||'', flag=row[5]||'';
       return '<article class="entry"><div class="mnc-col"><span data-mnc="'+esc(rom)+'"></span></div>'+
         '<div class="info"><div><span class="rom">'+esc(rom)+'</span><span class="pos">'+esc(theme)+'</span></div>'+
-        '<dl><dt>中</dt><dd lang="zh-Hans" class="cur">'+esc(zh)+'</dd></dl>'+
+        '<dl>'+glossRows(rom,zh,'','')+'</dl>'+
         examplesHtml(rom)+'<div class="foot"><span class="badge soon">'+Site.t('dict_src_adv')+'</span>'+
         (flag?'<span class="badge check">'+Site.t('dict_src_check')+'</span>':'')+
         (src?'<span class="small">'+esc(src)+'</span>':'')+

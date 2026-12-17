@@ -115,6 +115,8 @@
   if (typeof document === "undefined") return;
 
   /* ---------- 界面 ---------- */
+  var T = function (k, v) { return window.IME_I18N ? IME_I18N.t(k, v) : k; };
+  var ILANG = window.IME_I18N ? IME_I18N.lang : "zh";
   var M = null, IX = null, mode = "zh", shown = 0, STEP = 40, lastRes = null, composing = false;
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -129,18 +131,21 @@
   }
   function glossHTML(it, q, hit) {
     var parts = [];
+    var gi = (window.GLOSS_I18N_A || {})[it.w];
+    if (ILANG === "ko" && gi && gi.ko) parts.push(esc(gi.ko));
+    else if (ILANG === "en" && gi && gi.en) parts.push(esc(gi.en));
     if (it.zh) parts.push(hl(it.zh, q));
     if (it.ja && norm(it.ja) !== norm(it.zh)) parts.push('<span class="zj">' + hl(it.ja, q) + "</span>");
     if (!parts.length && it.en) parts.push(esc(it.en));
-    return parts.join(" · ") || "（无释义）";
+    return parts.join(" · ") || T("no_gloss");
   }
   function rowHTML(it, q, hit, tierLabel) {
-    var tag = (it.flag ? '<span class="tag dh">待核</span>' : "") + (it.src === "w" ? '<span class="tag wk">维基</span>' : "");
+    var tag = (it.flag ? '<span class="tag dh">' + T("tag_check") + '</span>' : "") + (it.src === "w" ? '<span class="tag wk">' + T("tag_wiki") + '</span>' : "");
     var lab = tierLabel ? '<span class="zt t' + hit.tier + '">' + tierLabel[hit.tier] + "</span>" : "";
     return '<button class="zrow" type="button" data-w="' + esc(it.w) + '"><span class="zl"><span class="zw">' + esc(it.w) + tag + lab + '</span><span class="zg">' + glossHTML(it, q, hit) +
       '</span></span><span class="zm" lang="mnc" aria-hidden="true">' + esc(window.Manchu ? Manchu.toManchu(it.w) : "") + "</span></button>";
   }
-  var TIERS = ["完全相同", "开头相同", "包含"];
+  var TIERS = [T("tier_exact"), T("tier_prefix"), T("tier_contains")];
 
   /* 整句汉→满：直接呈现语法正确的满语句子，逐词是内部过程，默认隐藏，
    * 只折叠在「查看逐词」里。整句翻译复用 translate.js 的 analyzeChinese
@@ -151,18 +156,18 @@
     var h = "";
     if (a && a.draft) {
       h += '<div class="zsent"><span class="zbadge ' + (a.exactExample ? "exact" : "draft") + '">' +
-        (a.exactExample ? "例句原译" : "满语参考·待核") + '</span>' +
+        (a.exactExample ? T("sent_exact") : T("sent_ref")) + '</span>' +
         '<span class="zsent-rom">' + esc(a.draft) + "</span></div>";
       if (a.note) h += '<p class="zhint">' + esc(a.note) + "</p>";
     } else {
-      h += '<p class="zhint">没有找到整句译法，可以换个说法，或者用更短的词再试。</p>';
+      h += '<p class="zhint">' + T("sent_none") + '</p>';
     }
     var real = segs.filter(function (s) { return s.hits.length; });
     if (real.length) {
-      h += '<details class="zfold"><summary>查看逐词</summary>';
+      h += '<details class="zfold"><summary>' + T("view_words") + '</summary>';
       segs.forEach(function (s) {
-        h += '<div class="zseg">「' + esc(s.seg) + "」" + (s.exact ? "" : '<span class="zwarn">（没有整条释义，按包含查）</span>') + "</div>";
-        if (!s.hits.length) h += '<p class="zhint">没有找到。</p>';
+        h += '<div class="zseg">「' + esc(s.seg) + "」" + (s.exact ? "" : '<span class="zwarn">' + T("seg_contains") + '</span>') + "</div>";
+        if (!s.hits.length) h += '<p class="zhint">' + T("seg_none") + '</p>';
         s.hits.forEach(function (x) { h += rowHTML(itemOf(x.w), s.seg, x, null); });
       });
       h += "</details>";
@@ -187,7 +192,7 @@
 
   function render() {
     var box = $("zhRes"), qv = $("zhIn").value.trim();
-    if (!qv) { box.innerHTML = '<p class="zhint">' + (mode === "zh" ? "输入中文或日文，例如：水、马、学习、说话、人" : "输入穆麟德夫拉丁转写，例如：muke、tacimbi") + "</p>"; lastRes = null; return; }
+    if (!qv) { box.innerHTML = '<p class="zhint">' + (mode === "zh" ? T("lookup_hint_zh") : T("lookup_hint_mnc")) + "</p>"; lastRes = null; return; }
     var h = "";
     if (mode === "zh") {
       var res = search(IX, qv);
@@ -197,28 +202,28 @@
         h += sentenceHTML(qv, segs);
       } else if (res.length) {
         var n = Math.min(shown || STEP, res.length);
-        h += '<p class="zcount">找到 ' + res.length + " 个词" + (res.length > n ? "，先显示 " + n + " 个" : "") + "</p>";
+        h += '<p class="zcount">' + T("found_n", { n: res.length }) + (res.length > n ? T("found_first", { n: n }) : "") + "</p>";
         for (var i = 0; i < n; i++) h += rowHTML(itemOf(res[i].w), qv, res[i], TIERS);
-        if (res.length > n) h += '<button class="btn zmore" type="button" id="zhMore">再显示 ' + Math.min(STEP, res.length - n) + " 个</button>";
+        if (res.length > n) h += '<button class="btn zmore" type="button" id="zhMore">' + T("show_more", { n: Math.min(STEP, res.length - n) }) + "</button>";
       } else {
         var real = segs.filter(function (s) { return s.hits.length; });
-        if (!real.length) h += '<p class="zhint">没有找到「' + esc(qv) + "」。可以换个说法，或者用更短的词再试。</p>";
+        if (!real.length) h += '<p class="zhint">' + esc(T("not_found", { q: qv })) + "</p>";
         else h += sentenceHTML(qv, segs);
       }
     } else {
       var q = g.MEngine ? MEngine.shortcuts(qv) : qv, items = M.E.suggest(q, "", 40, {});
       lastRes = items;
-      if (!items.length) h += '<p class="zhint">没有匹配的词。</p>';
-      else { h += '<p class="zcount">满→汉：' + items.length + " 个候选</p>"; items.forEach(function (it) { h += rowHTML(it, "", { tier: 0 }, null); }); }
+      if (!items.length) h += '<p class="zhint">' + T("no_match_dot") + '</p>';
+      else { h += '<p class="zcount">' + T("mnc_cands", { n: items.length }) + "</p>"; items.forEach(function (it) { h += rowHTML(it, "", { tier: 0 }, null); }); }
     }
     box.innerHTML = h;
   }
   function setMode(m, userSet) {
     mode = m;
     var b = $("zhMode");
-    b.textContent = m === "zh" ? "汉→满 ⇄" : "满→汉 ⇄";
-    b.setAttribute("aria-label", "当前方向：" + (m === "zh" ? "汉到满" : "满到汉") + "，点一下切换");
-    $("zhIn").placeholder = m === "zh" ? "输入中文（或日文）查满语" : "输入拉丁转写查中文";
+    b.textContent = m === "zh" ? T("lookup_mode_zh") : T("lookup_mode_mnc");
+    b.setAttribute("aria-label", b.textContent);
+    $("zhIn").placeholder = m === "zh" ? T("lookup_ph_zh") : T("lookup_ph_mnc");
     $("zhIn").setAttribute("inputmode", "text");
     $("zhIn").lang = m === "zh" ? "zh" : "en";
   }
@@ -236,7 +241,7 @@
     g.__mimeZh = { index: IX, ms: Date.now() - t0, keys: IX.list.length, entries: IX.nEntries, search: function (q) { return search(IX, q); } };
     var sec = document.createElement("section");
     sec.className = "zhq"; sec.id = "zhq";
-    sec.innerHTML = '<div class="zhead"><label for="zhIn" class="zttl">查词 <span class="zsub">汉→满 · 满→汉</span></label><button class="btn zmode" id="zhMode" type="button">汉→满 ⇄</button></div>' +
+    sec.innerHTML = '<div class="zhead"><label for="zhIn" class="zttl">' + T("lookup") + ' <span class="zsub">' + T("lookup_sub") + '</span></label><button class="btn zmode" id="zhMode" type="button">' + T("lookup_mode_zh") + '</button></div>' +
       '<input type="search" id="zhIn" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">' +
       '<div class="zres" id="zhRes" aria-live="polite"></div>';
     var ed = document.querySelector("main .editor");
