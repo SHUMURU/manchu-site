@@ -44,6 +44,13 @@
 * 18 一名/一位量词不出词（不用 gebungge bithei niyalma）；想当X=X oki sembi
 *    （分句 oki seme），X不加 be；保卫/保护 tuwakiyambi；家乡 boo·待核；
 *    来+V 目的结构不译 de jimbi；未知词拼音残留（wei šo 类）不输出，标…待核。
+* 19 三层防线（2026-12-17 用户要求彻底防类似错误）：
+*    ①选词防线：功能词/时间词/量词/亲属整词覆盖表（ZH_LEX/ZH_Q/presetSegs），
+*      整词优先于分词拆字首选（打算/月份/年前/再也没/一名/北京/保卫等）。
+*    ②语序防线：本清单每条在 test-translate-zh.js 有断言，新增规则同步补。
+*    ③输出前自检 validator：draft 生成后自动校验——动词句末、be 不重复/
+*      时长与不及物不误加 be、裸代词不重复当动词、拼音残留不得漏出、
+*      时间状语不在动词后；能自动修的修，修不了 note 明说待核。
 * ================================================================ */
 (function (g) {
 "use strict";
@@ -1131,6 +1138,83 @@ if ((m = t.match(/^(.+?)之后$/)) && kind !== "after") return clauseDraft(m[1],
 if ((m = t.match(/^(.+?)以前$/)) && kind !== "before") return clauseDraft(m[1], "before");
 return buildClause(t, kind);
 }
+/* 输出前自检 validator（防线③）：拦动词不句末、be 重复/误加、
+裸代词重复当动词、拼音残留、时间状语在动词后。能修的自动修+note。 */
+var PINYIN_LEAK = { wei: 1, bao: 1, dang: 1, bing: 1, zheng: 1, guo: 1,
+xiang: 1, nian: 1, yue: 1, tian: 1, ren: 1, xiao: 1, jia: 1, zhong: 1,
+hua: 1, min: 1, jun: 1, shi: 1, zhang: 1, li: 1, wang: 1, liu: 1 };
+var TIME_TOK = { cimari: 1, enenggi: 1, sikse: 1, erde: 1, yamji: 1,
+juwari: 1, tuweri: 1, niyengniyeri: 1, bolori: 1, aniya: 1, biya: 1,
+ishun: 1, duleke: 1, ninggun: 1 };
+var INTRANS = { jimbi: 1, jihe: 1, genembi: 1, genehe: 1, tembi: 1, tehe: 1,
+bederembi: 1, dosimbi: 1, tucimbi: 1, ilimbi: 1 };
+function isVerbTok(t) {
+return /mbi$|rakū$|hakū$|hekū$|hokū$/.test(t) ||
+/^(jihe|genehe|jeke|oho|bihe|tehe|buhe|sehe|acaha|tuwaha|udaha)$/.test(t);
+}
+function validateDraft(words) {
+var toks = [];
+(words || []).forEach(function (w) {
+String(w).split(" ").forEach(function (t) { if (t) toks.push(t); });
+});
+var notes = [], out = [], i, t;
+/* 拼音残留：wei šo 类未译音节 -> …待核，不漏出 */
+for (i = 0; i < toks.length; i++) {
+t = toks[i];
+if (PINYIN_LEAK[t]) {
+if (out[out.length - 1] !== "…") out.push("…");
+notes.push("自检：拼音残留「" + t + "」已标未知·待核");
+while (i + 1 < toks.length && toks[i + 1].length <= 3 &&
+!/mbi$/.test(toks[i + 1]) && ["be", "de", "ci", "i"].indexOf(toks[i + 1]) < 0 &&
+!TIME_TOK[toks[i + 1]]) i++;
+continue;
+}
+out.push(t);
+}
+toks = out; out = [];
+/* be 重复/时长后 be/不及物前 be */
+for (i = 0; i < toks.length; i++) {
+t = toks[i];
+if (t === "be" && (out[out.length - 1] === "be" ||
+out[out.length - 1] === "inenggi" || INTRANS[toks[i + 1]])) {
+notes.push("自检：误加/重复 be 已删"); continue;
+}
+out.push(t);
+}
+toks = out; out = [];
+/* 裸代词重复当动词：bi … bi emu … 第二个 bi 删（存在句句末 bi 不动） */
+for (i = 0; i < toks.length; i++) {
+t = toks[i];
+if (i > 0 && (t === "bi" || t === "si" || t === "i") && toks[0] === t &&
+toks[i + 1] && /^(emu|juwe|ilan|udu)$/.test(toks[i + 1])) {
+notes.push("自检：裸代词重复当动词已删"); continue;
+}
+if (i > 0 && t === toks[i - 1] && (t === "bi" || t === "si")) {
+notes.push("自检：代词重复已删"); continue;
+}
+out.push(t);
+}
+toks = out;
+/* 时间状语在动词后：移到句首 */
+var vi2 = -1;
+toks.forEach(function (x, idx) { if (isVerbTok(x)) vi2 = idx; });
+if (vi2 >= 0 && vi2 < toks.length - 1) {
+var tailTime = toks.slice(vi2 + 1).filter(function (x) { return TIME_TOK[x]; });
+if (tailTime.length) {
+toks = tailTime.concat(toks.filter(function (x, idx) {
+return !(idx > vi2 && TIME_TOK[x]);
+}));
+notes.push("自检：时间状语已提前到句首");
+vi2 = -1;
+toks.forEach(function (x, idx) { if (isVerbTok(x)) vi2 = idx; });
+}
+}
+if (vi2 >= 0 && vi2 < toks.length - 1 &&
+["sembi", "seme", "manggi", "onggolo", "ocibe", "bicibe", "jakade", "ofi", "de", "bi", "akū"].indexOf(toks[toks.length - 1]) < 0 &&
+!isVerbTok(toks[toks.length - 1]))
+notes.push("自检：动词不在句末·待核");
+return { words: toks, notes: notes };
+}
 function analyzeChinese(text) {
 var raw = String(text || "").trim();
 var segs = chineseSegments(raw) || [];
@@ -1145,7 +1229,9 @@ var similarNote = exHit && exHit.similar?
 var body = raw.replace(/[。！？?]+$/, "");
 var question = /[?？]$/.test(raw);
 function finish(words, extraNotes) {
-var ns = ["已按满语语序：从句在前、动词句末"].concat(extraNotes || []);
+var vd = validateDraft(words);
+words = vd.words;
+var ns = ["已按满语语序：从句在前、动词句末"].concat(extraNotes || [], vd.notes);
 if (similarNote) ns.push(similarNote);
 return { segments: segs, draft: words.filter(Boolean).join(" ") + (question? "?": "."),
 note: ns.join("；")};
@@ -1285,7 +1371,7 @@ return (a.parts || []).filter(function (p) { return p.correction;})
 var core = { analyzeManchu: analyzeManchu, analyzeChinese: analyzeChinese, correctionsOf: correctionsOf,
 ruleTranslation: ruleTranslation, draftTranslation: draftTranslation,
 collectExamples: collectExamples, tokensOf: tokensOf,
-fullGloss: fullGloss, itemFullGloss: itemFullGloss};
+fullGloss: fullGloss, itemFullGloss: itemFullGloss, validateDraft: validateDraft};
 g.MTranslate = core;
 if (typeof module!== "undefined") module.exports = core;
 if (typeof document === "undefined") return;
