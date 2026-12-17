@@ -419,7 +419,9 @@ return stem + (v === "e" || v === "u"? "hekū": v === "o"? "hokū": "hakū");
 return lemma;
 }
 var ZH_TIME = { "今天": 1, "明天": 1, "昨天": 1, "后天": 1, "前天": 1, "现在": 1,
-"早上": 1, "上午": 1, "中午": 1, "下午": 1, "晚上": 1, "今年": 1, "明年": 1, "去年": 1};
+"早上": 1, "早晨": 1, "清晨": 1, "上午": 1, "中午": 1, "下午": 1, "晚上": 1,
+"今年": 1, "明年": 1, "去年": 1, "春天": 1, "夏天": 1, "秋天": 1, "冬天": 1,
+"明天早上": 1, "今天早上": 1, "今年夏天": 1, "今年冬天": 1, "今年春天": 1, "今年秋天": 1};
 var ZH_PRON = { "我": 1, "你": 1, "他": 1, "她": 1, "我们": 1, "你们": 1, "他们": 1, "她们": 1};
 /* 疑问词整句层映射（语料可证）：哪里 aibide、什么 ai、谁 we、什么时候 atanggi、
 为什么 ainu、多少 udu、怎么 adarame。疑问词在动词前、不加 be。 */
@@ -513,7 +515,12 @@ var ZH_LEX = {
 "大哥": "amba age", "脑袋": "uju", "恶心": "eyeršembi", "信": "akdambi",
 "相信": "akdambi", "嚷": "surembi", "请教": "fonjimbi", "料": "gūnimbi",
 "索兴": "uthai", "管保": "urunakū", "跟着": "emgi", "说起": "gisurembi",
-"闲话": "piyal", "享福": "hūturi", "奶奶": "mama", "小姑": "bergu",
+"闲话": "piyal", "享福": "hūturi", "奶奶": "mama", "爷爷": "mafa", "爸爸": "ama", "妈妈": "eme", "小姑": "bergu",
+"早晨": "erde", "清晨": "erde", "早上": "erde", "明天早上": "cimari erde",
+"今天早上": "enenggi erde", "春天": "niyengniyeri", "夏天": "juwari",
+"秋天": "bolori", "冬天": "tuweri", "今年夏天": "ere aniya juwari",
+"今年冬天": "ere aniya tuweri", "今年春天": "ere aniya niyengniyeri",
+"今年秋天": "ere aniya bolori", "回家": "boode bederembi",
 "女孩": "gege", "外甥": "eyun i jui", "指头": "simhun", "放心": "mujilen sindambi",
 "当日": "tere inenggi", "当年": "tere aniya", "当时": "tere erin",
 "干女儿": "gege", "干儿子": "jui", "顶": "sindambi", "弄": "arambi",
@@ -641,6 +648,38 @@ items.splice(di, 1); di--;
 items = items.filter(function (it, i) {
 return !(it.w === "emu" && items[i + 1] && items[i + 1].w === "udu");
 });
+/* 「X家」作地点/领属整体：我家 mini boo、爷爷家 mafa i boo（语料 mini boo、
+mafa i salu）。代词+家只在动词前后作地点时合并，避免「他不在家」误并；
+亲属/名词+家直接合并。不拆成 X de…boo。 */
+for (var hi = 1; hi < items.length; hi++) {
+if (items[hi].seg !== "家") continue;
+var hp = items[hi - 1], hn = items[hi + 1], hb = items[hi - 2];
+if (!hp.w || /mbi$/.test(hp.w) || ZH_TIME[hp.seg] ||
+["在", "到", "往", "从", "跟", "对", "向", "给", "替", "为", "和", "与"].indexOf(hp.seg) >= 0) continue;
+var pronHome = ZH_POSS[hp.seg] &&
+((hn && hn.w && /mbi$/.test(hn.w)) ||
+(hb && (hb.w === "genembi" || hb.w === "jimbi" || hb.w === "bederembi")));
+if (!pronHome && ZH_POSS[hp.seg] && !hp.poss) continue;
+hp.w = hp.poss? hp.w + " boo": ZH_POSS[hp.seg]? ZH_POSS[hp.seg] + " boo": hp.w + " i boo";
+hp.seg = hp.seg + "家"; hp.home = true;
+items.splice(hi, 1); hi--;
+notes.push("X家用领属整体（mini boo / mafa i boo）");
+}
+/* 时长：几天 udu inenggi、三天 ilan inenggi（语料 udu inenggi/ilan inenggi）。
+天作时长用 inenggi，不用 abka（天/天气）；时长状语不加 be。 */
+var ZH_NUM = { "一": "emu", "二": "juwe", "两": "juwe", "三": "ilan", "四": "duin",
+"五": "sunja", "六": "ninggun", "七": "nadan", "八": "jakūn", "九": "uyun",
+"十": "juwan", "几": "udu" };
+for (var ddi = 0; ddi < items.length; ddi++) {
+var dm = items[ddi].seg.match(/^([一二两三四五六七八九十几])天$/);
+if (dm) { items[ddi].w = ZH_NUM[dm[1]] + " inenggi"; items[ddi].dur = true; continue;}
+if (items[ddi].seg === "天" && ddi > 0 && ZH_NUM[items[ddi - 1].seg]) {
+items[ddi - 1].w = ZH_NUM[items[ddi - 1].seg] + " inenggi";
+items[ddi - 1].seg = items[ddi - 1].seg + "天"; items[ddi - 1].dur = true;
+items.splice(ddi, 1); ddi--;
+}
+}
+if (items.some(function (it) { return it.dur;})) notes.push("时长用 inenggi（udu inenggi），不加 be");
 /* 存在句：「X里/上有Y」「我有Y」-> X de Y bi / minde Y bi。
 裸 bi 是代词「我」，不能当「有」用；「有」是 bimbi，句末作 bi。
 语料：minde emu bithe bi（我有一本书）、gala de jafambi（手里拿着）——
@@ -726,11 +765,12 @@ if (!subj.length && verb && mid.length && (postRest0.length || verb.w.indexOf(" 
 && !mid[0].q && !mid[0].dat && !mid[0].place && !mid[0].from && !mid[0].with && !handledMid[items.indexOf(mid[0])]) {
 subj.push(mid.shift()); words.splice(time.length, 0, subj[0].w || "…");
 }
-var obj = [], dat = [], place = [], qwords = [];
+var obj = [], dat = [], place = [], qwords = [], dur = [];
 mid.forEach(function (it, idx) {
 var realIdx = items.indexOf(it);
 if (handledMid[realIdx]) return;
-if (it.q) qwords.push(it);
+if (it.dur) dur.push(it);
+else if (it.q) qwords.push(it);
 else if (it.dat) dat.push(it);
 else if (it.place || it.from || it.with || it.forWhom) place.push(it);
 else obj.push(it);
@@ -747,13 +787,14 @@ pushW(it.from? "ci": it.with? "emgi": it.forWhom? "jalin": "de");
 if (postRest.length && motion && !place.length) {
 postRest.forEach(pushItem); pushW("de"); notes.push("地点后加 de");
 } else if (postRest.length) {
-obj = obj.concat(postRest);
+postRest.forEach(function (it) { if (it.dur) dur.push(it); else obj.push(it);});
 }
 adv.forEach(pushW);
 if (verb && verb.w === "bumbi") dat.forEach(pushItem);
 obj.forEach(pushItem);
 if (obj.length && verb && (kind === "main" || kind === "conv") && verb.w !== "bumbi") { pushW("be"); notes.push("宾语后加 be");}
 else if (obj.length && verb && items.some(function (it) { return it.ba;})) pushW("be");
+dur.forEach(pushItem);
 if (!(verb && verb.w === "bumbi")) dat.forEach(pushItem);
 postQ.forEach(pushItem);
 if (qwords.length || postQ.length) notes.push("疑问词在动词前");
@@ -860,6 +901,11 @@ form = verbForm(verb.w, "neg"); notes.push("否定用 -rakū");
 form = verbForm(verb.w, "vol"); notes.push(f.ba? "吧用愿望形 -ki": "愿望形 -ki");
 } else if (f.ma) {
 form = verbForm(verb.w, "ques"); notes.push("吗用疑问形 -mbio");
+} else if (kind === "main" && subj.length && subj[0].seg === "你" &&
+(verb.w === "jimbi" || verb.w === "genembi") && !f.question &&
+(time.length || postRest.length || place.length)) {
+/* 吩咐句祈使形：si gene（语料）；将来/吩咐不要过去式 jihe */
+form = verb.w === "jimbi"? "ji": "gene"; notes.push("吩咐句用祈使形 ji/gene");
 } else form = verb.w;
 pushW(form);
 if (items.some(function (it) { return !it.w && !it.ba;})) notes.push("有未知词（…）·待核");
@@ -976,6 +1022,22 @@ var cConc = clauseDraft(m[2], "conc");
 var cMain = clauseDraft(m[3], "main");
 return finish(cSubj.words.concat(cConc.words, cMain.words),
 ["虽然…但是…"].concat(cConc.notes, cMain.notes));
+}
+/* 「V了…后（再）…」：过去式+manggi（jeke manggi，语料），不用 -me…amala be；
+「再」在此用 teni（才/再），不用 geli（又/还）；吩咐句主句祈使形 ji/gene，
+不用过去式 jihe。以后/然后/后天不走此路。 */
+m = body.match(/^(.+?)后(再)?(.+)$/);
+if (m && !/以$/.test(m[1]) && m[1] !== "然" && !/^天/.test(m[3]) &&
+(/了/.test(m[1]) || m[1].length >= 3)) {
+var subA = clauseDraft(m[1].replace(/了$/, ""), "after");
+var mainA = clauseDraft(m[3], "main");
+var mw = mainA.words.slice();
+if (/你/.test(m[1]) && mw.length &&
+(mw[mw.length - 1] === "jimbi" || mw[mw.length - 1] === "genembi"))
+mw[mw.length - 1] = mw[mw.length - 1] === "jimbi"? "ji": "gene";
+if (m[2] && mw.length) mw.splice(mw.length - 1, 0, "teni");
+return finish(subA.words.concat(mw),
+["…后用过去式+manggi" + (m[2]? "；再用 teni": "")].concat(subA.notes, mainA.notes));
 }
 for (var pi2 = 0; pi2 < patterns.length; pi2++) {
 var p = patterns[pi2];
