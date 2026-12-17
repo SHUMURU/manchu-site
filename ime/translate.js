@@ -28,6 +28,12 @@
 *    大姨 ambu、姨夫 ambuma·待核（词典仅母亲姐姐之夫）、姑姑/姑妈 gu·待核
 *    （与姑娘同形）、姑父 gufu、舅舅 nakcu、舅妈 nekcu、大伯/大爷/伯父 amji
 *    （大爷按大伯处理）、叔叔 ecike（eshen 亦见语料）、父亲 ama、母亲 eme、
+*    婶婶 uhume、嫂子 aša、姐夫 efu、公公 amaka、婆婆 emeke（emhe 是岳母，
+*    不可混）、岳父 amha、岳母 emhe、孙子 omolo、外孙 sargan jui i jui、
+*    外孙女 sargan jui i sargan jui、侄子 jalahi jui、侄女 jalahi sargan jui、
+*    外甥女 ina sargan jui、丈夫 eigen、妻子 sargan、女婿 hojihon、
+*    儿媳 urun、小姑子 berhu；伯母/弟媳/妹夫/孙女（单数）语料无专词，
+*    外甥 eyun i jui 仅见本表，均待核不编新词。
 *    我们 be、他们 ce、来 jimbi、见 acambi；词典没有的词标未知不编。
 * ================================================================ */
 (function (g) {
@@ -499,12 +505,20 @@ var ZH_LEX = {
 "书": "bithe", "银子": "menggun", "钱": "jiha", "药": "okto", "酒": "nure",
 "饭": "buda", "门": "duka", "房": "giyalan", "屋": "boo", "山": "alin",
 "路": "jugūn", "坟": "eifu", "庙": "juktehen", "祠堂": "wenzu", "厅": "tin",
-"店": "puseli", "衙门": "yamun", "父亲": "ama", "母亲": "eme", "爹": "ama",
+"店": "puseli", "衙门": "yamun", "父亲": "ama", "母亲": "eme",
+/* 亲属称谓第二批（2026-12-17 审计补固定，依据见文件头清单15；
+   婆婆 emeke 修正旧 emhe=岳母；伯母/弟媳/妹夫/孙女单数语料无专词未加） */
+"婶婶": "uhume", "婶母": "uhume", "嫂子": "aša", "嫂嫂": "aša",
+"姐夫": "efu", "公公": "amaka", "岳父": "amha", "岳母": "emhe",
+"孙子": "omolo", "外孙": "sargan jui i jui", "外孙女": "sargan jui i sargan jui",
+"侄子": "jalahi jui", "侄女": "jalahi sargan jui", "外甥女": "ina sargan jui",
+"丈夫": "eigen", "妻子": "sargan", "女婿": "hojihon",
+"儿媳": "urun", "儿媳妇": "urun", "小姑子": "berhu", "爹": "ama",
 "妈": "eme", "父母": "ama eme", "爹妈": "ama eme", "双亲": "ama eme",
 "妹妹": "non", "姐姐": "gege", "哥哥": "age", "弟弟": "deo",
 "女儿": "sargan jui", "儿子": "haha jui", "姑娘": "gege", "娘子": "sargan",
 "媳妇": "urun", "亲戚": "niyaman hūncihin", "朋友": "gucu", "老爷": "amban",
-"太太": "fujin", "公子": "age", "婆婆": "emhe", "公婆": "emhe",
+"太太": "fujin", "公子": "age", "婆婆": "emeke", "公婆": "amaka emeke",
 "两口子": "sargan eigen", "天": "abka", "天气": "abkai erin", "年": "aniya",
 "岁": "se", "日": "inenggi", "好": "sain", "大": "amba", "小": "ajige",
 "多": "labdu", "少": "komso", "远": "goro", "近": "hanci", "早": "erde",
