@@ -317,38 +317,151 @@ var ix = g.__mimeZh && g.__mimeZh.index;
 if (g.MZh && ix && g.MZh.segment) return g.MZh.segment(ix, text);
 return null;
 }
+/* 例句汉译反向索引：归一化汉译 -> {rom, zh, src}。
+例句数据懒加载，就绪后首次用到时建索引；数据对象换了就重建。 */
+function normZh(s) {
+return String(s || "").replace(/[\s\u3000，。、！？,.!?;:；：…·「」『』“”"'（）()]/g, "");
+}
+var zhExIndex = null, zhExSrcM = null, zhExSrcB = null;
+function exampleZhIndex() {
+if (!g.EX_M && !g.EX_B_S) return null;
+if (zhExIndex && zhExSrcM === g.EX_M && zhExSrcB === g.EX_B_S) return zhExIndex;
+var ix = {}, byLen = {};
+function add(rom, zh, src) {
+var k = normZh(zh);
+if (!rom || !k || ix[k]) return;
+var e = { rom: rom, zh: zh, src: src};
+ix[k] = e;
+(byLen[k.length] = byLen[k.length] || []).push(e);
+}
+if (g.EX_M) Object.keys(g.EX_M).forEach(function (w) {
+(g.EX_M[w] || []).forEach(function (r) { if (r) add(r[0], r[1], "现代例句");});
+});
+if (g.EX_B_S) g.EX_B_S.forEach(function (r) {
+if (r) add(r[0], r[1], "书中例句" + (r[3]? "·" + r[3]: ""));
+});
+zhExIndex = { map: ix, byLen: byLen};
+zhExSrcM = g.EX_M; zhExSrcB = g.EX_B_S;
+return zhExIndex;
+}
+function findExampleZh(raw) {
+var ix = exampleZhIndex();
+if (!ix) return null;
+var k = normZh(raw);
+if (!k) return null;
+if (ix.map[k]) return { exact: ix.map[k], similar: null};
+/* 高度相似只提示，不冒充原译：长度差≤2 且编辑距离≤2 */
+if (k.length < 4) return null;
+var best = null;
+for (var len = k.length - 2; len <= k.length + 2; len++) {
+(ix.byLen[len] || []).forEach(function (e) {
+var d = editDistance(k, normZh(e.zh));
+if (d > 0 && d <= 2 && (!best || d < best.d)) best = { e: e, d: d};
+});
+}
+return best? { exact: null, similar: best.e}: null;
+}
+/* 动词变形：只做语料可证的规律形。-mbi 换 -rakū（否定）/ -ki（愿望），
+如 tacimbi→tacirakū/taciki、genembi→generakū/geneki；不规则词干单列。 */
+var VERB_STEM_EX = { jimbi: "jide", bimbi: "bisi", sembi: "se"};
+function verbForm(lemma, kind) {
+if (!/mbi$/.test(lemma)) return null;
+var stem = VERB_STEM_EX[lemma] || lemma.replace(/mbi$/, "");
+if (kind === "neg") return stem + "rakū";
+if (kind === "vol") return (lemma === "jimbi"? "ji": lemma === "bimbi"? "bi": stem) + "ki";
+return lemma;
+}
+var ZH_TIME = { "今天": 1, "明天": 1, "昨天": 1, "后天": 1, "前天": 1, "现在": 1,
+"早上": 1, "上午": 1, "中午": 1, "下午": 1, "晚上": 1, "今年": 1, "明年": 1, "去年": 1};
+var ZH_PRON = { "我": 1, "你": 1, "他": 1, "她": 1, "我们": 1, "你们": 1, "他们": 1, "她们": 1};
 function analyzeChinese(text) {
 var raw = String(text || "").trim();
 var segs = chineseSegments(raw) || [];
-var draft = null, note = "";
-var m;
+var draft = null, notes = [], m;
+/* 第一层：例句原译优先 */
+var exHit = findExampleZh(raw);
+if (exHit && exHit.exact) {
+return { segments: segs, draft: exHit.exact.rom, exactExample: true,
+note: "例句原译（" + exHit.exact.src + "）：" + exHit.exact.zh};
+}
+var similarNote = exHit && exHit.similar?
+"有相似例句（非原译）：" + exHit.similar.rom + "「" + exHit.similar.zh + "」": "";
 if (/^(这|那)(件|个|本|匹)?(.+?)多少钱[?？]?$/.test(raw)) {
 m = raw.match(/^(这|那)(件|个|本|匹)?(.+?)多少钱[?？]?$/);
 var nounSegs = chineseSegments(m[3]) || [];
 var noun = nounSegs.map(function (s) { return s.hits[0]? s.hits[0].w: "…";}).join(" ");
 draft = (m[1] === "这"? "ere": "tere") + " " + noun + " i jiha udu?";
-note = "问价钱句型";
-} else if (/^我想学习满语[。！!]?$/.test(raw)) {
-draft = "bi manju gisun be taciki.";
-note = "taciki＝想学习（愿望形）";
-} else if (/^我学习满语[。！!]?$/.test(raw)) {
-draft = "bi manju gisun be tacimbi.";
+notes.push("问价钱句型");
 } else if (/^(这|那)是什么[?？]?$/.test(raw)) {
 draft = (raw.charAt(0) === "这"? "ere": "tere") + " ai?";
 } else if (segs.length) {
-var words = segs.map(function (s) { return s.hits[0]? s.hits[0].w: "…";});
-/* 简单 SOV 调整：动词原形移到句末，宾语前加 be */
+/* 第二层：槽位重排。先摘出功能词，再按
+时间状语→主语→其余成分（宾语/地点）→动词句末 组装。 */
+var question = /[?？]$/.test(raw);
+var neg = false, vol = false, perfect = false, unhandled = [];
+var items = [];
+segs.forEach(function (s) {
+var seg = s.seg;
+if (seg === "不" || seg === "没" || seg === "没有") { neg = true; return;}
+if (seg === "想" || seg === "要") { vol = true; return;}
+if (seg === "吗" || seg === "呢") { question = true; return;}
+if (seg === "了") { perfect = true; return;}
+if (seg === "把" || seg === "被" || seg === "的") { unhandled.push(seg); return;}
+items.push({ seg: seg, w: s.hits[0]? s.hits[0].w: null});
+});
 var vi = -1;
-words.forEach(function (w, idx) { if (/mbi$/.test(w)) vi = idx;});
-if (vi > 0 && vi < words.length - 1) {
-var verb = words.splice(vi, 1)[0];
-if (words.length >= 2 && words[words.length - 1]!== "be") words.push("be");
-words.push(verb);
-note = "已按满语“宾语＋be＋动词”词序粗排";
+items.forEach(function (it, idx) { if (it.w && /mbi$/.test(it.w)) vi = idx;});
+var verb = vi >= 0? items[vi]: null;
+var pre = vi >= 0? items.slice(0, vi): items.slice();
+var post = vi >= 0? items.slice(vi + 1): [];
+var time = [], subj = [], rest = [];
+pre.forEach(function (it) {
+if (ZH_TIME[it.seg]) time.push(it);
+else if (!subj.length && ZH_PRON[it.seg]) subj.push(it);
+else rest.push(it);
+});
+/* 句首时间词在主语之后时也提到前面（我明天去…）已由上面分槽处理 */
+var words = [];
+function pushItems(list) {
+list.forEach(function (it) { words.push(it.w || "…");});
 }
-draft = words.join(" ") + (/[?？]$/.test(raw)? "?": ".");
+pushItems(time); pushItems(subj); pushItems(rest);
+var motion = verb && (verb.w === "genembi" || verb.w === "jimbi");
+if (post.length && motion) {
+/* 地点＋de＋去/来，如 tacikū de genembi；地点不加 be */
+pushItems(post);
+words.push("de");
+notes.push("地点后加 de");
+} else if (post.length) {
+pushItems(post);
+if (verb) { words.push("be"); notes.push("宾语后加 be");}
 }
-return { segments: segs, draft: draft, note: note};
+if (verb) {
+var form = verb.w;
+if (neg && vol) {
+form = verbForm(verb.w, "neg") || verb.w;
+notes.push("否定用 -rakū；「不想」组合待核");
+} else if (neg) {
+form = verbForm(verb.w, "neg") || verb.w;
+notes.push("否定用 -rakū");
+} else if (vol) {
+form = verbForm(verb.w, "vol") || verb.w;
+notes.push("愿望形 -ki");
+}
+words.push(form);
+notes.unshift("已按满语语序：状语→主语→宾语→动词句末");
+} else {
+notes.push("没找到动词，逐词参考·待核");
+}
+if (perfect) notes.push("「了」的过去式词尾待核，未硬造");
+if (question && /吗/.test(raw)) notes.push("疑问形待核，暂保留 ?");
+if (unhandled.length)
+notes.push("「" + unhandled.join("/") + "」结构未处理，逐词参考·待核");
+if (items.some(function (it) { return !it.w;})) notes.push("有未知词（…）·待核");
+draft = words.join(" ") + (question? "?": ".");
+}
+if (similarNote) notes.push(similarNote);
+return { segments: segs, draft: draft, note: notes.join("；")};
 }
 
 function correctionsOf(a) {
@@ -438,7 +551,8 @@ var a = analyzeChinese(text);
 currentDraft = a.draft || "";
 var h = "";
 if (a.draft) {
-h += '<div class="tr-main"><span class="tr-badge draft">满语参考·待核</span>' +
+h += '<div class="tr-main"><span class="tr-badge ' + (a.exactExample? "exact": "draft") + '">' +
+(a.exactExample? "例句原译": "满语参考·待核") + "</span>" +
 '<span class="tr-rom">' + esc(a.draft) + "</span></div>";
 if (a.note) h += '<p class="tr-note">' + esc(a.note) + "</p>";
 h += '<button type="button" class="btn tr-fill" id="trFill">填入输入框</button>';
@@ -458,6 +572,18 @@ h += '<p class="tr-note">反向词典还没准备好，稍后再试。</p>';
 }
 body.innerHTML = h;
 dirBadge.textContent = "汉→满";
+/* 例句懒加载：就绪后重渲染，例句原译优先才生效（仿 renderManchu） */
+if (examplesState === "idle" && g.MExamples && g.MExamples.ready && text.length >= 2) {
+examplesState = "loading";
+var snapshot = text;
+g.MExamples.ready().then(function () {
+examplesState = "ready";
+if (ta.value === snapshot) render();
+}, function () {
+examplesState = "failed";
+if (ta.value === snapshot) render();
+});
+}
 var fill = document.getElementById("trFill");
 if (fill) fill.addEventListener("click", function () {
 ta.value = currentDraft;
