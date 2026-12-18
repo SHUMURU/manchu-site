@@ -56,7 +56,7 @@
 <script src="assets/js/dict-data.js"></script>
 <script src="assets/js/dict-grammar.js"></script>
 <script src="assets/js/dict-handbook.js?v=2026.12.09-38"></script>
-<script src="assets/js/dict-gloss-fix.js?v=2026.12.14-60"></script>
+<script src="assets/js/dict-gloss-fix.js?v=2026.12.18-82"></script>
 <script src="assets/js/dict-gloss-i18n-a.js?v=2026.12.17-79"></script>
 <script src="assets/js/vocab-advanced.js"></script>
 <script src="assets/js/dict-examples.js?v=2026.12.15-62"></script>
@@ -77,13 +77,13 @@ if(window.VOCAB&&VOCAB.themes){VOCAB.themes.forEach(function(th){ADV_THEME[th.k]
 function fold(s){return (s||'').toLowerCase().replace(/ū/g,'u').replace(/š/g,'s').replace(/ž/g,'z').replace(/uu/g,'u').replace(/v/g,'u').replace(/x/g,'s');}
 function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function glossI18n(rom){return (window.GLOSS_I18N_A||{})[rom]||null;}
-function glossRows(rom,zh,en,ja){
+function glossRows(rom,zh,en,ja,mt){
   var L=Site.lang(), gi=glossI18n(rom), vals={zh:zh||'',ja:ja||'',en:(gi&&gi.en)||en||'',ko:(gi&&gi.ko)||''};
   var lab={zh:'中',ja:'日',en:'EN',ko:'한'};
   var order=[L].concat(['zh','ja','en','ko'].filter(function(x){return x!==L;}));
   return order.filter(function(l){return vals[l];}).map(function(l){
-    var mt=(gi&&gi[l]&&(l==='ko'||l==='en'))?' <span class="badge ai">'+Site.t('dict_mt')+'</span>':'';
-    return '<dt>'+lab[l]+'</dt><dd lang="'+(l==='zh'?'zh-Hans':l)+'"'+(l===L?' class="cur"':'')+'>'+esc(vals[l])+mt+'</dd>';
+    var mtb=((gi&&gi[l]&&(l==='ko'||l==='en'))||(mt&&(l==='ja'||l==='en')))?' <span class="badge ai">'+Site.t('dict_mt')+'</span>':'';
+    return '<dt>'+lab[l]+'</dt><dd lang="'+(l==='zh'?'zh-Hans':l)+'"'+(l===L?' class="cur"':'')+'>'+esc(vals[l])+mtb+'</dd>';
   }).join('');
 }
 function gramCat(id){return (window.DICT_GRAMMAR||[]).filter(function(c){return c.id===id;})[0];}
@@ -198,14 +198,14 @@ function render(){
   if(q && window.DICT_GLOSS_FIX && pos==='all'){
     var gf=DICT_GLOSS_FIX.filter(function(e){
       if(dictExcluded(e.rom,e.zh)) return false;
-      return [e.rom,e.zh,e.en].some(function(v){return fold(v).indexOf(q)>=0;});
+      return [e.rom,e.zh,e.en,e.ja].some(function(v){return fold(v).indexOf(q)>=0;});
     });
     gf.sort(function(a,b){return rank(a.rom)-rank(b.rom);});
     gfShown=gf.length;
     html+=gf.map(function(e){
       return '<article class="entry"><div class="mnc-col"><span data-mnc="'+esc(e.rom)+'"></span></div>'+
         '<div class="info"><div><span class="rom">'+esc(e.rom)+'</span></div>'+
-        '<dl>'+glossRows(e.rom,e.zh,e.en,'')+'</dl>'+
+         '<dl>'+glossRows(e.rom,e.zh,e.en,e.ja||'',e.mt)+'</dl>'+
         examplesHtml(e.rom)+'<div class="foot"><span class="badge ok">'+esc(e.src)+'</span>'+
         (e.note?'<span class="small">'+esc(e.note)+'</span>':'')+'</div></div></article>';
     }).join('');

@@ -64,9 +64,10 @@
 *    tome inenggi，不拆每+天 tome abka；两句 juwe gisun（juwe gisun
 *    acabuha），满语 manju gisun 不丢 manju；从X开始 X ci deribume·待核
 *    （deribumbi 开始），不用 tuktan（刚/初次）。
-* 23 现代词不拆字：手机 gala i gisun jaka·新拟待核、照片 helmesu·待核
-*    （helmsulembi 拍照词根）、删除 waliyambi·待核（丢弃义引申）整词
-*    覆盖，不拆手+桌子 gala dere、照 songkoi、罢了 dabala；
+* 23 现代词不拆字：手机 aššafun、照片 nirugari、删除 meitembi、
+*    全部删除/清空 untuhulebumbi（2026-12-18 用户现代新词词库定名，
+*    替换 gala i gisun jaka/helmesu/waliyambi 临时新拟）整词覆盖，
+*    不拆手+桌子 gala dere、照 songkoi、罢了 dabala；
 *    把字句宾语+be+全部 gemu+V，输出不得带省略号截断。
 * ================================================================ */
 (function (g) {
@@ -503,7 +504,7 @@ var ZH_ACC = { "我": "mimbe", "你": "simbe", "他": "imbe", "她": "imbe", "�
 var ZH_MERGE = { "什么时候": 1, "的时候": 1, "不但": 1, "而且": 1, "一边": 1, "因为": 1,
 "所以": 1, "如果": 1, "虽然": 1, "但是": 1, "正在": 1, "已经": 1, "还没有": 1, "还没": 1,
 "不要": 1, "不能": 1, "不可": 1, "不得": 1, "不必": 1, "不用": 1,
-"不曾": 1, "未曾": 1, "再也": 1, "打算": 1, "计划": 1, "些日子": 1, "家乡": 1, "故乡": 1, "保卫": 1, "保护": 1, "士兵": 1, "北京": 1, "下个月": 1, "上个月": 1, "这个月": 1, "有雨": 1, "医生": 1, "哥哥": 1, "明年": 1, "去年": 1, "今年": 1, "使不得": 1, "倘然": 1, "这等": 1, "那等": 1, "何等": 1, "一起": 1, "至今为止": 1, "至今": 1, "遇到": 1, "坏人": 1, "高兴": 1, "开心": 1, "每天": 1, "两句": 1, "满语": 1, "汉语": 1, "开始": 1, "手机": 1, "照片": 1, "删除": 1, "以后": 1, "以前": 1, "应该": 1, "可以": 1, "为什么": 1, "哪里": 1, "怎么": 1};
+"不曾": 1, "未曾": 1, "再也": 1, "打算": 1, "计划": 1, "些日子": 1, "家乡": 1, "故乡": 1, "保卫": 1, "保护": 1, "士兵": 1, "北京": 1, "下个月": 1, "上个月": 1, "这个月": 1, "有雨": 1, "医生": 1, "哥哥": 1, "明年": 1, "去年": 1, "今年": 1, "使不得": 1, "倘然": 1, "这等": 1, "那等": 1, "何等": 1, "一起": 1, "至今为止": 1, "至今": 1, "遇到": 1, "坏人": 1, "高兴": 1, "开心": 1, "每天": 1, "两句": 1, "满语": 1, "汉语": 1, "开始": 1, "手机": 1, "照片": 1, "相片": 1, "删除": 1, "全部删除": 1, "清空": 1, "电话": 1, "耳机": 1, "智能手机": 1, "手机号码": 1, "铃声": 1, "照相机": 1, "麦克风": 1, "话筒": 1, "收音机": 1, "音响": 1, "手电筒": 1, "对讲机": 1, "座机": 1, "传真机": 1, "助听器": 1, "录音机": 1, "录音笔": 1, "热点": 1, "静音": 1, "漫游": 1, "响铃": 1, "删改": 1, "省略号": 1, "电话卡": 1, "电话亭": 1, "电子游戏": 1, "手游": 1, "手机游戏": 1, "耳塞": 1, "终端": 1, "前台": 1, "后台": 1, "取消": 1, "以后": 1, "以前": 1, "应该": 1, "可以": 1, "为什么": 1, "哪里": 1, "怎么": 1};
 /* 整句层常用词覆盖：《儿女英雄传》40 句实测（2026-12-17）发现真实分词首选
 常把功能词/常用词选错（我们 me、他们 tese、来 jio、见 to、在 bisu、把 jafakū…）。
 下表形式均在 ex-modern/ex-book 语料或主词典核实；词典没有的词不编造、仍标未知。
@@ -626,8 +627,19 @@ var ZH_LEX = {
 "至今": "tetele", "至今为止": "tetele", "遇到": "acambi", "遇见": "acambi",
 "坏人": "ehe niyalma", "坏": "ehe", "每天": "inenggidari",
 "两句": "juwe gisun", "满语": "manju gisun", "汉语": "nikan gisun",
-"开始": "deribumbi", "手机": "gala i gisun jaka", "照片": "helmesu",
-"删除": "waliyambi", "删": "waliyambi", "晚上": "yamji",
+"开始": "deribumbi", "手机": "aššafun", "照片": "nirugari", "相片": "nirugari",
+"删除": "meitembi", "删": "meitembi", "全部删除": "untuhulebumbi", "清空": "untuhulebumbi",
+"电话": "gisutun", "耳机": "donjifun", "智能手机": "mergengge aššafun",
+"手机号码": "aššafun i temgetu hergen", "铃声": "honggon", "照相机": "nirugartun",
+"麦克风": "gisurefun", "话筒": "gisurefun", "收音机": "ucutun", "音响": "donjitun",
+"手电筒": "jafakūngga fibun", "对讲机": "hafunutun", "座机": "toktoho gisutun",
+"传真机": "dursutun", "助听器": "donjibufun", "录音机": "jilgan ejekiyetun",
+"录音笔": "jilgan ejekiyere fi", "热点": "wermun", "静音": "cibsebumbi",
+"漫游": "neombi", "响铃": "guwendembi", "删改": "meiteme halambi",
+"省略号": "ninggun mungki cik", "电话卡": "aššafun i šusiri", "电话亭": "gisutun i lemperi",
+"电子游戏": "talfin", "手游": "aššafun i talfin", "手机游戏": "aššafun i talfin",
+"耳塞": "hūsuri", "终端": "wajitun", "前台": "tukun", "后台": "dokon",
+"取消": "joo", "晚上": "yamji",
 "没有": "akū", "无": "akū", "未": "akū", "非": "waka"
 };
 /* 功能词/量词/后缀：不单独出词（着/得/地/儿/子/们/个/件/本/张/位/句/场/包/条/根/扇/间/座…） */
@@ -955,7 +967,7 @@ var postRest0 = post.filter(function (it) { return !it.q && !it.dat;});
 /* 名词主语：无代词主语时句首名词作主语不加 be（舅舅来了 nakcu jihe，
 不是 nakcu be jihe）；不及物动词前单个名词必是主语 */
 if (!subj.length && verb && mid.length && (postRest0.length || verb.w.indexOf(" ") >= 0 || mid.length > 1 ||
-/^(jimbi|genembi|tembi|bederembi|dosimbi|tucimbi|ilimbi|tehembi)$/.test(verb.w))
+/^(jimbi|genembi|tembi|bederembi|dosimbi|tucimbi|ilimbi|tehembi|guwendembi|neombi|wakajambi)$/.test(verb.w))
 && !mid[0].q && !mid[0].dat && !mid[0].place && !mid[0].from && !mid[0].with && !handledMid[items.indexOf(mid[0])]) {
 subj.push(mid.shift()); words.splice(time.length, 0, subj[0].w || "…");
 }
@@ -1190,7 +1202,7 @@ var TIME_TOK = { cimari: 1, enenggi: 1, sikse: 1, erde: 1, yamji: 1,
 juwari: 1, tuweri: 1, niyengniyeri: 1, bolori: 1, aniya: 1, biya: 1,
 ishun: 1, duleke: 1, ninggun: 1 };
 var INTRANS = { jimbi: 1, jihe: 1, genembi: 1, genehe: 1, tembi: 1, tehe: 1,
-bederembi: 1, dosimbi: 1, tucimbi: 1, ilimbi: 1 };
+bederembi: 1, dosimbi: 1, tucimbi: 1, ilimbi: 1, guwendembi: 1, guwendehe: 1, neombi: 1, neohe: 1, wakajambi: 1, wakajaha: 1 };
 function isVerbTok(t) {
 return /mbi$|rakū$|hakū$|hekū$|hokū$/.test(t) ||
 /^(jihe|genehe|jeke|oho|bihe|tehe|buhe|sehe|acaha|tuwaha|udaha)$/.test(t);
