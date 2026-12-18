@@ -48,15 +48,15 @@
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="assets/js/i18n-core.js"></script>
-<script src="assets/i18n/zh.js?v=2026.12.10-46"></script>
-<script src="assets/i18n/en.js?v=2026.12.10-46"></script>
-<script src="assets/i18n/ja.js?v=2026.12.10-46"></script>
-<script src="assets/i18n/ko.js"></script>
+<script src="assets/i18n/zh.js?v=2026.12.18-85"></script>
+<script src="assets/i18n/en.js?v=2026.12.18-85"></script>
+<script src="assets/i18n/ja.js?v=2026.12.18-85"></script>
+<script src="assets/i18n/ko.js?v=2026.12.18-85"></script>
 <script src="assets/js/mnc.js"></script>
 <script src="assets/js/dict-data.js"></script>
 <script src="assets/js/dict-grammar.js"></script>
 <script src="assets/js/dict-handbook.js?v=2026.12.09-38"></script>
-<script src="assets/js/dict-gloss-fix.js?v=2026.12.18-84"></script>
+<script src="assets/js/dict-gloss-fix.js?v=2026.12.18-85"></script>
 <script src="assets/js/dict-gloss-i18n-a.js?v=2026.12.17-79"></script>
 <script src="assets/js/vocab-advanced.js"></script>
 <script src="assets/js/dict-examples.js?v=2026.12.15-62"></script>
@@ -66,7 +66,7 @@
 <script>
 function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('on')},2600);}
 
-var POS=['all','n','v','adj','adv','pron','part'], pos='all';
+var POS=['all','modern','n','v','adj','adv','pron','part'], pos=(location.hash==='#modern'?'modern':'all');
 /* 2026-12-10 用户确认删除：53个无中文释义待核词。只排除无中文释义条目，
    同词形有中文释义的合法条目保留。 */
 var DICT_EXCLUDE_UNGLOSSED={"tung":1,"jong":1,"tsang":1,"tsan":1,"gang":1,"in":1,"seheni":1,"sing":1,"jir":1,"kalang":1,"sung":1,"kin":1,"giyou":1,"miyar":1,"lar":1,"hūnin":1,"dakūla":1,"biyan":1,"ling":1,"tsy":1,"euren":1,"dorhon":1,"fo":1,"iming":1,"surihe":1,"giyoo":1,"liyoo":1,"niyuk":1,"jiyan":1,"kuwecike":1,"jajihi":1,"falha":1,"hiung":1,"fosok":1,"midagan":1,"kakūng":1,"katak":1,"kanggūr":1,"kanggir":1,"kinggir":1,"konggir":1,"hiu":1,"fai":1,"sir":1,"lir":1,"fiyar":1,"daran":1,"niuwari":1,"doulame":1,"liušon":1,"a":1,"deri":1,"jasak":1};
@@ -108,6 +108,26 @@ function gramSearchHtml(q){
   }).join('');
 }
 
+var modernLoaded=false;
+function loadModern(cb){
+  if(modernLoaded){cb&&cb();return;}
+  var n=0; ['ime/data/ex-modern.js','ime/data/tts-mn-modern59.js'].forEach(function(src){
+    var s=document.createElement('script'); s.src=src;
+    s.onload=s.onerror=function(){ if(++n===2){modernLoaded=true; cb&&cb();} };
+    document.head.appendChild(s);
+  });
+}
+function modernExHtml(rom){
+  var arr=(window.EX_M||{})[rom]; if(!arr||!arr.length) return '';
+  var e=arr[0];
+  return '<p class="small"><span class="badge check">新拟·待校订</span> <span class="rom">'+esc(e[0])+'</span> '+esc(e[1])+
+    ttsBtnHtml('s',e[0])+'</p>';
+}
+function ttsBtnHtml(kind,text){
+  var k=kind+'|'+text;
+  if(!(window.TTS_MN_F&&TTS_MN_F[k])) return '';
+  return ' <button class="linkbtn" type="button" data-tts-key="'+esc(k)+'">🔊 '+Site.t('dict_listen')+'</button>';
+}
 function examplesHtml(rom){
   var e=(window.DICT_EXAMPLES||{})[rom]; if(!e) return '';
   var h='<div class="dict-ex">';
@@ -157,6 +177,7 @@ function render(){
   function rank(rom,zh){ if(!q) return 1; var r=fold(rom); if(r===q) return 0; if(r.indexOf(q)===0) return 1; return 2; }
   var seen={}, items=[];
   DICT.forEach(function(e){
+    if(pos==='modern') return;
     if(dictExcluded(e.rom,e.zh)) return;
     if(pos!=='all'&&e.pos!==pos) return;
     var gi0=glossI18n(e.rom); if(q && ![e.rom,e.zh,e.ja,e.en,gi0&&gi0.en,gi0&&gi0.ko].some(function(v){return fold(v).indexOf(q)>=0;})) return;
@@ -195,18 +216,20 @@ function render(){
     }).join('');
   }
   var gfShown=0;
-  if(q && window.DICT_GLOSS_FIX && pos==='all'){
+  if((q||pos==='modern') && window.DICT_GLOSS_FIX && (pos==='all'||pos==='modern')){
     var gf=DICT_GLOSS_FIX.filter(function(e){
       if(dictExcluded(e.rom,e.zh)) return false;
-      return [e.rom,e.zh,e.en,e.ja].some(function(v){return fold(v).indexOf(q)>=0;});
+      if(pos==='modern' && (e.src+' '+(e.note||'')).indexOf('现代新词')<0) return false;
+      if(!q) return true;
+      return [e.rom,e.zh,e.en,e.ja,e.src,e.note].some(function(v){return fold(v).indexOf(q)>=0;});
     });
     gf.sort(function(a,b){return rank(a.rom)-rank(b.rom);});
     gfShown=gf.length;
     html+=gf.map(function(e){
       return '<article class="entry"><div class="mnc-col"><span data-mnc="'+esc(e.rom)+'"></span></div>'+
         '<div class="info"><div><span class="rom">'+esc(e.rom)+'</span></div>'+
-         '<dl>'+glossRows(e.rom,e.zh,e.en,e.ja||'',e.mt)+'</dl>'+
-        examplesHtml(e.rom)+'<div class="foot"><span class="badge ok">'+esc(e.src)+'</span>'+
+         '<dl>'+glossRows(e.rom,e.zh,e.en,e.ja||'',e.mt)+'</dl>'+ttsBtnHtml('w',e.rom)+
+        examplesHtml(e.rom)+modernExHtml(e.rom)+'<div class="foot"><span class="badge ok">'+esc(e.src)+'</span>'+
         (e.note?'<span class="small">'+esc(e.note)+'</span>':'')+'</div></div></article>';
     }).join('');
   }
@@ -244,12 +267,12 @@ function render(){
   if(q && advN>advShown) msg+=' · '+Site.t('dict_adv_capped',{n:advN, m:ADV_MAX});
   document.getElementById('count').textContent=msg;
   document.getElementById('none').hidden=total>0;
-  document.getElementById('chips').innerHTML=POS.map(function(p){return '<button class="chip" data-p="'+p+'" aria-pressed="'+(p===pos)+'">'+(p==='all'?Site.t('filter_all'):Site.t('pos_'+p))+'</button>';}).join('');
+  document.getElementById('chips').innerHTML=POS.map(function(p){return '<button class="chip" data-p="'+p+'" aria-pressed="'+(p===pos)+'">'+(p==='all'?Site.t('filter_all'):p==='modern'?Site.t('dict_modern'):Site.t('pos_'+p))+'</button>';}).join('');
   document.querySelector('.page-hero p').textContent=Site.t('dict_sub',{n:DICT.length});
 }
 document.addEventListener('DOMContentLoaded',function(){
   render(); renderHistory();
-  document.getElementById('q').addEventListener('input',function(){render();scheduleHistory();});
+  document.getElementById('q').addEventListener('input',function(){render();scheduleHistory();loadModern(render);});
   document.getElementById('q').addEventListener('change',recordExactHistory);
   document.getElementById('word-history-list').addEventListener('click',function(e){
     var del=e.target.closest('[data-history-del]');
@@ -263,7 +286,13 @@ document.addEventListener('DOMContentLoaded',function(){
   });
   window.addEventListener('manju-word-history',renderHistory);
   document.getElementById('clearq').addEventListener('click',function(){var q=document.getElementById('q');q.value='';render();q.focus();});
-  document.getElementById('chips').addEventListener('click',function(e){var p=e.target.getAttribute('data-p');if(p){pos=p;render();}});
+  document.getElementById('chips').addEventListener('click',function(e){var p=e.target.getAttribute('data-p');if(p){pos=p;if(p==='modern')loadModern(render);render();}});
+  document.getElementById('list').addEventListener('click',function(e){
+    var b=e.target.closest('[data-tts-key]'); if(!b) return;
+    var b64=(window.TTS_MN_F||{})[b.getAttribute('data-tts-key')]; if(!b64) return;
+    var a=new Audio('data:audio/mpeg;base64,'+b64); a.play();
+  });
+  if(pos==='modern') loadModern(render);
 });
 document.addEventListener('langchange',function(){if(document.getElementById('list').innerHTML)render();renderHistory();});
 GiscusBoard.bind(document.getElementById('giscus'), { mapping: 'pathname' });
