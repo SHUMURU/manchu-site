@@ -638,7 +638,7 @@ var ZH_LEX = {
 "漫游": "neombi", "响铃": "guwendembi", "删改": "meiteme halambi",
 "省略号": "ninggun mungki cik", "电话卡": "aššafun i šusiri", "电话亭": "gisutun i lemperi",
 "电子游戏": "talfin", "手游": "aššafun i talfin", "手机游戏": "aššafun i talfin",
-"耳塞": "hūsuri", "终端": "wajitun", "前台": "tukun", "后台": "dokon",
+"耳塞": "hūsuri", "文明": "wembucun", "现代": "tege", "举重": "ujen tukiyembi", "终端": "wajitun", "前台": "tukun", "后台": "dokon",
 "取消": "joo", "晚上": "yamji",
 "没有": "akū", "无": "akū", "未": "akū", "非": "waka"
 };
