@@ -69,6 +69,14 @@
 *    替换 gala i gisun jaka/helmesu/waliyambi 临时新拟）整词覆盖，
 *    不拆手+桌子 gala dere、照 songkoi、罢了 dabala；
 *    把字句宾语+be+全部 gemu+V，输出不得带省略号截断。
+* 24 夫人/回忆过去（2026-12-18 截图）：夫人/老婆=sargan 整词固定，
+*    不拆夫 eigen（丈夫）+人 niyalma；太太=fujin（福晋/夫人敬称）保留。
+*    我和夫人=bi mini sargan i emgi（领属+emgi）。
+*    回忆=merkimbi（handbook 忆/追想/回忆）、想起=merkimbi、
+*    往事/过去（名词）=duleke baita（duleke aniya 去年），
+*    回忆过去/想起往事整词 duleke baita be merkimbi·待核，
+*    不拆回 bederembi+过去 dulembi。一边…一边…=-me…主动词句末。
+*    validator 拦句中插入的 niyalma bi（拆字残留，存在句句末 bi 不动）。
 * ================================================================ */
 (function (g) {
 "use strict";
@@ -504,7 +512,7 @@ var ZH_ACC = { "我": "mimbe", "你": "simbe", "他": "imbe", "她": "imbe", "�
 var ZH_MERGE = { "什么时候": 1, "的时候": 1, "不但": 1, "而且": 1, "一边": 1, "因为": 1,
 "所以": 1, "如果": 1, "虽然": 1, "但是": 1, "正在": 1, "已经": 1, "还没有": 1, "还没": 1,
 "不要": 1, "不能": 1, "不可": 1, "不得": 1, "不必": 1, "不用": 1,
-"不曾": 1, "未曾": 1, "再也": 1, "打算": 1, "计划": 1, "些日子": 1, "家乡": 1, "故乡": 1, "保卫": 1, "保护": 1, "士兵": 1, "北京": 1, "下个月": 1, "上个月": 1, "这个月": 1, "有雨": 1, "医生": 1, "哥哥": 1, "明年": 1, "去年": 1, "今年": 1, "使不得": 1, "倘然": 1, "这等": 1, "那等": 1, "何等": 1, "一起": 1, "至今为止": 1, "至今": 1, "遇到": 1, "坏人": 1, "高兴": 1, "开心": 1, "每天": 1, "两句": 1, "满语": 1, "汉语": 1, "开始": 1, "手机": 1, "照片": 1, "相片": 1, "删除": 1, "全部删除": 1, "清空": 1, "电话": 1, "耳机": 1, "智能手机": 1, "手机号码": 1, "铃声": 1, "照相机": 1, "麦克风": 1, "话筒": 1, "收音机": 1, "音响": 1, "手电筒": 1, "对讲机": 1, "座机": 1, "传真机": 1, "助听器": 1, "录音机": 1, "录音笔": 1, "热点": 1, "静音": 1, "漫游": 1, "响铃": 1, "删改": 1, "省略号": 1, "电话卡": 1, "电话亭": 1, "电子游戏": 1, "手游": 1, "手机游戏": 1, "耳塞": 1, "终端": 1, "前台": 1, "后台": 1, "取消": 1, "以后": 1, "以前": 1, "应该": 1, "可以": 1, "为什么": 1, "哪里": 1, "怎么": 1};
+"不曾": 1, "未曾": 1, "再也": 1, "打算": 1, "计划": 1, "些日子": 1, "家乡": 1, "故乡": 1, "保卫": 1, "保护": 1, "士兵": 1, "北京": 1, "下个月": 1, "上个月": 1, "这个月": 1, "有雨": 1, "医生": 1, "哥哥": 1, "明年": 1, "去年": 1, "今年": 1, "使不得": 1, "倘然": 1, "这等": 1, "那等": 1, "何等": 1, "一起": 1, "至今为止": 1, "至今": 1, "遇到": 1, "坏人": 1, "高兴": 1, "开心": 1, "每天": 1, "两句": 1, "满语": 1, "汉语": 1, "开始": 1, "手机": 1, "照片": 1, "相片": 1, "删除": 1, "全部删除": 1, "清空": 1, "电话": 1, "耳机": 1, "智能手机": 1, "手机号码": 1, "铃声": 1, "照相机": 1, "麦克风": 1, "话筒": 1, "收音机": 1, "音响": 1, "手电筒": 1, "对讲机": 1, "座机": 1, "传真机": 1, "助听器": 1, "录音机": 1, "录音笔": 1, "热点": 1, "静音": 1, "漫游": 1, "响铃": 1, "删改": 1, "省略号": 1, "电话卡": 1, "电话亭": 1, "电子游戏": 1, "手游": 1, "手机游戏": 1, "耳塞": 1, "终端": 1, "前台": 1, "后台": 1, "取消": 1, "夫人": 1, "老婆": 1, "回忆": 1, "回忆过去": 1, "想起": 1, "想起往事": 1, "往事": 1, "清酒": 1, "以后": 1, "以前": 1, "应该": 1, "可以": 1, "为什么": 1, "哪里": 1, "怎么": 1};
 /* 整句层常用词覆盖：《儿女英雄传》40 句实测（2026-12-17）发现真实分词首选
 常把功能词/常用词选错（我们 me、他们 tese、来 jio、见 to、在 bisu、把 jafakū…）。
 下表形式均在 ex-modern/ex-book 语料或主词典核实；词典没有的词不编造、仍标未知。
@@ -640,6 +648,10 @@ var ZH_LEX = {
 "电子游戏": "talfin", "手游": "aššafun i talfin", "手机游戏": "aššafun i talfin",
 "耳塞": "hūsuri", "文明": "wembucun", "现代": "tege", "举重": "ujen tukiyembi", "终端": "wajitun", "前台": "tukun", "后台": "dokon",
 "取消": "joo", "晚上": "yamji",
+/* 2026-12-18 夫人/回忆过去整词固定（见清单24） */
+"夫人": "sargan", "老婆": "sargan", "回忆": "merkimbi", "想起": "merkimbi",
+"往事": "duleke baita", "回忆过去": "duleke baita be merkimbi",
+"想起往事": "duleke baita be merkimbi", "清酒": "genggiyen nure",
 "没有": "akū", "无": "akū", "未": "akū", "非": "waka"
 };
 /* 功能词/量词/后缀：不单独出词（着/得/地/儿/子/们/个/件/本/张/位/句/场/包/条/根/扇/间/座…） */
@@ -899,7 +911,11 @@ for (var pi = 0; pi < items.length - 1; pi++) {
 var pseg = items[pi].seg, nxt = items[pi + 1];
 if ((pseg === "在" || pseg === "到" || pseg === "往") && nxt.w && !/mbi$/.test(nxt.w)) { nxt.place = true; if (pseg === "在") f.locative = true; items.splice(pi, 1); pi--;}
 else if (pseg === "从" && nxt.w) { nxt.from = true; items.splice(pi, 1); pi--;}
-else if ((pseg === "跟" || pseg === "跟着" || pseg === "同" || pseg === "合" || pseg === "和" || pseg === "与") && nxt.w) { nxt.with = true; items.splice(pi, 1); pi--;}
+else if ((pseg === "跟" || pseg === "跟着" || pseg === "同" || pseg === "合" || pseg === "和" || pseg === "与") && nxt.w) { nxt.with = true;
+/* 我和夫人=mini sargan i emgi：代词+和+配偶/亲属加领属 */
+var wp = items[pi - 1];
+if (wp && ZH_POSS[wp.seg] && /^(sargan|eigen)$/.test(nxt.w)) nxt.w = ZH_POSS[wp.seg] + " " + nxt.w + " i";
+items.splice(pi, 1); pi--;}
 else if ((pseg === "对" || pseg === "向") && nxt.w) { nxt.dat = true; items.splice(pi, 1); pi--;}
 else if ((pseg === "替" || pseg === "为") && nxt.w) { nxt.forWhom = true; items.splice(pi, 1); pi--;}
 else if (pseg === "给" && (ZH_DAT[nxt.seg] || nxt.w)) {
@@ -1249,6 +1265,14 @@ notes.push("自检：代词重复已删"); continue;
 }
 out.push(t);
 }
+toks = out; out = [];
+/* 拆字残留 niyalma bi 句中插入（夫人拆夫+人+bi）：删，句末存在 bi 不动 */
+for (i = 0; i < toks.length; i++) {
+if (toks[i] === "niyalma" && toks[i + 1] === "bi" && i + 2 < toks.length) {
+notes.push("自检：拆字残留 niyalma bi 已删"); i++; continue;
+}
+out.push(toks[i]);
+}
 toks = out;
 /* 时间状语在动词后：移到句首 */
 var vi2 = -1;
@@ -1365,6 +1389,8 @@ if (m) {
 var sub, main, ws;
 if (p.subjPrefix) {
 var pre = clauseDraft(m[1], "main");
+/* 一边前缀「我和夫人在家」是地点状语不是存在谓语，句末 bi 删 */
+if (pre.verb === "bimbi" && pre.words[pre.words.length - 1] === "bi") pre.words.pop();
 sub = clauseDraft(m[2], p.kind);
 main = clauseDraft(m[3].replace(/^就/, ""), "main");
 ws = pre.words.concat(sub.words, main.words);
