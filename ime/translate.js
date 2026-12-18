@@ -56,6 +56,18 @@
 *    （不重复领属 i）、下个月 ishun biya de 时间提前、医生 oktosi、
 *    哥哥 ahūn（age 是阿哥）、保护 karmambi 与保卫 tuwakiyambi 分开、
 *    跟人一起去地点 de 不丢、有雨 aga agambi。贵语料无专词待核不编。
+* 21 情感谓语+否定从句（2026-12-18 截图）：很高兴至今没有遇到坏人，
+*    否定 -hakū 挂从句动词 acambi 不挂 urgunjembi；至今 tetele
+*    （tetele bi ere be onggohakū）、遇到 acambi、坏人 ehe niyalma、
+*    很高兴 jaci urgunjembi 整词固定，结构 从句+ofi+jaci urgunjembi·待核。
+* 22 每天 inenggidari（bi inenggidari manju gisun be tacimbi）/
+*    tome inenggi，不拆每+天 tome abka；两句 juwe gisun（juwe gisun
+*    acabuha），满语 manju gisun 不丢 manju；从X开始 X ci deribume·待核
+*    （deribumbi 开始），不用 tuktan（刚/初次）。
+* 23 现代词不拆字：手机 gala i gisun jaka·新拟待核、照片 helmesu·待核
+*    （helmsulembi 拍照词根）、删除 waliyambi·待核（丢弃义引申）整词
+*    覆盖，不拆手+桌子 gala dere、照 songkoi、罢了 dabala；
+*    把字句宾语+be+全部 gemu+V，输出不得带省略号截断。
 * ================================================================ */
 (function (g) {
 "use strict";
@@ -491,7 +503,7 @@ var ZH_ACC = { "我": "mimbe", "你": "simbe", "他": "imbe", "她": "imbe", "�
 var ZH_MERGE = { "什么时候": 1, "的时候": 1, "不但": 1, "而且": 1, "一边": 1, "因为": 1,
 "所以": 1, "如果": 1, "虽然": 1, "但是": 1, "正在": 1, "已经": 1, "还没有": 1, "还没": 1,
 "不要": 1, "不能": 1, "不可": 1, "不得": 1, "不必": 1, "不用": 1,
-"不曾": 1, "未曾": 1, "再也": 1, "打算": 1, "计划": 1, "些日子": 1, "家乡": 1, "故乡": 1, "保卫": 1, "保护": 1, "士兵": 1, "北京": 1, "下个月": 1, "上个月": 1, "这个月": 1, "有雨": 1, "医生": 1, "哥哥": 1, "明年": 1, "去年": 1, "今年": 1, "使不得": 1, "倘然": 1, "这等": 1, "那等": 1, "何等": 1, "一起": 1, "以后": 1, "以前": 1, "应该": 1, "可以": 1, "为什么": 1, "哪里": 1, "怎么": 1};
+"不曾": 1, "未曾": 1, "再也": 1, "打算": 1, "计划": 1, "些日子": 1, "家乡": 1, "故乡": 1, "保卫": 1, "保护": 1, "士兵": 1, "北京": 1, "下个月": 1, "上个月": 1, "这个月": 1, "有雨": 1, "医生": 1, "哥哥": 1, "明年": 1, "去年": 1, "今年": 1, "使不得": 1, "倘然": 1, "这等": 1, "那等": 1, "何等": 1, "一起": 1, "至今为止": 1, "至今": 1, "遇到": 1, "坏人": 1, "高兴": 1, "开心": 1, "每天": 1, "两句": 1, "满语": 1, "汉语": 1, "开始": 1, "手机": 1, "照片": 1, "删除": 1, "以后": 1, "以前": 1, "应该": 1, "可以": 1, "为什么": 1, "哪里": 1, "怎么": 1};
 /* 整句层常用词覆盖：《儿女英雄传》40 句实测（2026-12-17）发现真实分词首选
 常把功能词/常用词选错（我们 me、他们 tese、来 jio、见 to、在 bisu、把 jafakū…）。
 下表形式均在 ex-modern/ex-book 语料或主词典核实；词典没有的词不编造、仍标未知。
@@ -609,6 +621,13 @@ var ZH_LEX = {
 "今年": "ere aniya", "喜欢": "cihalambi", "士兵": "cooha", "保卫": "tuwakiyambi", "保护": "karmambi", "有雨": "aga agambi",
 "下个月": "ishun biya de", "上个月": "duleke biya de", "这个月": "ere biya de",
 "家乡": "boo", "故乡": "boo", "些日子": "udu inenggi", "日子": "inenggi",
+/* 2026-12-18 截图三句整词固定（语料核实/现代新拟待核，见清单21-23） */
+"高兴": "urgunjembi", "开心": "urgunjembi", "快乐": "urgunjembi",
+"至今": "tetele", "至今为止": "tetele", "遇到": "acambi", "遇见": "acambi",
+"坏人": "ehe niyalma", "坏": "ehe", "每天": "inenggidari",
+"两句": "juwe gisun", "满语": "manju gisun", "汉语": "nikan gisun",
+"开始": "deribumbi", "手机": "gala i gisun jaka", "照片": "helmesu",
+"删除": "waliyambi", "删": "waliyambi", "晚上": "yamji",
 "没有": "akū", "无": "akū", "未": "akū", "非": "waka"
 };
 /* 功能词/量词/后缀：不单独出词（着/得/地/儿/子/们/个/件/本/张/位/句/场/包/条/根/扇/间/座…） */
@@ -741,7 +760,7 @@ if (seg === "会" || seg === "能" || seg === "能够") { f.modal = "can"; retur
 if (seg === "可以") { f.modal = "may"; return;}
 if (seg === "应该" || seg === "应当" || seg === "该") { f.modal = "should"; return;}
 if (seg === "也" || seg === "也是") { adv.push("inu"); return;}
-if (seg === "都" || seg === "全部" || seg === "所有") { adv.push("gemu"); return;}
+if (seg === "都" || seg === "全部" || seg === "所有") { f.gemu = true; return;} /* gemu 紧贴动词前：jiha gemu waliyabuha */
 if (seg === "一起" || seg === "一同") { adv.push("uhei"); return;}
 if (seg === "再" || seg === "又") { adv.push("geli"); return;}
 if (seg === "还" || seg === "还是") { adv.push("kemuni"); return;}
@@ -971,6 +990,7 @@ if (obj.length && verb && (kind === "main" || kind === "conv" || kind === "volma
 else if (obj.length && verb && items.some(function (it) { return it.ba;})) pushW("be");
 dur.forEach(pushItem);
 if (!(verb && verb.w === "bumbi")) dat.forEach(pushItem);
+if (f.gemu) { pushW("gemu"); notes.push("全部/都用 gemu 紧贴动词前"); }
 postQ.forEach(pushItem);
 if (qwords.length || postQ.length) notes.push("疑问词在动词前");
 if (!verb && f.locative) {
@@ -1272,6 +1292,23 @@ return finish([(raw.charAt(0) === "这"? "ere": "tere") + " ai"], []);
 if (/[，；：]/.test(body)) {
 var mc0 = clauseDraft(body, "main");
 return finish(mc0.words, mc0.notes);
+}
+/* 情感谓语+否定从句：我很高兴至今没有遇到坏人。否定辖域在从句动词，
+不挂 urgunjembi；从句在前+ofi（因为）+jaci urgunjembi·待核。 */
+m = body.match(/^(我|你|他|她|我们|你们|他们|她们)(很|非常|真)?(高兴|开心|快乐)(至今为止|至今|到现在)?(没有|没|不曾)(.+)$/);
+if (m) {
+var emoSub = clauseDraft((m[4]? "至今": "") + "没有" + m[6], "main");
+var emoSubj = ZH_LEX[m[1]] || "bi";
+return finish([emoSubj].concat(emoSub.words, ["ofi", "jaci", "urgunjembi"]),
+["很高兴+否定从句：否定挂从句动词，ofi+jaci urgunjembi·待核"].concat(emoSub.notes));
+}
+/* 从X开始：我从今天开始每天学习… -> enenggi ci deribume …（待核） */
+m = body.match(/^(我|你|他|她|我们|你们|他们|她们)?从(今天|明天|现在|今年|明年)开始(.+)$/);
+if (m) {
+var startRest = clauseDraft((m[1] || "") + m[3], "main");
+var startTime = ZH_LEX[m[2]] || m[2];
+return finish([startTime, "ci", "deribume"].concat(startRest.words),
+["从X开始用 X ci deribume·待核"].concat(startRest.notes));
 }
 /* 长难句：从句在前、主句在后 */
 var patterns = [
