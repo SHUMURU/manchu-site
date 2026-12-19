@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var VERSION = "2026.12.19-87";
+  var VERSION = "2026.12.19-88";
   var $ = function (id) { return document.getElementById(id); };
   var LS = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
              set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -323,13 +323,14 @@
     h += audioWordHTML(w);
     var tot = bs.length + ms.length;
     h += '<p class="excount">共 ' + tot + " 个例句" + (tot >= 3 ? "，每句标出不同的用法角度" : "（还不到 3 个，待补）") + "。</p>";
-    h += '<div class="exsec">书中例句 <span class="tag bk">真实语料</span>' + (bs.length ? ' <span class="exn">' + bs.length + " 句</span>" : "") + "</div>";
-    h += '<p class="exnote">原句取自你的逐句对照转写和进阶教程（清代原典），汉译是你自己的稿子；拼写照原书，不改。每个词最多选 3 句，尽量是不同的用法（不同变化形、格助词、搭配、疑问/否定）。朗读的声音：说话人性别明确的句子（如「国王说：……」「姑娘回答：……」）固定用男声或女声；性别看不出来的，同一个词下面按顺序男声、女声、男声、女声……轮流读。</p>';
-    var vst = { n: 0 };   // 例句的声音：说话人性别明确的固定男/女，其余按顺序 男、女、男、女（书中例句和日常例句连着数）
-    h += bs.length ? bs.map(function (e, i) { return exHTML("b", e, w, i, vst); }).join("") : '<p class="exempty">语料里没有找到包含「' + esc(w) + '」或它的变化形的句子。</p>';
+    /* 展示顺序（2026-12-19 用户要求）：现代口语日常例句在前，古文献书中例句在后 */
+    var vst = { n: 0 };   // 例句的声音：说话人性别明确的固定男/女，其余按顺序 男、女、男、女（日常例句和书中例句连着数）
     h += '<div class="exsec">日常例句 <span class="tag zn">自拟·待核</span>' + (ms.length ? ' <span class="exn">' + ms.length + " 句</span>" : "") + "</div>";
-    h += '<p class="exnote">用现代人日常说话的口吻（吃穿住行、家人、学校、买东西、工作、心情）写的穆麟德转写满语。是我们自己写的，没有母语者审校，不是文献里的原句；用词只取词典、教程、语料里出现过的，动词变化形按本站规则生成。</p>';
+    h += '<p class="exnote">用现代人日常说话的口吻（吃穿住行、家人、学校、买东西、工作、心情）写的穆麟德转写满语。是我们自己写的，没有母语者审校，不是文献里的原句；用词只取词典、教程、语料里出现过的，动词变化形按本站规则生成。朗读的声音：说话人性别明确的句子（如「国王说：……」「姑娘回答：……」）固定用男声或女声；性别看不出来的，同一个词下面按顺序男声、女声、男声、女声……轮流读。</p>';
     h += ms.length ? ms.map(function (e, i) { return exHTML("m", e, w, i, vst); }).join("") : '<p class="exempty">这个词还没有写日常例句。</p>';
+    h += '<div class="exsec">书中例句 <span class="tag bk">真实语料</span>' + (bs.length ? ' <span class="exn">' + bs.length + " 句</span>" : "") + "</div>";
+    h += '<p class="exnote">原句取自你的逐句对照转写和进阶教程（清代原典），汉译是你自己的稿子；拼写照原书，不改。每个词最多选 3 句，尽量是不同的用法（不同变化形、格助词、搭配、疑问/否定）。</p>';
+    h += bs.length ? bs.map(function (e, i) { return exHTML("b", e, w, i, vst); }).join("") : '<p class="exempty">语料里没有找到包含「' + esc(w) + '」或它的变化形的句子。</p>';
     h += sibeSection(w);
     return h;
   }
@@ -496,10 +497,18 @@
     if (row.alts.length) h += '<div class="falts">' + (row.unsure ? "<b>可能的另一写法</b>（未证实，请对照词典）：" : "<b>另一写法</b>（语料或书中拼法）：") + row.alts.map(function (a) { return '<button class="chip" data-a="ins" data-t="' + esc(a) + '">' + esc(a) + "</button>"; }).join("") + "</div>";
     if (row.unsure) h += '<div class="fwarn">「' + esc(row.main) + "」是按元音和谐规则生成的；这个动词的完成形在语料和维基词典里都没找到，-ha/-he、-ka/-ke 到底用哪个要查词典。</div>";
     if (!ex) { h += '<p class="exempty">' + (MExamples.verbLoaded() ? "" : "正在加载例句…") + "</p>"; return h + "</div>"; }
+    /* 展示顺序（2026-12-19 用户要求）：现代自拟示范句在前，古文献书中原句在后 */
+    var cs = ex.custom.length ? ex.custom : ex.model.slice(0, 1);
+    if (gd) cs = cs.concat(gd.cons.filter(function (c) { return !cs.some(function (x) { return x.rom === c.rom; }); }));
+    if (cs.length) {
+      h += '<div class="exsec">自拟示范句 <span class="tag zn">自拟·待核</span></div>';
+      if (gd) h += '<p class="exnote">这些是我们按教科书句型自己写的句子，不是文献原句，没有母语者审校。</p>';
+      h += cs.map(function (e) { var ss = e.v ? MVerbs.surfaces(e.v, row.id) : surfs; return vExHTML(e, "m", ss); }).join("");
+    }
     if (ex.real.length) {
       h += '<div class="exsec">本词·书中原句 <span class="tag bk">真实语料</span> <span class="exn">' + lemma + " 的这个形式在语料里出现 " + ex.count + " 次</span></div>";
       h += ex.real.map(function (e) { return vExHTML(e, "b", surfs); }).join("");
-    } else h += '<p class="exempty">书中没有找到「' + esc(lemma) + "」的这个形式（" + esc(row.main) + "）。下面是同一形式在别的动词上的真实用例，和自拟示范句。</p>";
+    } else h += '<p class="exempty">书中没有找到「' + esc(lemma) + "」的这个形式（" + esc(row.main) + "）。下面是同一形式在别的动词上的真实用例。</p>";
     if (ex.other.length) {
       h += '<div class="exsec">同形·其他动词的书中原句 <span class="tag bk">真实语料</span></div>';
       h += ex.other.map(function (e) { return vExHTML(e, "b", []); }).join("");
@@ -507,13 +516,6 @@
     if (gd && gd.real.length) {
       h += '<div class="exsec">更多书中原句 <span class="tag bk">真实语料</span></div>';
       h += gd.real.map(function (e) { return vExHTML(e, "b", []); }).join("");
-    }
-    var cs = ex.custom.length ? ex.custom : ex.model.slice(0, 1);
-    if (gd) cs = cs.concat(gd.cons.filter(function (c) { return !cs.some(function (x) { return x.rom === c.rom; }); }));
-    if (cs.length) {
-      h += '<div class="exsec">自拟示范句 <span class="tag zn">自拟·待核</span></div>';
-      if (gd) h += '<p class="exnote">这些是我们按教科书句型自己写的句子，不是文献原句，没有母语者审校。</p>';
-      h += cs.map(function (e) { var ss = e.v ? MVerbs.surfaces(e.v, row.id) : surfs; return vExHTML(e, "m", ss); }).join("");
     }
     if (gd && gd.sb.length) {
       if (MAudio.loaded()) {

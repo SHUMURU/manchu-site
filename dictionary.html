@@ -131,8 +131,9 @@ function ttsBtnHtml(kind,text){
 function examplesHtml(rom){
   var e=(window.DICT_EXAMPLES||{})[rom]; if(!e) return '';
   var h='<div class="dict-ex">';
-  if(e.b) h+='<p class="small"><span class="badge ok">书中例句</span> <span class="rom">'+esc(e.b[0])+'</span> '+esc(e.b[1])+(e.b[2]?' <span class="small">（'+esc(e.b[2])+'）</span>':'')+'</p>';
+  /* 展示顺序（2026-12-19 用户要求）：现代口语例句在前，古文献书中例句在后 */
   if(e.m) h+='<p class="small"><span class="badge check">新拟·待校订</span> <span class="rom">'+esc(e.m[0])+'</span> '+esc(e.m[1])+'</p>';
+  if(e.b) h+='<p class="small"><span class="badge ok">书中例句</span> <span class="rom">'+esc(e.b[0])+'</span> '+esc(e.b[1])+(e.b[2]?' <span class="small">（'+esc(e.b[2])+'）</span>':'')+'</p>';
   return h+'</div>';
 }
 function gramNoteHtml(rom){
@@ -229,7 +230,7 @@ function render(){
       return '<article class="entry"><div class="mnc-col"><span data-mnc="'+esc(e.rom)+'"></span></div>'+
         '<div class="info"><div><span class="rom">'+esc(e.rom)+'</span></div>'+
          '<dl>'+glossRows(e.rom,e.zh,e.en,e.ja||'',e.mt)+'</dl>'+ttsBtnHtml('w',e.rom)+
-        examplesHtml(e.rom)+modernExHtml(e.rom)+'<div class="foot"><span class="badge ok">'+esc(e.src)+'</span>'+
+        modernExHtml(e.rom)+examplesHtml(e.rom)+'<div class="foot"><span class="badge ok">'+esc(e.src)+'</span>'+
         (e.note?'<span class="small">'+esc(e.note)+'</span>':'')+'</div></div></article>';
     }).join('');
   }
