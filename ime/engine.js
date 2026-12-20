@@ -13,6 +13,10 @@
 
   /* 2026-12-10 用户确认删除：53个无中文释义待核词。只排除无中文释义条目；
      同词形若在主词典等层有中文释义，仍保留。例句原文不受影响。 */
+  /* 2026-12-20 用户下令删除：8个无朗读词条（7个转写混入满文字母 ᡱ 的待核借词
+     + 1个带省略号短语）。无条件排除，不论有无释义。 */
+  var EXCLUDE_DELETED = {"deoᡱi":1,"ᡱi":1,"minᡱi":1,"mudangga ᡱi":1,"ᡱiming":1,"ᡱilembi":1,"ᡱiming baha":1,"… jalin":1};
+
   var EXCLUDE_UNGLOSSED = {"tung":1,"jong":1,"tsang":1,"tsan":1,"gang":1,"in":1,"seheni":1,"sing":1,"jir":1,"kalang":1,"sung":1,"kin":1,"giyou":1,"miyar":1,"lar":1,"hūnin":1,"dakūla":1,"biyan":1,"ling":1,"tsy":1,"euren":1,"dorhon":1,"fo":1,"iming":1,"surihe":1,"giyoo":1,"liyoo":1,"niyuk":1,"jiyan":1,"kuwecike":1,"jajihi":1,"falha":1,"hiung":1,"fosok":1,"midagan":1,"kakūng":1,"katak":1,"kanggūr":1,"kanggir":1,"kinggir":1,"konggir":1,"hiu":1,"fai":1,"sir":1,"lir":1,"fiyar":1,"daran":1,"niuwari":1,"doulame":1,"liušon":1,"a":1,"deri":1,"jasak":1};
 
   /* 2026-12-10 全站审计：语料里的变体形/屈折形，本身无释义、0例句，
@@ -50,6 +54,7 @@
       var gm = glossMap[it.w];
       if (gm && gm[1] && (!it.zh || /现代新词|新满汉大词典.*条目概括|御制增订清文鉴/.test(gm[2] || ""))) { it.zh = gm[1]; it.zhSrc = "g"; it.glossNote = gm[2] || it.glossNote || ""; }
       if (!it.zh && ALIAS_GLOSS[it.w]) { it.zh = ALIAS_GLOSS[it.w]; it.zhSrc = "g"; }
+      if (EXCLUDE_DELETED[it.w]) return;
       if (EXCLUDE_UNGLOSSED[it.w] && !it.zh) return;
       it.k = fold(it.w); it.multi = it.w.indexOf(" ") >= 0;
       var old = self.byWord[it.w];
@@ -135,6 +140,6 @@
   };
 
   g.MEngine = { Engine: Engine, fold: fold, shortcuts: shortcuts,
-    isExcluded: function (w, zh) { return !!EXCLUDE_UNGLOSSED[w] && !zh; } };
+    isExcluded: function (w, zh) { return !!EXCLUDE_DELETED[w] || (!!EXCLUDE_UNGLOSSED[w] && !zh); } };
   if (typeof module !== "undefined") module.exports = g.MEngine;
 })(typeof window !== "undefined" ? window : globalThis);
