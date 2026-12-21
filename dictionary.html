@@ -56,7 +56,7 @@
 <script src="assets/js/dict-data.js"></script>
 <script src="assets/js/dict-grammar.js"></script>
 <script src="assets/js/dict-handbook.js?v=2026.12.09-38"></script>
-<script src="assets/js/dict-gloss-fix.js?v=2026.12.18-85"></script>
+<script src="assets/js/dict-gloss-fix.js?v=2026.12.21-90"></script>
 <script src="assets/js/dict-gloss-i18n-a.js?v=2026.12.17-79"></script>
 <script src="assets/js/vocab-advanced.js"></script>
 <script src="assets/js/dict-examples.js?v=2026.12.15-62"></script>
@@ -111,9 +111,9 @@ function gramSearchHtml(q){
 var modernLoaded=false;
 function loadModern(cb){
   if(modernLoaded){cb&&cb();return;}
-  var n=0; ['ime/data/ex-modern.js','ime/data/tts-mn-modern59.js'].forEach(function(src){
+  var n=0; ['ime/data/ex-modern.js?v=2026.12.21-90','ime/data/tts-mn-modern59.js','ime/data/tts-mn-sibe20261220-1.js?v=2026.12.21-90','ime/data/tts-mn-sibe20261220-2.js?v=2026.12.21-90','ime/data/tts-mn-sibe20261220-3.js?v=2026.12.21-90'].forEach(function(src){
     var s=document.createElement('script'); s.src=src;
-    s.onload=s.onerror=function(){ if(++n===2){modernLoaded=true; cb&&cb();} };
+    s.onload=s.onerror=function(){ if(++n===5){modernLoaded=true; cb&&cb();} };
     document.head.appendChild(s);
   });
 }
