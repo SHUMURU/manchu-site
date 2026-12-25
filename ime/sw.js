@@ -1,6 +1,6 @@
 /* 离线缓存。改文件后把 VERSION 加一。核心文件预缓存；例句数据首次打开例句时再缓存（太大，放进 addAll 会导致更新安装失败，旧版会一直卡住）。
  * HTML/JS/CSS 走网络优先，这样打开页面就能拿到新版本；字体和词典走缓存优先。 */
-var VERSION = "mime-2026.12.23-91";
+var VERSION = "mime-2026.12.25-92";
 var CORE = ["./index.html", "./", "app.css", "app.js", "i18n.js", "../assets/js/dict-gloss-i18n-a.js", "zh-search.js", "translate.js", "zh-search.css", "engine.js", "examples.js", "audio.js", "tts.js", "mnc.js", "verbs.js", "phon.js", "phon-svg.js", "data/phon.js", "data/tts2.js",
   "data/dict-primary.js", "data/dict-wiktionary.js", "data/ngram.js", "data/dict-corpus-gloss.js", "data/tts-mn-female.js", "data/tts-mn-female2.js", "data/tts-mn-female3.js", "data/tts-mn-new.js", "data/tts-mn-exa1.js", "data/tts-mn-exa2.js", "data/tts-mn-efix.js", "../assets/js/word-history.js", "data/verb-prof.js",
   "fonts/NotoSansMongolian-Regular.woff2", "fonts/OFL.txt",
@@ -33,9 +33,20 @@ function networkFirst(req) {
   });
 }
 function cacheFirst(req) {
-  return caches.match(req, { ignoreSearch: true }).then(function (hit) {
-    var net = fetch(req).then(function (res) { return put(req, res); }).catch(function () { return hit; });
-    return hit || net;
+  /* 2026-12-25 修复 hergen 仍无声：旧版 ignoreSearch:true 会把 ?v=90 的旧音频包
+   * 当作 ?v=91 的命中直接喂给页面（后台更新的新包另存一条、永远轮不到），
+   * 新例句键不在旧包里就落到不存在的 Piper 文件、无声。现改为精确匹配（含 ?v=）：
+   * 版本号变了就联网取新包；断网时才退回任意版本的旧缓存（有声总比没声好）。
+   * 带 ?v= 的精确命中不再后台重取，避免每次打开重下几十 MB 音频包。 */
+  return caches.match(req).then(function (hit) {
+    if (hit) {
+      if (/[?&]v=/.test(req.url)) return hit;
+      var net = fetch(req).then(function (res) { return put(req, res); }).catch(function () { return hit; });
+      return hit || net;
+    }
+    return fetch(req).then(function (res) { return put(req, res); }).catch(function () {
+      return caches.match(req, { ignoreSearch: true });
+    });
   });
 }
 self.addEventListener("fetch", function (e) {
