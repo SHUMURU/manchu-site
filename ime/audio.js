@@ -1,49 +1,13 @@
-/* 锡伯语录音（Mini Buleku，CC BY-NC-ND 4.0）。
- * 录音文件不放在本站：点播放时才从 minibuleku.github.io 下载原文件（该站允许跨域读取），存进本机 Cache（mbaudio-v1），之后离线也能播。
- * 为了在 iOS Safari 上可靠播放：先以 blob 取回再播，不经过 Service Worker 的 Range 请求；整个页面共用一个 <audio>，在点击的同一时刻先“解锁”。
- * 不拼接、不剪辑、不改动任何录音。索引数据 data/audio.js 懒加载。
- * 响度：对 50 条锡伯语原声和 40 条机器合成 mp3 测了 EBU R128。锡伯语平均 −25.2 LUFS（中位 −25.2，标准差 1.6），
- * 机器合成平均 −16.5 LUFS（中位 −16.7，标准差 2.0），合成音大约高 8.7 dB，峰值几乎顶满（约 −0.5 dBFS）。
- * 为了两边听起来平衡，播放合成音时经过 Web Audio 的 GainNode 调整响度；文件本身不改。
- * 2026.12.06-9 起整体加大约 3 dB：合成音 0.4（−8 dB）→ 0.56（−5 dB，+2.9 dB）；锡伯语原声 1.0 → 1.26（+2 dB）。
- * 锡伯语 4,274 条原声峰值最高 −1.4 dBFS（99% 低于 −3.2 dBFS），+2 dB 后只有 5 条会超出 0 dBFS（≤0.6 dB），合成音峰值 ≈ −0.5 dBFS × 0.56 不会削波。
- * 加大后：合成音约 −21.6 LUFS，锡伯语约 −23.2 LUFS（合成音稍响，符合“稍微加大合成声音”）。
- * 2026.12.06-10：用户说蓝色（锡伯语）现在正好，紫色（合成）偏小。合成音全部重新生成（峰值压到 −2 dBFS，文件平均 −18.8 LUFS）。
- * 各抽 600 条重新测：锡伯语文件 −25.7 LUFS，×1.26 后 −23.7；但合成音低频（<300 Hz）多、1–4 kHz 少，手机外放（400 Hz 以下基本出不来）
- * 时会比全频段 LUFS 显得小约 2.5 dB。按“手机外放”加权（两级 400 Hz 高通后再测 LUFS）：锡伯语 ×1.26 后 −28.8，合成文件 −26.5，
- * 所以合成音增益取 0.86（−1.3 dB）→ −27.8，比蓝色高约 1 dB（全频段 −20.1）。峰值 ≤ −0.3 dBFS × 0.86 不会削波，另有 WaveShaper 限幅兜底。
- * iOS Safari 会忽略 <audio>.volume，所以必须走 Web Audio；AudioContext 在用户点击的同一时刻创建/resume。失败则退回 element.volume（桌面可用）。 */
+/* 机器合成朗读播放器：整个页面共用一个 <audio>，点击同一时刻解锁（iOS Safari）。
+ * 合成音播放副本加约 220ms 开头静音，整句先拼接再播；响度经 Web Audio GainNode 调整，文件本身不改。
+ * 2026-12-30 起只播本站机器合成朗读。 */
 (function (g) {
   "use strict";
-  var CACHE_MB = "mbaudio-v1", loadP = null, a = null, unlocked = false, cur = null, objUrl = null, token = 0, seq = null, gapUrl = null, urls = [];
-  var TTS_GAIN = 0.86, SIBE_GAIN = 1.26, LEAD_MS = 220, ctx = null, mediaSrc = null, gainNode = null, limiter = null, wa = false;   // 0.86 ＝ −1.3 dB，1.26 ＝ +2 dB；wa＝Web Audio 已接通
+  var CACHE_MB = "mbaudio-v1", a = null, unlocked = false, cur = null, objUrl = null, token = 0, seq = null, gapUrl = null, urls = [];
+  var TTS_GAIN = 0.86, LEAD_MS = 220, ctx = null, mediaSrc = null, gainNode = null, limiter = null, wa = false;   // 0.86 ＝ −1.3 dB；wa＝Web Audio 已接通
   var SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
   var Au = { onError: null };
 
-  function load() {
-    if (g.AUD_W) return Promise.resolve();
-    if (loadP) return loadP;
-    loadP = new Promise(function (res, rej) {
-      var s = document.createElement("script"); s.src = "data/audio.js";
-      s.onload = function () { res(); }; s.onerror = function () { loadP = null; rej(new Error("data/audio.js")); };
-      document.head.appendChild(s);
-    });
-    return loadP;
-  }
-  Au.ready = load;
-  Au.loaded = function () { return !!g.AUD_W; };
-  Au.url = function (path) { return g.AUD_BASE + path; };
-  /* 词 -> 路径 */
-  Au.word = function (w) { var n = g.AUD_W && g.AUD_W[w]; return n ? "e_s_" + n + ".mp3" : ""; };
-  Au.wordWritten = function (w) { var n = g.AUD_E && g.AUD_E[w]; return n ? "dict_extra/e_w_" + n + ".mp3" : ""; };
-  Au.sentence = function (i) {
-    var s = g.AUD_S[i];
-    return { i: i, src: s[0], spoken: s[2], written: s[3], zh: s[4], en: s[5], cat: s[6],
-      spokenPath: s[0] === "p" ? "Phrasebook/" + s[1] + ".mp3" : "dict_extra/s_s_" + s[1] + ".mp3",
-      writtenPath: s[7] ? "dict_extra/s_w_" + s[1] + ".mp3" : "" };
-  };
-  Au.linked = function (w) { return (g.AUD_X && g.AUD_X[w]) || []; };
-  Au.count = function () { return g.AUD_W ? { words: Object.keys(g.AUD_W).length, sentences: g.AUD_S.length } : null; };
 
   function el() {
     if (!a) {
@@ -114,7 +78,7 @@
     if (wa === true && gainNode) { try { gainNode.gain.value = v; } catch (e) {} if (a) try { a.volume = 1; } catch (e) {} }
     else if (a) { try { a.volume = Math.min(1, v); } catch (e) {} }   // element.volume 不能超过 1
   }
-  function gainOf(cacheName) { return cacheName === CACHE_MB ? SIBE_GAIN : TTS_GAIN; }
+  function gainOf(cacheName) { return TTS_GAIN; }
   function mark(btn, st) {
     if (!btn) return;
     btn.dataset.st = st || "";
@@ -135,7 +99,7 @@
   Au.stop = reset;
   Au.state = function () { return a ? { src: a.src, paused: a.paused, t: a.currentTime, dur: a.duration, ended: a.ended, gain: Au.gain(), wa: wa === true } : null; };
   Au.gain = function () { return (wa === true && gainNode) ? gainNode.gain.value : (a ? a.volume : 1); };
-  Au.TTS_GAIN = TTS_GAIN; Au.SIBE_GAIN = SIBE_GAIN;
+  Au.TTS_GAIN = TTS_GAIN;
 
   /* 取 blob：先看本机缓存，再联网；联网成功就缓存一份（点播时缓存） */
   function getBlob(url, cacheName) {
@@ -157,7 +121,7 @@
    * 但 iOS/AudioContext 起播与逐词换 src 仍可能吃掉这一小段。机器合成音统一在播放副本前加
    * 约220ms（实际听感时长；0.7倍速时按比例缩短源时长）静音，词间原有停顿不变。
    * 整句朗读先把各词解码拼成一条 WAV 再播，避免每个词换 src 时词头被吃；解码失败退回旧顺序播放并前置静音段。
-   * 锡伯语原声不拼接、不改动，仍按原文件播放。 */
+   */
   function decodeCtx() {
     if (ctx && ctx.decodeAudioData) return ctx;
     var AC = g.AudioContext || g.webkitAudioContext;
@@ -279,9 +243,8 @@
   Au.LEAD_MS = LEAD_MS;
   Au._withLead = withLead;
   Au._wavBlob = wavBlob;
-  Au.cached = function (path) { return g.caches ? caches.open(CACHE_MB).then(function (ca) { return ca.match(Au.url(path)); }).then(function (h) { return !!h; }, function () { return false; }) : Promise.resolve(false); };
 
-  /* 通用：播放一个地址（cacheName＝存放缓存的名字）。Mini Buleku 与本站机器合成共用同一个 <audio>。 */
+  /* 通用：播放一个地址（cacheName＝存放缓存的名字）。 */
   Au.playUrl = function (url, btn, cacheName, rate) {
     var x = el(); unlock();                                   // 同步：在用户点击里
     if (cur === btn && btn) { reset(); return; }               // 再点一次＝停止
@@ -290,8 +253,8 @@
     try { x.preservesPitch = true; x.playbackRate = rate || 1; } catch (e) {}
     getBlob(url, cacheName).then(function (blob) {
       if (my !== token) return;
-      // 机器合成音加开头静音；锡伯语原声（CACHE_MB）不改动。解码失败用原文件。
-      var prep = cacheName === CACHE_MB ? Promise.resolve(blob) : withLead(blob, rate || 1).catch(function () { return blob; });
+      // 机器合成音加开头静音；解码失败用原文件。
+      var prep = withLead(blob, rate || 1).catch(function () { return blob; });
       return prep.then(function (playBlob) {
       if (my !== token) return;
       setGain(gainOf(cacheName));
@@ -371,11 +334,6 @@
       });
     });
   };
-  Au.play = function (path, btn) { Au.playUrl(Au.url(path), btn, CACHE_MB); };
   Au.getBlob = getBlob;
-  document.addEventListener("click", function (e) {
-    var b = e.target.closest && e.target.closest("button[data-aud]");
-    if (b) { e.preventDefault(); Au.play(b.dataset.aud, b); }
-  });
   g.MAudio = Au;
 })(typeof window !== "undefined" ? window : globalThis);

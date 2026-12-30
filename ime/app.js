@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var VERSION = "2026.12.26-93";
+  var VERSION = "2026.12.30-94";
   var $ = function (id) { return document.getElementById(id); };
   var LS = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
              set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -73,7 +73,6 @@
     if (it.form) return it.form.all ? "" : '<span class="tag fm">' + T("tag_form") + '</span>';
     if (isNext) t += '<span class="tag next">' + T("tag_next") + '</span>';
     if (it.flag) t += '<span class="tag dh">' + T("tag_check") + '</span>';
-    if (it.ref && it.ref.indexOf("Mini Buleku（锡伯语）#") === 0) t += '<span class="tag sb">' + T("tag_sibe") + '</span>';
     if (it.ref && it.ref.indexOf("Harlez 1884") === 0) t += '<span class="tag tr">' + T("tag_tr") + '</span>';
     if (it.src === "w") t += '<span class="tag wk">' + T("tag_wiki") + '</span>';
     if (it.src === "c") t += '<span class="tag cp">' + T("tag_corpus") + '</span>';
@@ -250,9 +249,7 @@
     h += '<div class="btns"><button data-a="lat">复制拉丁</button><button data-a="mnc">复制满文</button><button data-a="conv">转满文</button><button data-a="use">加到输入框</button></div></div>';
     return h;
   }
-  /* ---- 锡伯语录音（Mini Buleku）：单词发音 + 锡伯语有声例句 ---- */
-  var AUD_LICENSE = '<a href="https://minibuleku.github.io/" target="_blank" rel="noopener">Mini Buleku</a>（minibuleku.github.io）· 发音人 孟荣路 · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.zh-hans" target="_blank" rel="noopener">CC BY-NC-ND 4.0</a>';
-  /* ---- 机器合成朗读（Piper 土耳其语声音；非母语、仅供参考）：每个词、每个例句各一个紫色按钮，和锡伯语真人录音按钮分开 ---- */
+  /* ---- 机器合成朗读（Piper 土耳其语声音；非母语、仅供参考）：每个词、每个例句各一个紫色按钮 ---- */
   var TTS_LBL = "机器合成·非母语";
   /* 一个紫色按钮：voice 'A' 男声 ♂ / 'D' 女声 ♀（kind w 词头与变形、s 例句）。没有这个文本的录音就不出按钮。
    * label 可覆盖按钮文案（非动词单词只写「朗读」，图标仍 ♀、data-v=D 以便蒙古女声覆盖层生效）。 */
@@ -285,34 +282,6 @@
     var v = MTts.pick(text, vst), b = ttsBtn(text, "s", false, aria, v);
     return b ? '<div class="audrow trow">' + b + "</div>" : "";
   }
-  function audBtn(path, label, alt, aria) { return '<button class="abtn' + (alt ? " alt" : "") + '" data-aud="' + esc(path) + '" data-lbl="' + esc(label) + '" aria-label="' + esc(aria || label) + '" aria-pressed="false">▶ ' + esc(label) + "</button>"; }
-  function audioWordHTML(w) {
-    if (!MAudio.loaded()) return "";
-    var p = MAudio.word(w); if (!p) return "";
-    var h = '<div class="audw"><div class="audrow">' + audBtn(p, "锡伯语口语·同源词", false, "播放 " + w + " 的锡伯语口语录音（同源词，不是满语读音）");
-    var pw = MAudio.wordWritten(w); if (pw) h += audBtn(pw, "书面读法·锡伯语", true, "播放 " + w + " 的锡伯语书面读法录音");
-    return h + '</div><p class="audnote">这是<b>锡伯语</b>发音人读的<b>同源词</b>，<b>不是满语读音</b>，也不是这个词的标准满语读法。录音：' + AUD_LICENSE + '；原样播放，未剪辑。</p></div>';
-  }
-  function sibeItem(i, w) {
-    var s = MAudio.sentence(i);
-    var h = '<div class="sbex"><div class="sp"><b>口语转写</b> ' + esc(s.spoken) + '</div><div class="lat"><b class="lb">书面罗马字</b> ' + (w ? markWord(s.written, w) : esc(s.written)) + '</div><div class="zh">' + esc(s.zh) + "</div>";
-    if (s.en) h += '<div class="en">' + esc(s.en) + "</div>";
-    h += '<div class="audrow">' + audBtn(s.spokenPath, "锡伯语口语", false, "播放这句的锡伯语口语录音");
-    if (s.writtenPath) h += audBtn(s.writtenPath, "书面读法", true, "播放这句的锡伯语书面读法录音");
-    h += "</div>";
-    var tb = ttsBtn(sibeMoll(s.written), "s", false, "机器合成朗读这句的书面罗马字（非母语，和孟荣路的录音对比）", MTts.pick(sibeMoll(s.written), null));
-    if (tb) h += '<div class="audrow trow">' + tb + '</div><p class="audnote cmp">蓝色＝孟荣路读的<b>锡伯语口语</b>（真人录音）；紫色＝按<b>书面罗马字</b>机器合成（非母语），可以对比口语和书面读法的差别。</p>';
-    return h + "</div>";
-  }
-  /* Mini Buleku 的书面罗马字：x＝š、v＝ū，换成穆麟德转写再合成 */
-  function sibeMoll(t) { return String(t).toLowerCase().replace(/x/g, "š").replace(/v/g, "ū"); }
-  function sibeSection(w) {
-    if (!MAudio.loaded()) return "";
-    var ix = MAudio.linked(w); if (!ix.length) return "";
-    return '<div class="exsec sb">锡伯语有声例句 <span class="tag sb">锡伯语 · 非满语</span></div>' +
-      '<p class="exnote">下面是<b>锡伯语</b>口语录音和转写，与上面的满语例句分开：口语转写是锡伯语的实际读音，书面罗马字（原表记，x＝š、v＝ū）是对应的书面写法，不是满语文献里的原句。</p>' +
-      ix.map(function (i) { return sibeItem(i, w); }).join("") + '<p class="audnote">录音：' + AUD_LICENSE + '；原样播放，未剪辑。</p>';
-  }
   function renderDetail(it) {
     var w = it.w, bs = MExamples.books(w), ms = MExamples.modern(w), h = "";
     var vi = verbInfo(w);
@@ -320,7 +289,6 @@
     h += '<div class="ttsw">' + ttsRow(w, "w") + '<p class="audnote">' + (isVerbWord(w)
       ? "机器合成的男声、女声按规则读这个转写，<b>不是母语者录音</b>，只能当参考。动词保持原口音。"
       : "机器合成朗读按规则读这个转写，<b>不是母语者录音</b>，只能当参考。非动词词逐步换蒙古女声（已覆盖 " + MTts.mnCount() + " 个词），未覆盖的暂播旧女声。") + "</p></div>";
-    h += audioWordHTML(w);
     var tot = bs.length + ms.length;
     h += '<p class="excount">共 ' + tot + " 个例句" + (tot >= 3 ? "，每句标出不同的用法角度" : "（还不到 3 个，待补）") + "。</p>";
     /* 展示顺序（2026-12-19 用户要求）：现代口语日常例句在前，古文献书中例句在后 */
@@ -331,7 +299,6 @@
     h += '<div class="exsec">书中例句 <span class="tag bk">真实语料</span>' + (bs.length ? ' <span class="exn">' + bs.length + " 句</span>" : "") + "</div>";
     h += '<p class="exnote">原句取自你的逐句对照转写和进阶教程（清代原典），汉译是你自己的稿子；拼写照原书，不改。每个词最多选 3 句，尽量是不同的用法（不同变化形、格助词、搭配、疑问/否定）。</p>';
     h += bs.length ? bs.map(function (e, i) { return exHTML("b", e, w, i, vst); }).join("") : '<p class="exempty">语料里没有找到包含「' + esc(w) + '」或它的变化形的句子。</p>';
-    h += sibeSection(w);
     return h;
   }
   /* 每个例句下面直接显示满文（竖写小字）；文字用 textContent 填，避免转义问题 */
@@ -352,8 +319,7 @@
     $("shBody").innerHTML = '<p class="exempty">正在加载例句…</p>';
     $("sheetbg").hidden = false; $("sheet").hidden = false; document.body.style.overflow = "hidden";
     var cur = it;
-    var pa = MAudio.ready().catch(function () {});
-    MExamples.ready().then(function () { return pa; }).then(function () { if (sheetItem === cur) { $("shBody").innerHTML = renderDetail(cur); fillMini($("shBody"), cur.w); } },
+    MExamples.ready().then(function () { if (sheetItem === cur) { $("shBody").innerHTML = renderDetail(cur); fillMini($("shBody"), cur.w); } },
       function () { if (sheetItem === cur) $("shBody").innerHTML = '<p class="exempty">例句还没下载。联网打开一次后，以后离线也能看。</p>'; });
   }
   function closeDetail() { MAudio.stop(); sheetItem = null; $("sheet").hidden = true; $("sheetbg").hidden = true; document.body.style.overflow = ""; }
@@ -517,14 +483,6 @@
       h += '<div class="exsec">更多书中原句 <span class="tag bk">真实语料</span></div>';
       h += gd.real.map(function (e) { return vExHTML(e, "b", []); }).join("");
     }
-    if (gd && gd.sb.length) {
-      if (MAudio.loaded()) {
-        h += '<div class="exsec sb">锡伯语口语对照 <span class="tag sb">锡伯语 · 非满语</span></div>';
-        h += '<p class="exnote">下面是 Mini Buleku 里用到这个句型的<b>锡伯语</b>句子：<b>蓝色</b>按钮是锡伯语发音人<b>孟荣路</b>的真人录音（锡伯语口语，不是书面满语的读法），<b>紫色</b>按钮是按书面罗马字机器合成的读法（非母语）。书面罗马字是原表记（x＝š、v＝ū）。</p>';
-        h += gd.sb.map(function (x) { return '<div class="sbwrap"><p class="sbnote">' + esc(x[1]) + "</p>" + sibeItem(x[0], "") + "</div>"; }).join("");
-        h += '<p class="audnote">录音：' + AUD_LICENSE + '；原样播放，未剪辑、未拼接。</p>';
-      } else h += '<p class="exempty" data-sbwait="1">正在加载锡伯语录音索引…</p>';
-    }
     return h + "</div>";
   }
   function openVerb(lemma, focusId, foundW, noPush) {
@@ -550,7 +508,6 @@
       if (fv && !fv.self) h += '<div class="vfound">你打的 <b>' + esc(foundW) + "</b> ＝ " + esc(lemma) + " 的<b>" + esc(fv.label) + "</b>" + (fv.exact ? "" : "（拼写与规则默认形不同，按语料/书中写法也可成立）") + "</div>";
     }
     h += '<div class="ttsw">' + (E.byWord[lemma] ? ttsRow(lemma, "w") : "") + '<p class="audnote">动词原形有男声、女声两个按钮，每个形式右边的 ♂ 是机器合成的男声（按规则读转写，<b>非母语</b>，只能当参考）；动词保持原口音。</p></div>';
-    h += '<div id="vaud"></div>';
     var gi = -1, isV = MVerbs.isLemma(lemma);
     rows.forEach(function (r) {
       if (r.g !== gi) { gi = r.g; h += '<div class="vgrp">' + MVerbs.GROUPS[gi] + "</div>"; }
@@ -566,7 +523,6 @@
     $("vbg").hidden = false; $("vsheet").hidden = false; document.body.style.overflow = "hidden";
     var cur = lemma;
     MExamples.verbReady().then(function () { if (vlemma === cur) decorateRows(cur, rows); }, function () {});
-    MAudio.ready().then(function () { var box = $("vaud"); if (vlemma === cur && box) box.innerHTML = audioWordHTML(cur); }, function () {});
     if (focusId) { var fr = $("vBody").querySelector('.frow[data-id="' + focusId + '"]'); if (fr) { fr.classList.add("focus"); toggleRow(fr, true); setTimeout(function () { fr.scrollIntoView({ block: "center" }); }, 60); } }
   }
   function decorateRows(lemma, rows) {
@@ -582,7 +538,6 @@
     var det = fr.querySelector(".fdet"); if (det.dataset.done && !force) return;
     var row = MVerbs.conjugate(vlemma).filter(function (r) { return r.id === fr.dataset.id; })[0];
     det.innerHTML = vDetail(vlemma, row); det.dataset.done = MExamples.verbLoaded() ? "1" : "";
-    if (det.querySelector("[data-sbwait]")) { det.dataset.done = ""; MAudio.ready().then(function () { if (fr.classList.contains("open")) fillRow(fr, true); }, function () { var w = det.querySelector("[data-sbwait]"); if (w) w.textContent = "锡伯语录音索引没下载到（联网后再打开）。"; }); }
     if (!MExamples.verbLoaded()) MExamples.verbReady().then(function () { if (fr.classList.contains("open")) fillRow(fr, true); }, function () { det.querySelector(".exempty") && (det.querySelector(".exempty").textContent = "例句还没下载。联网打开一次后，以后离线也能看。"); });
   }
   function toggleRow(fr, open) {
@@ -678,64 +633,25 @@
     "<p><b>怎么生成的：</b>把词典形去掉 -mbi 得到词干，再按满语的元音和谐规则接后缀：完成形 -ha/-he/-ho（少数动词是 -ka/-ke/-ko），未完成形 -ra/-re/-ro，顺接 -fi，并列 -me，条件 -ci，让步 -cibe，否定 -rakū/-hakū，疑问 -o，愿望 -ki，祈愿 -kini，委婉 -cina，使动 -bu- 等共 38 种。ji→jidere、o→ojoro、bi→bisire、je→jetere 这几个不规则词单独处理。</p>" +
     "<p><b>怎样核对：</b>完成形、未完成形的词尾以<b>语料里出现的写法</b>为准（<span id='vfCount'>…</span>），其次是维基词典的变位类别；两边都没有的才用规则推定，面板里会标「规则推定」并给出可能的另一写法，请对照词典。每个变形的例句分三层：<b>本词书中原句</b>（真实语料）→ <b>同形·其他动词的书中原句</b>（真实语料）→ <b>自拟示范句（待核）</b>。</p>" +
     "<p><b>打字时：</b>打完动词（如 jurambi）按空格，候选栏先列出它的变形，点一下就把刚才那个词换成这个形式；打了变形（如 juraka）时，输入框下面会提示它是哪个动词的什么形式。疑问助词书里有 -o 和 -u 两种写法（jurakao／jurakau），两种都能识别。设置里可关闭「动词后先显示变形」。</p>" +
-    "<h3>满语发音栏（2026.12.06-15，-16、-17、-18、-19 改进）</h3><p>主页「满语发音：元音·辅音·十二字头」：元音、辅音、特殊字母、音节末辅音各有穆麟德转写、满文三种形式、IPA 和发音器官描写（<b>不拿汉语拼音或日语假名作比较</b>），配侧面发音部位图（红点＝接触位置），含 k g h 软腭／小舌对比、u 与 ū 对比图和元音和谐色标。十二字头：第一字头 131 个音节全表（来自 Wikipedia 引用的传统顺序），其余字头为本词典里实际出现的音节，不凭空补。</p><p><b>各家说法：</b>摘自公版语法书（Möllendorff 1892、Harlez 1884、Adam 1873、Gabelentz 1832、Fraser 1924、Wylie 1855、Zakharov 1875）的发音描写，注明页码，中文为<b>转译·待核</b>；各家不一致处单独标出，拿不准的写「待核」。<b>ū 的读法</b>是本工具的选择（本工具采用的标准读法：比 u 更靠后、更开，约 [ʊ]，向 [o] 靠），各家的原话列在后面供对照。</p><p><b>音频（-19）：</b>这一栏<b>只有机器合成音，没有锡伯语录音</b>（主页的锡伯语例句栏和词典里的锡伯语按钮不变）。330 条（280 个音节和 68 个例词，重名的合并）用满语专用的音位映射直接交给 Piper，声库是波兰语男声 <b>pl_PL-mc_speech-medium</b>（CC0）：r 读传统的<b>齿龈颤音 [r]</b>（含 r 的条目多合成几遍、挑颤音最清楚的一遍），i 读紧元音 [i]；k t p c 读送气音、g d b j 读不送气清音、h 读 [x]。每条都按「有声部分的 RMS」归一化。-18 修复了音节末 b t k 听不见的问题（这个声库把词尾塞音读成不除阻；现在渲染成带轻爆破的除阻，并按「闭塞后能量回升」自动检查所有以辅音结尾的条目，不合格不上线）；-19 把 o、u 改回只比 a 略长（-18 太长，像 oo），真正的长音 oo 约长一倍；ū 读得短促、靠后、圆唇较弱，音质介于 o 与 u 之间。-16 的英语 hfc 声库发不出颤音，已换掉；代价是 e 只能读 [e]、ū 与 o 较接近，小舌音不单独合成。其余几万条朗读仍是原来的土耳其语声库。</p>" +
+    "<h3>满语发音栏（2026.12.06-15，-16、-17、-18、-19 改进）</h3><p>主页「满语发音：元音·辅音·十二字头」：元音、辅音、特殊字母、音节末辅音各有穆麟德转写、满文三种形式、IPA 和发音器官描写（<b>不拿汉语拼音或日语假名作比较</b>），配侧面发音部位图（红点＝接触位置），含 k g h 软腭／小舌对比、u 与 ū 对比图和元音和谐色标。十二字头：第一字头 131 个音节全表（来自 Wikipedia 引用的传统顺序），其余字头为本词典里实际出现的音节，不凭空补。</p><p><b>各家说法：</b>摘自公版语法书（Möllendorff 1892、Harlez 1884、Adam 1873、Gabelentz 1832、Fraser 1924、Wylie 1855、Zakharov 1875）的发音描写，注明页码，中文为<b>转译·待核</b>；各家不一致处单独标出，拿不准的写「待核」。<b>ū 的读法</b>是本工具的选择（本工具采用的标准读法：比 u 更靠后、更开，约 [ʊ]，向 [o] 靠），各家的原话列在后面供对照。</p><p><b>音频（-19）：</b>这一栏<b>只有机器合成音</b>。330 条（280 个音节和 68 个例词，重名的合并）用满语专用的音位映射直接交给 Piper，声库是波兰语男声 <b>pl_PL-mc_speech-medium</b>（CC0）：r 读传统的<b>齿龈颤音 [r]</b>（含 r 的条目多合成几遍、挑颤音最清楚的一遍），i 读紧元音 [i]；k t p c 读送气音、g d b j 读不送气清音、h 读 [x]。每条都按「有声部分的 RMS」归一化。-18 修复了音节末 b t k 听不见的问题（这个声库把词尾塞音读成不除阻；现在渲染成带轻爆破的除阻，并按「闭塞后能量回升」自动检查所有以辅音结尾的条目，不合格不上线）；-19 把 o、u 改回只比 a 略长（-18 太长，像 oo），真正的长音 oo 约长一倍；ū 读得短促、靠后、圆唇较弱，音质介于 o 与 u 之间。-16 的英语 hfc 声库发不出颤音，已换掉；代价是 e 只能读 [e]、ū 与 o 较接近，小舌音不单独合成。其余几万条朗读仍是原来的土耳其语声库。</p>" +
     "<h3>补充的词（2026.12.06-13，Harlez 1884）</h3><p>从 <b>Harlez《满语手册》（Manuel de la langue mandchoue，Paris 1884，公有领域）</b>的词汇表补了 " + self.DICT_PRIMARY.filter(function (r) { return (r[7] || '').indexOf('Harlez 1884') === 0; }).length + " 个本词典原来没有的词。每个拼写都对照了扫描页（Harlez 的 s'、ô 已按穆麟德转写改为 š、ū），出处注明「Harlez 1884 p.页码」。<b>汉语和日语释义是我们从 Harlez 的法语释义转译的，没有懂满语的人审校</b>，所以带橙色「转译·待核」标记；词条里「法：」一行是 Harlez 的法语原文，请以它为准。</p>" +
     "<h3>补充的例句（2026.12.06-14，Fraser 1924）</h3><p>从 <b>Fraser《Tanggu Meyen and Other Manchu Reading Lessons》（London: Luzac, 1924；作者 1938 年去世，公有领域）</b>的「百章」对话里补了 229 个真实例句，出处注明「Fraser 1924 Tanggu Meyen 第N课 p.页码」。原书用俄式罗马字（kh、ch、sh 等），已逐词转成穆麟德转写，并只收每个词形都能在语料或词典里找到的句子；拿不准的句子没有收。<b>汉语和日语是我们从 Fraser 的英文逐词直译转译的，没有懂满语的人审校</b>，所以带橙色「转译·待核」标记。Fraser 的英文是贴着满语词序的直译，如与原文有出入，以满语原文为准。</p>" +
-    "<h3>补充的名词（2026.12.06-12）</h3><p>从 <b>Mini Buleku 锡伯语词典</b>补了 454 个本词典原来没有的名词（家居、饮食、身体、亲属、地点、交通、学校、工作、医疗和现代新词，例如 bodotun 计算机、daifuran 医院、deyetun 飞机、bithei kuren 图书馆、šunggitun 机器）。这些是<b>锡伯语</b>词汇，候选里标「锡伯语」，出处写着 Mini Buleku 条目号；有的是锡伯语的现代新词，清代满文文献里不一定有。另外 247 个维基词典只有英文释义的词，借用了 Mini Buleku 同一词的汉语释义（英文释义对得上才借），这样可以从汉语查到。没有自己编词。</p>" +
-    "<h3>锡伯语录音（Mini Buleku）</h3>" +
-    "<p><b>录音来自</b> <a href='https://minibuleku.github.io/' target='_blank' rel='noopener'>Mini Buleku（minibuleku.github.io）</a>，项目源码与音频 <a href='https://github.com/MiniBuleku/minibuleku.github.io' target='_blank' rel='noopener'>github.com/MiniBuleku/minibuleku.github.io</a>。<b>发音人</b>：孟荣路（沈阳满锡文化中心）；开发：柯雅各（Jacob Aaron Kodner，加州大学尔湾分校）；编辑：苏伟伦（So Wai Lun, Tony）。<b>许可：</b><a href='https://creativecommons.org/licenses/by-nc-nd/4.0/deed.zh-hans' target='_blank' rel='noopener'>CC BY-NC-ND 4.0</a>（署名、非商业、禁止改作）。</p>" +
-    "<p><b>怎么用的：</b>录音文件<b>不存放在本站</b>，点播放时才从 minibuleku.github.io 下载原文件，存在你这台设备的浏览器缓存里，之后离线也能听。<b>不剪辑、不拼接、不降噪、不改速</b>，原样播放；本站只做了「词→录音」的对应表和原样转写。本站非商业、免费。</p>" +
-    "<p><b>要分清：</b>这是<b>锡伯语口语</b>，不是满语读音。「锡伯语口语·同源词」按钮表示：锡伯语里有同一个（同源）词，这是它的锡伯语读法，只能当参考。例如书面写 hojo nio?，锡伯语口语读成 hoX na?。<span id='audCount'>…</span></p>" +
-    "<p><b>怎么匹配的：</b>用词典里的转写和 Mini Buleku 的书面罗马字逐词对照，再比较汉语/英语释义；释义一致的直接采用，释义对不上的由人工复核一遍，<b>意思冲突或拿不准的一律不放按钮</b>（这些词就没有「锡伯语口语·同源词」按钮）。复核是我做的，没有母语者审校，可能有漏网的同形异义词，发现请告诉我。</p>" +
+    "<h3>补充的名词（2026.12.06-12）</h3><p>补了 454 个本词典原来没有的名词（家居、饮食、身体、亲属、地点、交通、学校、工作、医疗和现代新词，例如 bodotun 计算机、daifuran 医院、deyetun 飞机、bithei kuren 图书馆、šunggitun 机器）。有的是现代新词，清代满文文献里不一定有。另外 247 个维基词典只有英文释义的词，借用了同一词的汉语释义（英文释义对得上才借），这样可以从汉语查到。没有自己编词。</p>" +
     "<h3>机器合成朗读（非母语）</h3>" +
-    "<p><b>这是什么：</b>满语发音栏的紫色按钮（单一声音）、每个词头、每个例句、动词面板里每个变形旁边的紫色朗读按钮，是<b>电脑合成的声音</b>，不是任何人读的录音，更不是满语母语者或锡伯语发音人。它和上面的锡伯语真人录音按钮是分开的，也<b>没有把两者拼接</b>。非动词词头只有一个「♀ 朗读」按钮，逐步换蒙古女声（已覆盖 " + MTts.mnCount() + " 个词），未覆盖的暂播旧女声；动词词头有男、女两个按钮，动词变形旁是男声，保持原口音；例句只有一个按钮（声音由说话人性别或顺序决定），保持原口音。输入框下方的「♀ 朗读」逐词拼接朗读框中词句：已覆盖的词用蒙古女声、未覆盖的用旧女声，并提示覆盖了几词，再点一次停止；不依赖设备自带的蒙古语音。</p>" +
+    "<p><b>这是什么：</b>满语发音栏的紫色按钮（单一声音）、每个词头、每个例句、动词面板里每个变形旁边的紫色朗读按钮，是<b>电脑合成的声音</b>，不是任何人读的录音，更不是满语母语者。非动词词头只有一个「♀ 朗读」按钮，逐步换蒙古女声（已覆盖 " + MTts.mnCount() + " 个词），未覆盖的暂播旧女声；动词词头有男、女两个按钮，动词变形旁是男声，保持原口音；例句只有一个按钮（声音由说话人性别或顺序决定），保持原口音。输入框下方的「♀ 朗读」逐词拼接朗读框中词句：已覆盖的词用蒙古女声、未覆盖的用旧女声，并提示覆盖了几词，再点一次停止；不依赖设备自带的蒙古语音。</p>" +
     "<p><b>声音来源：</b><a href='https://github.com/rhasspy/piper' target='_blank' rel='noopener'>Piper</a> 开源语音合成。<b>男声 ♂</b>：斯洛文尼亚语声库 <b>sl_SI-artur-medium</b>（<a href='https://huggingface.co/rhasspy/piper-voices/tree/main/sl/sl_SI/artur/medium' target='_blank' rel='noopener'>模型页</a>），许可 <a href='https://creativecommons.org/licenses/by/4.0/deed.zh-hans' target='_blank' rel='noopener'>CC BY 4.0</a>（署名）；本站<b>词头和动词变形</b>的男声音频是用它合成的，按 CC BY 4.0 署名。<b>例句的男声</b>与发音栏相同，用波兰语 <b>pl_PL-mc_speech-medium</b>（CC0），不用 artur。<b>女声 ♀</b>：波兰语声库 <b>pl_PL-gosia-medium</b>（<a href='https://huggingface.co/rhasspy/piper-voices/tree/main/pl/pl_PL/gosia/medium' target='_blank' rel='noopener'>模型页</a>），CC0 公共领域；非动词单词逐步换蒙古女声 <b>oron-tts</b>（喀尔喀蒙古语 F5-TTS 微调，CC-BY-4.0，已覆盖 " + MTts.mnCount() + " 个词，未覆盖的暂播旧女声 gosia），仍是机器合成、非母语录音；动词与既有例句保持原口音，2026-12-15 新增的 351 句新拟例句用蒙古女声整句朗读。<b>满语发音栏</b>（元音、辅音、十二字头）只有<b>一个声音</b>：波兰语声库 <b>pl_PL-mc_speech-medium</b>（<a href='https://huggingface.co/rhasspy/piper-voices/tree/main/pl/pl_PL/mc_speech/medium' target='_blank' rel='noopener'>模型页</a>），CC0 公共领域，没有男女之分。几个声库都不是满语，是借用它们的发音器官去读满语音位。个别文本（含认不出的词）仍是旧的土耳其语声音（DFKI tr_TR-dfki-medium，CC BY-NC-SA 4.0，非商业）。</p>" +
     "<p><b>怎么读的：</b>用「满语专用音位映射」，把满语转写直接换成音位交给声库（不经过任何别国拼写）：r 是齿龈颤音、k t p c 送气而 g d b j 不送气、h 读 [x]、o 与 u 略长于 a、oo 约两倍长、ū 短而靠后、词尾 b t k 要有除阻、汉语借词的 y（sy ts c'y jy）是舌尖元音；<b>词尾动词词尾 -mbi 读作 -mi</b>（b 不发音，如 arambi→arami；词内的 mb 不变，详见「满语发音」栏的说明）。只有平叙一种语气，没有高兴、失望等变体。每一条都检查过：响度、开头没被吞、词尾辅音、颤音。仍然只是「最近似的音」，不是母语者录音，仅供参考。</p>" +
-    "<p><b>音频怎么放的：</b>事先合成好，放在本站的 tts/ 文件夹里（小 mp3，单声道）。不预先下载：点一下才取那一条，存在你这台设备的浏览器缓存里，以后离线也能听。含有不认识的符号的词条不放按钮。播放时调整响度（原文件都没改），让合成音与锡伯语真人录音大致相当。</p>" +
+    "<p><b>音频怎么放的：</b>事先合成好，放在本站的 tts/ 文件夹里（小 mp3，单声道）。不预先下载：点一下才取那一条，存在你这台设备的浏览器缓存里，以后离线也能听。含有不认识的符号的词条不放按钮。播放时调整响度（原文件都没改）。</p>" +
     "<p><b>怎么播放：</b>点一下播放整段音频（词、变形、例句都只念一遍；例句就是整句那一条），再点一次按钮就停止。</p>" +
     "<h3>满文字体与转换</h3>" +
     "<p>字体 Noto Sans Mongolian（SIL Open Font License 1.1，<a href='fonts/OFL.txt'>许可全文</a>）。转写→满文映射与本站「满文输入」页、教程 mnc.py 相同，已用维基词典 2,237 个满文字头核对，99.4% 一致（剩下的是外来音 jy 等写法差异）。</p>" +
-    "<h3>隐私</h3><p>不上传你打的任何内容；打的字和学习记录只存在这台设备的浏览器里。点「机器合成」按钮时，会向本站请求那一条小 mp3（文件名是哈希，不含你打的字）；点锡伯语录音按钮时，才会向 minibuleku.github.io 请求那一条录音（请求里没有你打的字）。</p>";
+    "<h3>隐私</h3><p>不上传你打的任何内容；打的字和学习记录只存在这台设备的浏览器里。点「机器合成」按钮时，会向本站请求那一条小 mp3（文件名是哈希，不含你打的字）。</p>";
   (function () { var nv = VLEM.length, np = Object.keys(self.VPROF || {}).filter(function (k) { return (self.VPROF[k].sP === "corpus"); }).length; $("vfCount").textContent = "共 " + nv.toLocaleString() + " 个动词，其中 " + np + " 个的词尾由语料证实"; })();
-  window.addEventListener("load", function () { MAudio.ready().then(function () { var c = MAudio.count(); $("audCount").textContent = "目前 " + c.words.toLocaleString() + " 个词头配有「同源词」录音，另有 " + c.sentences + " 句锡伯语有声例句。"; }, function () { $("audCount").textContent = ""; }); });
   if ($("mnCount")) $("mnCount").textContent = MTts.mnCount();   // 说明里动态填蒙古女声已覆盖词数
   $("ver").textContent = VERSION;
   $("verTop").textContent = VERSION;
   window.addEventListener("load", function () { MExamples.ready().then(function () { var c = MExamples.counts(), n = 0, k; for (k in self.EX_M) n += self.EX_M[k].length; $("exCount").textContent = "书中例句 " + c.book.toLocaleString() + " 个词（" + c.bookS.toLocaleString() + " 条），日常句 " + c.modern.toLocaleString() + " 个词（共 " + n + " 句）；有 3 个以上例句的词 " + c.three.toLocaleString() + " 个"; }, function () {}); });
 
-  /* 锡伯语有声例句面板（主页，157 句，点开才加载） */
-  var sibeBuilt = false, sibeDet = $("sibe");
-  function buildSibe() {
-    if (sibeBuilt) return; sibeBuilt = true;
-    var box = $("sibeBody"); box.innerHTML = '<p class="exempty">正在加载…</p>';
-    MAudio.ready().then(function () {
-      var n = self.AUD_S.length, groups = {}, order = [];
-      for (var i = 0; i < n; i++) { var c = self.AUD_S[i][6]; if (!groups[c]) { groups[c] = []; order.push(c); } groups[c].push(i); }
-      var h = '<p class="exnote"><b>锡伯语</b>口语录音，共 ' + n + ' 句（会话 ' + self.AUD_S.filter(function (s) { return s[0] === "p"; }).length + ' 句＋词典例句 ' + self.AUD_S.filter(function (s) { return s[0] === "d"; }).length + ' 句）。与满语例句分开，不是满语读音。点按钮时才下载录音，之后离线也能听。</p>';
-      h += '<input type="search" id="sibeQ" class="sbq" placeholder="搜索：转写、中文或英文" aria-label="搜索锡伯语例句">';
-      order.forEach(function (c) { h += '<div class="sbgrp" data-g="1"><div class="exsec">' + esc(c) + ' <span class="tag sb">' + groups[c].length + ' 句</span></div>' + groups[c].map(function (i) { return '<div class="sbwrap" data-t="' + esc((self.AUD_S[i][2] + " " + self.AUD_S[i][3] + " " + self.AUD_S[i][4] + " " + self.AUD_S[i][5]).toLowerCase()) + '">' + sibeItem(i, "") + "</div>"; }).join("") + "</div>"; });
-      h += '<p class="audnote">录音：' + AUD_LICENSE + '；原样播放，未剪辑。</p>';
-      box.innerHTML = h;
-      $("sibeQ").addEventListener("input", function () {
-        var q = this.value.trim().toLowerCase();
-        [].forEach.call(box.querySelectorAll(".sbwrap"), function (el) { el.hidden = !!q && el.dataset.t.indexOf(q) < 0; });
-        [].forEach.call(box.querySelectorAll(".sbgrp"), function (g) { g.hidden = !g.querySelector(".sbwrap:not([hidden])"); });
-      });
-    }, function () { sibeBuilt = false; box.innerHTML = '<p class="exempty">录音索引还没下载。联网打开一次后，以后离线也能看。</p>'; });
-  }
-  /* 满语发音栏（元音·辅音·十二字头，点开才生成；数据 data/phon.js 懒加载） */
-  var phonBuilt = false, phonDet = $("phon");
-  function loadPhonData() {
-    if (self.PHON) return Promise.resolve();
-    return new Promise(function (res, rej) { var s = document.createElement("script"); s.src = "data/phon.js"; s.onload = function () { res(); }; s.onerror = function () { rej(new Error("data/phon.js")); }; document.head.appendChild(s); });
-  }
-  function buildPhon() {
-    if (phonBuilt) return; phonBuilt = true;
-    var box = $("phonBody"); box.innerHTML = '<p class="exempty">正在加载…</p>';
-    Promise.all([loadPhonData()]).then(function () { MPhon.build(box); }, function () { phonBuilt = false; box.innerHTML = '<p class="exempty">发音数据还没下载。联网打开一次后，以后离线也能看。</p>'; });
-  }
-  phonDet.addEventListener("toggle", function () { if (phonDet.open) buildPhon(); else MAudio.stop(); });
-  sibeDet.addEventListener("toggle", function () { if (sibeDet.open) buildSibe(); else MAudio.stop(); });
   MAudio.onError = toast;
 
   /* 启动 */
@@ -780,6 +696,6 @@
     }).catch(function () { toast("检查失败，请用 Safari 重新打开本页"); });
   });
   var sd = navigator.connection && navigator.connection.saveData;
-  if (!sd && "serviceWorker" in navigator) setTimeout(function () { MExamples.prefetch(); MAudio.ready().catch(function () {}); }, 3500);
+  if (!sd && "serviceWorker" in navigator) setTimeout(function () { MExamples.prefetch(); }, 3500);
   window.__mime = { E: E, refresh: refresh, pick: pick, exampleTarget: exampleTarget, VERSION: VERSION, openVerb: openVerb, verbInfo: verbInfo, openDetail: openDetail };
 })();
