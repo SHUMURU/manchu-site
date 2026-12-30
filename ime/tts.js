@@ -129,6 +129,8 @@
    * 例句（kind s）保持旧口音，覆盖层仍只在女声 D 时生效。 */
   T.plan = function (text, kind, voice) {
     var ov = (kind === "w" || voice === "D") && mnOverlay(kind, text);
+    /* wf|词 = 女声专用覆盖（2026-12-25 doro）：词头覆盖层只修女声时，男声仍走旧男声文件，不被女声覆盖。 */
+    if (ov && voice === "A" && kind === "w" && g.TTS_MN_F && g.TTS_MN_F["wf|" + norm(text, kind)]) ov = "";
     if (ov) return [{ url: "data:audio/mpeg;base64," + ov }];
     var pth = T.path(text, kind, voice); return pth ? [{ url: pth }] : [];
   };
