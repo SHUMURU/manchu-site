@@ -122,7 +122,7 @@ function loadModern(cb){
     'ime/data/tts-mn-efix.js?v=2026.12.25-92','ime/data/tts-mn-batch1.js?v=2026.12.25-92','ime/data/tts-mn-modern59.js?v=2026.12.25-92',
     'ime/data/tts-mn-sibe20261220-1.js?v=2026.12.23-91','ime/data/tts-mn-sibe20261220-2.js?v=2026.12.23-91',
     'ime/data/tts-mn-sibe20261220-3.js?v=2026.12.23-91','ime/data/tts-mn-sibe20261220-4.js?v=2026.12.23-91',
-    'ime/data/tts-mn-sibe20261220-5.js?v=2026.12.23-91','ime/data/tts-mn-sibe20261220-6.js?v=2026.12.23-91','ime/data/tts-mn-yuyembi.js?v=2026.12.23-91','ime/data/tts-mn-doro.js?v=2026.12.26-93','ime/data/tts-mn-polishr-1.js?v=2026.12.26-93','ime/data/tts-mn-polishr-2.js?v=2026.12.26-93','ime/data/tts-mn-baniha.js?v=2026.12.26-93'];
+    'ime/data/tts-mn-sibe20261220-5.js?v=2026.12.23-91','ime/data/tts-mn-sibe20261220-6.js?v=2026.12.23-91','ime/data/tts-mn-yuyembi.js?v=2026.12.23-91','ime/data/tts-mn-doro.js?v=2026.12.26-93','ime/data/tts-mn-polishr-1.js?v=2026.12.26-93','ime/data/tts-mn-polishr-2.js?v=2026.12.26-93','ime/data/tts-mn-baniha.js?v=2026.12.26-93','ime/data/tts-mn-polishall-1.js?v=2026.12.31-95'];
   var n=0; srcs.forEach(function(src){
     var s=document.createElement('script'); s.src=src;
     s.onload=s.onerror=function(){ if(++n===srcs.length){modernLoaded=true; cb&&cb();} };
