@@ -128,6 +128,7 @@
    * kind w 只要进了覆盖层，任意 voice 都优先蒙古女声（非动词只出一个「朗读」按钮）；
    * 例句（kind s）保持旧口音，覆盖层仍只在女声 D 时生效。 */
   T.plan = function (text, kind, voice) {
+    if (kind === "w") voice = "D";   // 词头/变形单一女声（2026-12-31 用户定）：永不回退男声；例句 kind s 不受影响
     var ov = (kind === "w" || voice === "D") && mnOverlay(kind, text);
     /* wf|词 = 女声专用覆盖（2026-12-25 doro）：词头覆盖层只修女声时，男声仍走旧男声文件，不被女声覆盖。 */
     if (ov && voice === "A" && kind === "w" && g.TTS_MN_F && g.TTS_MN_F["wf|" + norm(text, kind)]) ov = "";

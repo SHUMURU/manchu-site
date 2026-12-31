@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var VERSION = "2026.12.31-95";
+  var VERSION = "2026.12.31-96";
   var $ = function (id) { return document.getElementById(id); };
   var LS = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
              set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -265,16 +265,10 @@
     if (MVerbs.isLemma(w)) return true;
     return (MVerbs.analyze(w) || []).some(function (a) { return a.exact; });
   }
-  /* 词头、变形：动词保持男声、女声两个按钮（男声没过检查的只有女声）；
-   * 非动词单词只出一个「♀ 朗读」按钮（data-v=D）：已进蒙古女声覆盖层的播蒙古女声，未覆盖播旧女声。 */
+  /* 词头（含动词原形，2026-12-31 用户定）：只出一个「♀ 朗读」按钮（data-v=D），单一女声；
+   * 已进蒙古女声覆盖层的播蒙古女声，未覆盖播旧波兰女声，不再出男声。例句 sentRow 不变。 */
   function ttsRow(text, kind) {
-    var b = "";
-    if (kind === "w" && !isVerbWord(text)) {
-      b = ttsBtn(text, kind, false, "机器合成朗读 " + text + "（非母语）", "D", "朗读");
-    } else {
-      ["A", "D"].forEach(function (v) { if (MTts.has(text, kind, v)) b += ttsBtn(text, kind, false, null, v); });
-      if (!b && MTts.ok(text, kind)) b = ttsBtn(text, kind, false, null, "A");   // 旧录音的文本（含认不出的词）：一个按钮
-    }
+    var b = ttsBtn(text, kind, false, "机器合成朗读 " + text + "（非母语）", "D", "朗读");
     return b ? '<div class="audrow trow">' + b + "</div>" : "";
   }
   /* 例句：一个按钮，声音按说话人性别或顺序（MTts.pick）；vst＝{n:0}，每个词一个计数器。 */
@@ -287,7 +281,7 @@
     var vi = verbInfo(w);
     if (vi) h += '<button class="vlink" data-vl="' + esc(vi.lemma) + '" data-vw="' + esc(w) + '" data-vf="' + (vi.self ? "" : vi.id) + '">' + (vi.self ? "查看全部变形（juraka、jurafi、jurara 这类）›" : "「" + esc(w) + "」是 " + esc(vi.lemma) + " 的" + esc(vi.label) + " · 查看全部变形 ›") + "</button>";
     h += '<div class="ttsw">' + ttsRow(w, "w") + '<p class="audnote">' + (isVerbWord(w)
-      ? "机器合成的男声、女声按规则读这个转写，<b>不是母语者录音</b>，只能当参考。动词保持原口音。"
+      ? "机器合成的女声按规则读这个转写，<b>不是母语者录音</b>，只能当参考。动词保持原口音。"
       : "机器合成朗读按规则读这个转写，<b>不是母语者录音</b>，只能当参考。非动词词逐步换蒙古女声（已覆盖 " + MTts.mnCount() + " 个词），未覆盖的暂播旧女声。") + "</p></div>";
     var tot = bs.length + ms.length;
     h += '<p class="excount">共 ' + tot + " 个例句" + (tot >= 3 ? "，每句标出不同的用法角度" : "（还不到 3 个，待补）") + "。</p>";
@@ -507,11 +501,11 @@
       var fv = verbInfo(foundW);
       if (fv && !fv.self) h += '<div class="vfound">你打的 <b>' + esc(foundW) + "</b> ＝ " + esc(lemma) + " 的<b>" + esc(fv.label) + "</b>" + (fv.exact ? "" : "（拼写与规则默认形不同，按语料/书中写法也可成立）") + "</div>";
     }
-    h += '<div class="ttsw">' + (E.byWord[lemma] ? ttsRow(lemma, "w") : "") + '<p class="audnote">动词原形有男声、女声两个按钮，每个形式右边的 ♂ 是机器合成的男声（按规则读转写，<b>非母语</b>，只能当参考）；动词保持原口音。</p></div>';
+    h += '<div class="ttsw">' + (E.byWord[lemma] ? ttsRow(lemma, "w") : "") + '<p class="audnote">动词原形和每个形式右边都是单一女声「朗读」按钮，机器合成的女声（按规则读转写，<b>非母语</b>，只能当参考）；动词保持原口音。</p></div>';
     var gi = -1, isV = MVerbs.isLemma(lemma);
     rows.forEach(function (r) {
       if (r.g !== gi) { gi = r.g; h += '<div class="vgrp">' + MVerbs.GROUPS[gi] + "</div>"; }
-      h += '<div class="frow" data-id="' + r.id + '"><div class="fline"><button class="fins" data-a="ins" data-t="' + esc(r.main) + '"><span class="fw">' + esc(r.main) + '</span><span class="ftag"></span><span class="fl">' + esc(r.label) + '</span></button>' + (isV ? ttsBtn(r.main, "w", true, "机器合成男声朗读 " + r.main + "（非母语）", MTts.has(r.main, "w", "A") ? "A" : "D") : "") + '<button class="fexp" data-a="exp" aria-expanded="false">说明 ▾</button></div><div class="fdet" hidden></div></div>';
+      h += '<div class="frow" data-id="' + r.id + '"><div class="fline"><button class="fins" data-a="ins" data-t="' + esc(r.main) + '"><span class="fw">' + esc(r.main) + '</span><span class="ftag"></span><span class="fl">' + esc(r.label) + '</span></button>' + (isV ? ttsBtn(r.main, "w", true, "机器合成女声朗读 " + r.main + "（非母语）", "D") : "") + '<button class="fexp" data-a="exp" aria-expanded="false">说明 ▾</button></div><div class="fdet" hidden></div></div>';
     });
     h += '<div class="vgrp">' + MVerbs.GROUPS[6] + '（点开看它自己的变形）</div>';
     der.forEach(function (d) {
@@ -638,8 +632,8 @@
     "<h3>补充的例句（2026.12.06-14，Fraser 1924）</h3><p>从 <b>Fraser《Tanggu Meyen and Other Manchu Reading Lessons》（London: Luzac, 1924；作者 1938 年去世，公有领域）</b>的「百章」对话里补了 229 个真实例句，出处注明「Fraser 1924 Tanggu Meyen 第N课 p.页码」。原书用俄式罗马字（kh、ch、sh 等），已逐词转成穆麟德转写，并只收每个词形都能在语料或词典里找到的句子；拿不准的句子没有收。<b>汉语和日语是我们从 Fraser 的英文逐词直译转译的，没有懂满语的人审校</b>，所以带橙色「转译·待核」标记。Fraser 的英文是贴着满语词序的直译，如与原文有出入，以满语原文为准。</p>" +
     "<h3>补充的名词（2026.12.06-12）</h3><p>补了 454 个本词典原来没有的名词（家居、饮食、身体、亲属、地点、交通、学校、工作、医疗和现代新词，例如 bodotun 计算机、daifuran 医院、deyetun 飞机、bithei kuren 图书馆、šunggitun 机器）。有的是现代新词，清代满文文献里不一定有。另外 247 个维基词典只有英文释义的词，借用了同一词的汉语释义（英文释义对得上才借），这样可以从汉语查到。没有自己编词。</p>" +
     "<h3>机器合成朗读（非母语）</h3>" +
-    "<p><b>这是什么：</b>满语发音栏的紫色按钮（单一声音）、每个词头、每个例句、动词面板里每个变形旁边的紫色朗读按钮，是<b>电脑合成的声音</b>，不是任何人读的录音，更不是满语母语者。非动词词头只有一个「♀ 朗读」按钮，逐步换蒙古女声（已覆盖 " + MTts.mnCount() + " 个词），未覆盖的暂播旧女声；动词词头有男、女两个按钮，动词变形旁是男声，保持原口音；例句只有一个按钮（声音由说话人性别或顺序决定），保持原口音。输入框下方的「♀ 朗读」逐词拼接朗读框中词句：已覆盖的词用蒙古女声、未覆盖的用旧女声，并提示覆盖了几词，再点一次停止；不依赖设备自带的蒙古语音。</p>" +
-    "<p><b>声音来源：</b><a href='https://github.com/rhasspy/piper' target='_blank' rel='noopener'>Piper</a> 开源语音合成。<b>男声 ♂</b>：斯洛文尼亚语声库 <b>sl_SI-artur-medium</b>（<a href='https://huggingface.co/rhasspy/piper-voices/tree/main/sl/sl_SI/artur/medium' target='_blank' rel='noopener'>模型页</a>），许可 <a href='https://creativecommons.org/licenses/by/4.0/deed.zh-hans' target='_blank' rel='noopener'>CC BY 4.0</a>（署名）；本站<b>词头和动词变形</b>的男声音频是用它合成的，按 CC BY 4.0 署名。<b>例句的男声</b>与发音栏相同，用波兰语 <b>pl_PL-mc_speech-medium</b>（CC0），不用 artur。<b>女声 ♀</b>：波兰语声库 <b>pl_PL-gosia-medium</b>（<a href='https://huggingface.co/rhasspy/piper-voices/tree/main/pl/pl_PL/gosia/medium' target='_blank' rel='noopener'>模型页</a>），CC0 公共领域；非动词单词逐步换蒙古女声 <b>oron-tts</b>（喀尔喀蒙古语 F5-TTS 微调，CC-BY-4.0，已覆盖 " + MTts.mnCount() + " 个词，未覆盖的暂播旧女声 gosia），仍是机器合成、非母语录音；动词与既有例句保持原口音，2026-12-15 新增的 351 句新拟例句用蒙古女声整句朗读。<b>满语发音栏</b>（元音、辅音、十二字头）只有<b>一个声音</b>：波兰语声库 <b>pl_PL-mc_speech-medium</b>（<a href='https://huggingface.co/rhasspy/piper-voices/tree/main/pl/pl_PL/mc_speech/medium' target='_blank' rel='noopener'>模型页</a>），CC0 公共领域，没有男女之分。几个声库都不是满语，是借用它们的发音器官去读满语音位。个别文本（含认不出的词）仍是旧的土耳其语声音（DFKI tr_TR-dfki-medium，CC BY-NC-SA 4.0，非商业）。</p>" +
+    "<p><b>这是什么：</b>满语发音栏的紫色按钮（单一声音）、每个词头、每个例句、动词面板里每个变形旁边的紫色朗读按钮，是<b>电脑合成的声音</b>，不是任何人读的录音，更不是满语母语者。词头（含动词原形）和动词变形都只有一个「♀ 朗读」按钮、单一女声（2026-12-31 起）；非动词词逐步换蒙古女声（已覆盖 " + MTts.mnCount() + " 个词），未覆盖的暂播旧女声，动词保持原口音；例句只有一个按钮（声音由说话人性别或顺序决定），保持原口音。输入框下方的「♀ 朗读」逐词拼接朗读框中词句：已覆盖的词用蒙古女声、未覆盖的用旧女声，并提示覆盖了几词，再点一次停止；不依赖设备自带的蒙古语音。</p>" +
+    "<p><b>声音来源：</b><a href='https://github.com/rhasspy/piper' target='_blank' rel='noopener'>Piper</a> 开源语音合成。<b>男声 ♂</b>：斯洛文尼亚语声库 <b>sl_SI-artur-medium</b>（<a href='https://huggingface.co/rhasspy/piper-voices/tree/main/sl/sl_SI/artur/medium' target='_blank' rel='noopener'>模型页</a>），许可 <a href='https://creativecommons.org/licenses/by/4.0/deed.zh-hans' target='_blank' rel='noopener'>CC BY 4.0</a>（署名）；本站<b>词头和动词变形</b>已改单一女声（2026-12-31），男声音频不再在词头处提供。<b>例句的男声</b>与发音栏相同，用波兰语 <b>pl_PL-mc_speech-medium</b>（CC0），不用 artur。<b>女声 ♀</b>：波兰语声库 <b>pl_PL-gosia-medium</b>（<a href='https://huggingface.co/rhasspy/piper-voices/tree/main/pl/pl_PL/gosia/medium' target='_blank' rel='noopener'>模型页</a>），CC0 公共领域；非动词单词逐步换蒙古女声 <b>oron-tts</b>（喀尔喀蒙古语 F5-TTS 微调，CC-BY-4.0，已覆盖 " + MTts.mnCount() + " 个词，未覆盖的暂播旧女声 gosia），仍是机器合成、非母语录音；动词与既有例句保持原口音，2026-12-15 新增的 351 句新拟例句用蒙古女声整句朗读。<b>满语发音栏</b>（元音、辅音、十二字头）只有<b>一个声音</b>：波兰语声库 <b>pl_PL-mc_speech-medium</b>（<a href='https://huggingface.co/rhasspy/piper-voices/tree/main/pl/pl_PL/mc_speech/medium' target='_blank' rel='noopener'>模型页</a>），CC0 公共领域，没有男女之分。几个声库都不是满语，是借用它们的发音器官去读满语音位。个别文本（含认不出的词）仍是旧的土耳其语声音（DFKI tr_TR-dfki-medium，CC BY-NC-SA 4.0，非商业）。</p>" +
     "<p><b>怎么读的：</b>用「满语专用音位映射」，把满语转写直接换成音位交给声库（不经过任何别国拼写）：r 是齿龈颤音、k t p c 送气而 g d b j 不送气、h 读 [x]、o 与 u 略长于 a、oo 约两倍长、ū 短而靠后、词尾 b t k 要有除阻、汉语借词的 y（sy ts c'y jy）是舌尖元音；<b>词尾动词词尾 -mbi 读作 -mi</b>（b 不发音，如 arambi→arami；词内的 mb 不变，详见「满语发音」栏的说明）。只有平叙一种语气，没有高兴、失望等变体。每一条都检查过：响度、开头没被吞、词尾辅音、颤音。仍然只是「最近似的音」，不是母语者录音，仅供参考。</p>" +
     "<p><b>音频怎么放的：</b>事先合成好，放在本站的 tts/ 文件夹里（小 mp3，单声道）。不预先下载：点一下才取那一条，存在你这台设备的浏览器缓存里，以后离线也能听。含有不认识的符号的词条不放按钮。播放时调整响度（原文件都没改）。</p>" +
     "<p><b>怎么播放：</b>点一下播放整段音频（词、变形、例句都只念一遍；例句就是整句那一条），再点一次按钮就停止。</p>" +
