@@ -13,7 +13,7 @@
 <link rel="icon" href="assets/icons/favicon.ico?v=2026.12.07-1" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png?v=2026.12.07-1">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v=2026.12.07-1">
-<link rel="stylesheet" href="assets/css/site.css?v=2026.12.31-99">
+<link rel="stylesheet" href="assets/css/site.css?v=2027.01.01-100">
 </head>
 <body data-page="dictionary" data-title="dict_title">
 <main>
@@ -56,12 +56,12 @@
 <script src="assets/js/dict-data.js"></script>
 <script src="assets/js/dict-grammar.js"></script>
 <script src="assets/js/dict-handbook.js?v=2026.12.09-38"></script>
-<script src="assets/js/dict-gloss-fix.js?v=2026.12.31-99"></script>
+<script src="assets/js/dict-gloss-fix.js?v=2027.01.01-100"></script>
 <script src="assets/js/dict-gloss-i18n-a.js?v=2026.12.26-93"></script>
 <script src="assets/js/vocab-advanced.js"></script>
 <script src="assets/js/dict-examples.js?v=2026.12.26-93"></script>
 <script src="assets/js/word-history.js?v=2026.12.10-46"></script>
-<script src="assets/js/site.js?v=2026.12.31-99"></script>
+<script src="assets/js/site.js?v=2027.01.01-100"></script>
 <script src="assets/js/giscus.js"></script>
 <script>
 function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('on')},2600);}
@@ -116,13 +116,13 @@ function loadModern(cb){
      在 IME 有声、词典页却没按钮。现与 IME 加载同一套覆盖层；
      现代新词朗读分包按打包脚本的 6 包列全（4–6 包随 1753 条打包补推时生成，
      未生成前 onerror 跳过，不影响其余包）。 */
-  var srcs=['ime/data/ex-modern.js?v=2026.12.31-99',
+  var srcs=['ime/data/ex-modern.js?v=2027.01.01-100',
     'ime/data/tts-mn-female.js?v=2026.12.25-92','ime/data/tts-mn-female2.js?v=2026.12.25-92','ime/data/tts-mn-female3.js?v=2026.12.25-92',
     'ime/data/tts-mn-new.js?v=2026.12.25-92','ime/data/tts-mn-exa1.js?v=2026.12.25-92','ime/data/tts-mn-exa2.js?v=2026.12.25-92',
     'ime/data/tts-mn-efix.js?v=2026.12.25-92','ime/data/tts-mn-batch1.js?v=2026.12.25-92','ime/data/tts-mn-modern59.js?v=2026.12.25-92',
     'ime/data/tts-mn-sibe20261220-1.js?v=2026.12.23-91','ime/data/tts-mn-sibe20261220-2.js?v=2026.12.23-91',
     'ime/data/tts-mn-sibe20261220-3.js?v=2026.12.23-91','ime/data/tts-mn-sibe20261220-4.js?v=2026.12.23-91',
-    'ime/data/tts-mn-sibe20261220-5.js?v=2026.12.23-91','ime/data/tts-mn-sibe20261220-6.js?v=2026.12.23-91','ime/data/tts-mn-yuyembi.js?v=2026.12.23-91','ime/data/tts-mn-doro.js?v=2026.12.26-93','ime/data/tts-mn-polishr-1.js?v=2026.12.26-93','ime/data/tts-mn-polishr-2.js?v=2026.12.26-93','ime/data/tts-mn-baniha.js?v=2026.12.26-93','ime/data/tts-mn-polishall-1.js?v=2026.12.31-95'];
+    'ime/data/tts-mn-sibe20261220-5.js?v=2026.12.23-91','ime/data/tts-mn-sibe20261220-6.js?v=2026.12.23-91','ime/data/tts-mn-yuyembi.js?v=2026.12.23-91','ime/data/tts-mn-doro.js?v=2026.12.26-93','ime/data/tts-mn-polishr-1.js?v=2026.12.26-93','ime/data/tts-mn-polishr-2.js?v=2026.12.26-93','ime/data/tts-mn-baniha.js?v=2026.12.26-93','ime/data/tts-mn-polishall-1.js?v=2027.01.01-100','ime/data/tts-mn-batch20261231.js?v=2027.01.01-100'];
   var n=0; srcs.forEach(function(src){
     var s=document.createElement('script'); s.src=src;
     s.onload=s.onerror=function(){ if(++n===srcs.length){modernLoaded=true; cb&&cb();} };
