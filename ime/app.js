@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var VERSION = "2026.12.31-96";
+  var VERSION = "2026.12.31-97";
   var $ = function (id) { return document.getElementById(id); };
   var LS = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
              set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -312,14 +312,29 @@
     $("shGloss").textContent = [it.zh, opts.ja && it.ja, it.en && (it.en + (it.eu ? "（英文未核对）" : "")), it.fr && ("法：" + it.fr)].filter(Boolean).join(" · ") || (gloss(it).indexOf("语料词") === 0 ? "" : gloss(it)) || "（无释义）";
     $("shBody").innerHTML = '<p class="exempty">正在加载例句…</p>';
     $("sheetbg").hidden = false; $("sheet").hidden = false; document.body.style.overflow = "hidden";
+    /* 每个词都从词头开始（2026-12-31 用户要求）：面板是复用的滚动容器，
+       不重置就会停在上一个词滚动到的位置（如最尾端）。 */
+    $("shBody").scrollTop = 0;
     var cur = it;
-    MExamples.ready().then(function () { if (sheetItem === cur) { $("shBody").innerHTML = renderDetail(cur); fillMini($("shBody"), cur.w); } },
-      function () { if (sheetItem === cur) $("shBody").innerHTML = '<p class="exempty">例句还没下载。联网打开一次后，以后离线也能看。</p>'; });
+    MExamples.ready().then(function () { if (sheetItem === cur) { $("shBody").innerHTML = renderDetail(cur); fillMini($("shBody"), cur.w); $("shBody").scrollTop = 0; } },
+      function () { if (sheetItem === cur) { $("shBody").innerHTML = '<p class="exempty">例句还没下载。联网打开一次后，以后离线也能看。</p>'; $("shBody").scrollTop = 0; } });
   }
   function closeDetail() { MAudio.stop(); sheetItem = null; $("sheet").hidden = true; $("sheetbg").hidden = true; document.body.style.overflow = ""; }
   $("shClose").addEventListener("click", closeDetail); $("sheetbg").addEventListener("click", closeDetail);
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && sheetItem) closeDetail(); });
   $("shInsert").addEventListener("click", function () { var it = sheetItem; closeDetail(); pickItem(it); });
+  /* 点面板顶部（词头区）回开头（2026-12-31 用户要求，像 YouTube 点顶端）：
+     同一个词滑到最尾后，点词头/释义处平滑滚回例句开头；
+     头部里的按钮（关闭/返回）保持原动作，不触发回顶。 */
+  function headTapToTop(sheetId, bodyId) {
+    var head = $(sheetId).querySelector(".shhead"); if (!head) return;
+    head.addEventListener("click", function (e) {
+      if (e.target.closest("button, a, input, select, textarea")) return;
+      var b = $(bodyId);
+      if (b.scrollTo) b.scrollTo({ top: 0, behavior: "smooth" }); else b.scrollTop = 0;
+    });
+  }
+  headTapToTop("sheet", "shBody");
   $("shBody").addEventListener("click", function (e) {
     var vl = e.target.closest("button[data-vl]"); if (vl) { openVerb(vl.dataset.vl, vl.dataset.vf, vl.dataset.vw); return; }
     var bt = e.target.closest("button[data-a]"); if (!bt) return;
@@ -543,6 +558,7 @@
   function closeVerb() { MAudio.stop(); vlemma = ""; vstack = []; $("vsheet").hidden = true; $("vbg").hidden = true; document.body.style.overflow = ""; }
   $("vClose").addEventListener("click", closeVerb); $("vbg").addEventListener("click", closeVerb);
   $("vBack").addEventListener("click", function () { vstack.pop(); var l = vstack[vstack.length - 1]; if (l) openVerb(l, "", "", true); });
+  headTapToTop("vsheet", "vBody"); /* 动词面板同样点顶部回开头 */
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && vlemma) closeVerb(); });
   $("vBody").addEventListener("click", function (e) {
     var bt = e.target.closest("button[data-a]"); if (!bt) return;
