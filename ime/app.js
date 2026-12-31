@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var VERSION = "2026.12.31-97";
+  var VERSION = "2026.12.31-98";
   var $ = function (id) { return document.getElementById(id); };
   var LS = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
              set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -98,6 +98,7 @@
     }).join("") : '<span class="empty">' + (ta.value ? T("no_match") : T("start_typing")) + "</span>";
     cands.scrollLeft = 0;
     if (!list.hidden) renderList();
+    $("clearBtn").hidden = !ta.value;
     updateOut();
     updateExBar();
     updateVBar();
@@ -593,7 +594,8 @@
   $("readMn").addEventListener("click", function () { MTts.readWords(ta.value, this, toast); });
   $("copyLat").addEventListener("click", function () { copy(ta.value, "拉丁转写"); });
   $("copyMnc").addEventListener("click", function () { copy(Manchu.toManchu(ta.value), "满文"); });
-  $("clearBtn").addEventListener("click", function () { if (!ta.value || confirm(T("clear_all_q"))) { ta.value = ""; persist(); refresh(); ta.focus(); } });
+  /* 清空：单个词一键清（查下一个词不用逐字删）；多词整句先确认，防误删已组好的文字 */
+  $("clearBtn").addEventListener("click", function () { var v = ta.value.trim(); if (!v || !/\s/.test(v) || confirm(T("clear_all_q"))) { ta.value = ""; persist(); refresh(); ta.focus(); } });
   function setMfs(v) { opts.mfs = +v; $("outbox").style.setProperty("--mfs", v + "px"); $("mncSize").value = v; saveOpts(); }
   $("mncSize").addEventListener("input", function (e) { setMfs(e.target.value); });
 

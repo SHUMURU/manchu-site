@@ -242,12 +242,16 @@
     var sec = document.createElement("section");
     sec.className = "zhq"; sec.id = "zhq";
     sec.innerHTML = '<div class="zhead"><label for="zhIn" class="zttl">' + T("lookup") + ' <span class="zsub">' + T("lookup_sub") + '</span></label><button class="btn zmode" id="zhMode" type="button">' + T("lookup_mode_zh") + '</button></div>' +
-      '<input type="search" id="zhIn" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">' +
+      '<div class="zhwrap"><input type="search" id="zhIn" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">' +
+      '<button class="zhclear" id="zhClear" type="button" hidden aria-label="' + T("clear") + '">✕</button></div>' +
       '<div class="zres" id="zhRes" aria-live="polite"></div>';
     var ed = document.querySelector("main .editor");
     ed.parentNode.insertBefore(sec, ed);
     setMode("zh"); render();
-    var inp = $("zhIn");
+    var inp = $("zhIn"), clr = $("zhClear");
+    function syncClear() { clr.hidden = !inp.value; }
+    clr.addEventListener("click", function () { inp.value = ""; shown = 0; render(); syncClear(); inp.focus(); });
+    inp.addEventListener("input", syncClear);
     inp.addEventListener("compositionstart", function () { composing = true; });
     inp.addEventListener("compositionend", function () { composing = false; onInput(); });
     inp.addEventListener("input", function () { if (!composing) onInput(); });

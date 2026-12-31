@@ -13,13 +13,13 @@
 <link rel="icon" href="assets/icons/favicon.ico?v=2026.12.07-1" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png?v=2026.12.07-1">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v=2026.12.07-1">
-<link rel="stylesheet" href="assets/css/site.css?v=2026.12.10-46">
+<link rel="stylesheet" href="assets/css/site.css?v=2026.12.31-98">
 </head>
 <body data-page="dictionary" data-title="dict_title">
 <main>
 <section class="page-hero"><img src="assets/img/op05.jpg" alt=""><div class="in"><h1 data-i18n="dict_title"></h1><p data-i18n="dict_sub"></p></div></section>
 <div class="toolbar">
- <div class="search"><input id="q" type="search" data-i18n-ph="dict_search" autocomplete="off"></div><button class="btn ghost" id="clearq" type="button" data-i18n="dict_clear"></button>
+ <div class="search"><input id="q" type="search" data-i18n-ph="dict_search" autocomplete="off"><button class="search-clear" id="clearq" type="button" hidden data-i18n-aria="dict_clear" aria-label="清除">✕</button></div>
  <div class="chips" id="chips"></div>
 </div>
 <section class="panel history-panel" id="word-history-panel">
@@ -61,7 +61,7 @@
 <script src="assets/js/vocab-advanced.js"></script>
 <script src="assets/js/dict-examples.js?v=2026.12.26-93"></script>
 <script src="assets/js/word-history.js?v=2026.12.10-46"></script>
-<script src="assets/js/site.js?v=2026.12.08-1"></script>
+<script src="assets/js/site.js?v=2026.12.31-98"></script>
 <script src="assets/js/giscus.js"></script>
 <script>
 function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('on')},2600);}
@@ -299,14 +299,17 @@ document.addEventListener('DOMContentLoaded',function(){
     var del=e.target.closest('[data-history-del]');
     if(del){ManjuWordHistory.remove(del.getAttribute('data-history-del'));renderHistory();return;}
     var btn=e.target.closest('[data-history-word]'); if(!btn) return;
-    var q=document.getElementById('q'); q.value=btn.getAttribute('data-history-word'); pos='all'; render(); scheduleHistory();
+    var q=document.getElementById('q'); q.value=btn.getAttribute('data-history-word'); pos='all'; render(); scheduleHistory(); document.getElementById('clearq').hidden=false;
     q.scrollIntoView({behavior:'smooth',block:'center'}); q.focus();
   });
   document.getElementById('word-history-clear').addEventListener('click',function(){
     if(confirm(Site.t('dict_history_clear_confirm'))){ManjuWordHistory.clear();renderHistory();}
   });
   window.addEventListener('manju-word-history',renderHistory);
-  document.getElementById('clearq').addEventListener('click',function(){var q=document.getElementById('q');q.value='';render();q.focus();});
+  var qEl=document.getElementById('q'),clearEl=document.getElementById('clearq');
+  function syncClearq(){clearEl.hidden=!qEl.value;}
+  qEl.addEventListener('input',syncClearq); syncClearq();
+  clearEl.addEventListener('click',function(){qEl.value='';render();syncClearq();qEl.focus();});
   document.getElementById('chips').addEventListener('click',function(e){var p=e.target.getAttribute('data-p');if(p){pos=p;if(p==='modern')loadModern(render);render();}});
   document.getElementById('list').addEventListener('click',function(e){
     var b=e.target.closest('[data-tts-key]'); if(!b) return;
